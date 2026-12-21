@@ -1,0 +1,180 @@
+<div class="mx-auto grid h-[calc(100dvh-7.5rem)] max-w-[1500px] gap-3 p-1 overflow-hidden lg:grid-cols-[340px_1fr]">
+  <!-- Conversation list -->
+  <aside class="min-h-0 flex-col overflow-hidden rounded-[24px] border border-ink/10 bg-white shadow-[0_12px_35px_rgba(23,19,46,.05)]" [ngClass]="showThread ? 'hidden lg:flex' : 'flex'">
+    <div class="border-b border-ink/10 p-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <p class="text-xs font-bold uppercase tracking-[0.16em] text-brand">Workspace</p>
+          <h1 class="mt-1 flex items-center gap-2 font-display text-2xl font-extrabold">
+            <svg class="h-6 w-6 text-brand" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 15a3 3 0 01-3 3H8l-5 3V6a3 3 0 013-3h12a3 3 0 013 3v9zM8 9h8M8 13h5"/></svg>
+            Messages
+          </h1>
+        </div>
+        <button (click)="openNewMessage()" class="grid h-11 w-11 place-items-center rounded-2xl bg-brand text-white shadow-md transition hover:-translate-y-0.5 hover:bg-brand-dark" aria-label="Start a new message">
+          <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M12 5v14M5 12h14"/></svg>
+        </button>
+      </div>
+
+      <label class="relative mt-4 block">
+        <svg class="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink/40" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+        <input class="input py-3 pl-10" [(ngModel)]="search" name="conversationSearch" placeholder="Search conversations" />
+      </label>
+
+      <div class="mt-3 grid grid-cols-3 gap-1 rounded-xl bg-paper p-1 text-sm font-bold">
+        <button *ngFor="let f of ['all','groups','direct']" (click)="filter = $any(f)"
+                class="flex items-center justify-center gap-1.5 rounded-lg py-2 capitalize transition" [ngClass]="filter === f ? 'bg-white text-ink shadow-sm' : 'text-ink/45'">
+          <span class="grid h-5 min-w-5 place-items-center rounded-full px-1 text-[10px] font-extrabold" [ngClass]="filter === f ? 'bg-brand text-white' : 'bg-ink/5 text-ink/50'">{{ filterCount($any(f)) }}</span>
+          <span>{{ f }}</span>
+        </button>
+      </div>
+    </div>
+
+    <ul class="min-h-0 flex-1 space-y-1 overflow-y-auto p-2">
+      <li *ngFor="let c of list">
+        <button (click)="open(c)" class="flex w-full items-center gap-3 rounded-2xl p-3 text-left transition hover:bg-paper" [ngClass]="c === active ? 'bg-brand-soft/70 ring-1 ring-brand/10' : ''">
+          <span class="relative grid h-12 w-12 shrink-0 place-items-center rounded-2xl text-sm font-extrabold text-white" [ngClass]="c.color">
+            {{ c.name[0] }}
+            <span *ngIf="c.online" class="absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 rounded-full border-2 border-white bg-mint"></span>
+          </span>
+          <span class="min-w-0 flex-1">
+            <span class="flex items-center gap-2"><span class="truncate text-sm font-extrabold">{{ c.name }}</span><span *ngIf="c.group" class="rounded-full bg-ink/5 px-2 py-0.5 text-[10px] font-bold text-ink/45">Group</span></span>
+            <span class="mt-0.5 block truncate text-xs text-ink/55">{{ c.last }}</span>
+          </span>
+          <span *ngIf="c.unread" class="grid h-6 min-w-6 place-items-center rounded-full bg-brand px-1.5 text-xs font-extrabold text-white">{{ c.unread }}</span>
+        </button>
+      </li>
+      <li *ngIf="!list.length" class="py-12 text-center">
+        <p class="text-sm font-bold text-ink/50">No conversations found</p>
+        <button (click)="search = ''; filter = 'all'" class="mt-2 text-xs font-extrabold text-brand">Clear filters</button>
+      </li>
+    </ul>
+  </aside>
+
+  <!-- Thread -->
+  <section class="relative min-h-0 flex-col overflow-hidden rounded-[24px] border border-ink/10 bg-white shadow-[0_12px_35px_rgba(23,19,46,.05)]" [ngClass]="showThread ? 'flex' : 'hidden lg:flex'">
+    <div class="absolute left-0 right-0 top-0 z-10 h-[3px] bg-gradient-to-r from-brand via-mint to-sun"></div>
+    <header class="relative flex min-h-[76px] items-center gap-3 border-b border-ink/10 bg-white/95 px-4 backdrop-blur sm:px-6">
+      <span class="absolute bottom-0 left-0 h-[3px] w-28 rounded-r-full bg-gradient-to-r from-brand via-mint to-sun"></span>
+      <button class="grid h-10 w-10 place-items-center rounded-xl bg-ink/5 lg:hidden" (click)="showThread = false" aria-label="Back to conversations">
+        <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>
+      </button>
+      <span class="relative grid h-11 w-11 shrink-0 place-items-center rounded-2xl text-sm font-extrabold text-white" [ngClass]="active.color">
+        {{ active.name[0] }}
+        <span *ngIf="!active.group && active.online" class="absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 rounded-full border-2 border-white bg-mint"></span>
+      </span>
+      <div class="min-w-0 flex-1">
+        <p class="truncate font-extrabold">{{ active.name }}</p>
+        <p class="mt-0.5 flex items-center gap-1.5 text-xs text-ink/50">
+          <span class="h-2 w-2 rounded-full" [ngClass]="connected ? 'bg-mint' : 'bg-sun'"></span>
+          {{ connected ? 'Connected' : 'Local mode' }} · {{ active.group ? 'Group channel' : (active.online ? 'Online' : 'Away') }}
+        </p>
+      </div>
+      <button (click)="startMeeting()" class="btn-ghost hidden sm:inline-flex">
+        <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3"/></svg>
+        Start meeting
+      </button>
+    </header>
+
+    <div #scroller class="min-h-0 flex-1 space-y-4 overflow-y-auto bg-[radial-gradient(circle_at_top_right,rgba(91,61,245,.07),transparent_28%),linear-gradient(145deg,rgba(245,243,251,.95),rgba(255,255,255,.95))] px-4 py-5 sm:px-6">
+      <div class="flex items-center gap-3 px-2"><span class="h-px flex-1 bg-ink/5"></span><span class="rounded-full border border-ink/5 bg-white px-3 py-1 text-[10px] font-extrabold uppercase tracking-wider text-ink/40">Today</span><span class="h-px flex-1 bg-ink/5"></span></div>
+      <div *ngIf="!active.messages.length" class="grid h-full place-items-center text-center">
+        <div class="rounded-3xl bg-white p-8 shadow-sm"><span class="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-brand-soft text-brand">Hi</span><p class="mt-3 font-extrabold">Start a conversation</p><p class="mt-1 text-sm text-ink/50">Send the first message to {{ active.name }}.</p></div>
+      </div>
+
+      <div *ngFor="let m of active.messages" class="flex" [class.justify-end]="m.me">
+        <div class="max-w-[88%] sm:max-w-[68%]">
+          <p *ngIf="!m.me && active.group" class="mb-1 ml-1 text-xs font-extrabold text-brand">{{ m.sender }}</p>
+          <div class="rounded-[20px] px-4 py-3 text-sm shadow-[0_8px_24px_rgba(23,19,46,.08)]" [ngClass]="m.me ? 'rounded-br-md bg-gradient-to-br from-brand to-brand-dark text-white' : 'rounded-bl-md border border-ink/10 bg-white text-ink'">
+            <p *ngIf="m.text" class="leading-6">{{ m.text }}</p>
+            <div *ngIf="m.file" class="flex min-w-52 items-center gap-3">
+              <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-sun text-ink">
+                <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 3h7l5 5v13H7V3zm7 0v5h5M10 13h6M10 17h6"/></svg>
+              </span>
+              <span class="min-w-0"><span class="block truncate font-extrabold">{{ m.file.name }}</span><span class="text-xs opacity-70">{{ m.file.size }}</span></span>
+              <svg class="ml-auto h-4 w-4 shrink-0 opacity-70" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 3v12m0 0l-4-4m4 4l4-4M5 21h14"/></svg>
+            </div>
+          </div>
+          <p class="mt-1 flex items-center gap-1 px-1 text-[11px] font-bold text-ink/40" [class.justify-end]="m.me">
+            <svg class="h-3 w-3" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+            <span>{{ m.time }}</span>
+            <span *ngIf="m.me" class="inline-flex text-brand" title="Delivered">
+              <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 12l4 4L20 4M13 16l7-7"/></svg>
+            </span>
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <div class="border-t border-ink/10 bg-white/95 p-3 backdrop-blur sm:p-4">
+      <p *ngIf="attachmentError" class="mb-2 rounded-xl bg-rose/10 px-3 py-2 text-xs font-bold text-rose" role="alert">{{ attachmentError }}</p>
+      <form (ngSubmit)="send()" class="mx-auto flex max-w-5xl items-center gap-2">
+        <label class="grid h-12 w-12 shrink-0 cursor-pointer place-items-center rounded-2xl border border-ink/10 bg-paper text-ink shadow-sm transition hover:-translate-y-0.5 hover:border-brand/20 hover:bg-brand-soft hover:text-brand" aria-label="Attach file">
+          <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M21 12l-8.5 8.5a5 5 0 01-7-7L14 5a3.5 3.5 0 015 5l-8.5 8.5a2 2 0 01-3-3L15 8"/></svg>
+          <input type="file" class="hidden" (change)="attach($event)" />
+        </label>
+
+        <div class="flex min-h-12 min-w-0 flex-1 items-center rounded-2xl border border-ink/10 bg-paper px-3 shadow-inner focus-within:border-brand/30 focus-within:bg-white focus-within:ring-4 focus-within:ring-brand/5">
+          <textarea
+            class="max-h-32 min-h-12 min-w-0 flex-1 resize-none bg-transparent py-3 text-sm leading-6 text-ink outline-none placeholder:text-ink/35"
+            name="draft"
+            [(ngModel)]="draft"
+            rows="1"
+            placeholder="Write a message…"
+            autocomplete="off"
+            (keydown.enter)="onMessageEnter($event)"></textarea>
+        </div>
+
+        <button type="submit" class="grid h-12 min-w-12 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-brand to-brand-dark px-4 text-sm font-extrabold text-white shadow-[0_10px_24px_rgba(91,61,245,.25)] transition hover:-translate-y-0.5 hover:shadow-[0_14px_28px_rgba(91,61,245,.32)] active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none sm:min-w-[92px]" [disabled]="!draft.trim()">
+          <svg class="h-5 w-5 sm:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+          <span class="hidden sm:inline">Send</span>
+        </button>
+      </form>
+    </div>
+  </section>
+
+  <!-- New message modal -->
+  <div *ngIf="newMessageModal" class="fixed inset-0 z-50 grid place-items-center bg-ink/50 p-4 backdrop-blur-sm" (click)="closeNewMessage()">
+    <section class="w-full max-w-lg overflow-hidden rounded-[28px] border border-white/40 bg-white shadow-2xl" (click)="$event.stopPropagation()">
+      <div class="flex items-center justify-between border-b border-ink/10 px-5 py-4">
+        <div><p class="text-xs font-bold uppercase tracking-[0.16em] text-brand">New conversation</p><h2 class="mt-1 font-display text-2xl font-extrabold">Start a message</h2></div>
+        <button (click)="closeNewMessage()" class="grid h-9 w-9 place-items-center rounded-xl bg-ink/5 text-xl" aria-label="Close">×</button>
+      </div>
+
+      <div class="p-5">
+        <div class="grid grid-cols-2 rounded-2xl bg-paper p-1 text-sm font-extrabold">
+          <button (click)="setNewMessageMode('direct')" class="rounded-xl py-2.5 transition" [ngClass]="newMessageMode === 'direct' ? 'bg-white text-brand shadow-sm' : 'text-ink/45'">Direct message</button>
+          <button (click)="setNewMessageMode('group')" class="rounded-xl py-2.5 transition" [ngClass]="newMessageMode === 'group' ? 'bg-white text-brand shadow-sm' : 'text-ink/45'">New group</button>
+        </div>
+
+        <label class="relative mt-4 block">
+          <svg class="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink/40" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+          <input class="input py-3 pl-10" [(ngModel)]="newRecipientSearch" name="newRecipientSearch" placeholder="Search people, roles or departments" />
+        </label>
+
+        <div *ngIf="newMessageMode === 'group'" class="mt-4">
+          <label class="block text-sm font-bold">Group name
+            <input class="input mt-1.5" [(ngModel)]="newGroupName" name="newGroupName" placeholder="e.g. Engineering launch team" />
+          </label>
+          <p class="mt-2 text-xs font-bold text-ink/45">{{ selectedRecipients.length }} selected</p>
+        </div>
+
+        <div class="mt-4 max-h-72 space-y-1 overflow-y-auto pr-1">
+          <button *ngFor="let person of recipients" (click)="newMessageMode === 'direct' ? startDirectMessage(person.name) : toggleRecipient(person.name)"
+                  class="flex w-full items-center gap-3 rounded-2xl p-3 text-left transition hover:bg-paper"
+                  [ngClass]="selectedRecipients.includes(person.name) ? 'bg-brand-soft/70 ring-1 ring-brand/10' : ''">
+            <span class="relative grid h-11 w-11 shrink-0 place-items-center rounded-2xl text-sm font-extrabold text-white" [ngClass]="person.color">
+              {{ person.name[0] }}
+              <span *ngIf="person.online" class="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-white bg-mint"></span>
+            </span>
+            <span class="min-w-0 flex-1"><span class="block truncate text-sm font-extrabold">{{ person.name }}</span><span class="block truncate text-xs text-ink/50">{{ person.role }} · {{ person.department }}</span></span>
+            <span *ngIf="newMessageMode === 'direct'" class="grid h-8 w-8 place-items-center rounded-xl bg-ink/5 text-brand">›</span>
+            <span *ngIf="newMessageMode === 'group'" class="grid h-6 w-6 place-items-center rounded-lg border" [ngClass]="selectedRecipients.includes(person.name) ? 'border-brand bg-brand text-white' : 'border-ink/15 text-transparent'">✓</span>
+          </button>
+          <p *ngIf="!recipients.length" class="py-8 text-center text-sm font-bold text-ink/45">No people match your search</p>
+        </div>
+
+        <button *ngIf="newMessageMode === 'group'" class="btn-brand mt-4 w-full py-3" (click)="createGroup()" [disabled]="!newGroupName.trim() || !selectedRecipients.length">Create group</button>
+      </div>
+    </section>
+  </div>
+</div>

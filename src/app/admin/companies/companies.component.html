@@ -1,0 +1,67 @@
+<section class="space-y-6">
+  <header class="flex flex-wrap items-end justify-between gap-4">
+    <div>
+      <p class="text-xs font-extrabold uppercase tracking-[0.18em] text-brand">Platform administration</p>
+      <h1 class="mt-1 font-display text-3xl font-extrabold">Company workspaces</h1>
+      <p class="mt-2 text-sm text-ink/55">Create and maintain isolated company tenants.</p>
+    </div>
+    <button type="button" class="btn-brand px-4 py-2.5" (click)="startCreate()">Add company</button>
+  </header>
+
+  <div *ngIf="error" class="rounded-xl bg-rose/10 px-4 py-3 text-sm font-bold text-rose" role="alert">{{ error }}</div>
+  <div *ngIf="success" class="rounded-xl bg-mint/20 px-4 py-3 text-sm font-bold text-ink" role="status">{{ success }}</div>
+
+  <div class="grid gap-4 sm:grid-cols-3">
+    <article class="rounded-2xl border border-ink/10 bg-white p-5"><p class="text-xs font-bold uppercase tracking-wide text-ink/45">Total companies</p><p class="mt-2 font-display text-3xl font-extrabold">{{ companies.length }}</p></article>
+    <article class="rounded-2xl border border-ink/10 bg-white p-5"><p class="text-xs font-bold uppercase tracking-wide text-ink/45">Active workspaces</p><p class="mt-2 font-display text-3xl font-extrabold text-mint">{{ activeCount }}</p></article>
+    <article class="rounded-2xl border border-ink/10 bg-white p-5"><p class="text-xs font-bold uppercase tracking-wide text-ink/45">Current tenant</p><p class="mt-2 truncate font-display text-lg font-extrabold">{{ currentCompanyCode }}</p></article>
+  </div>
+
+  <form *ngIf="formOpen" (ngSubmit)="save()" class="rounded-2xl border border-brand/15 bg-white p-5 shadow-sm">
+    <div class="flex flex-wrap items-start justify-between gap-3">
+      <div><h2 class="font-display text-xl font-extrabold">{{ editingId ? 'Edit company' : 'Create company workspace' }}</h2><p class="mt-1 text-sm text-ink/55">Company codes are permanent tenant identifiers.</p></div>
+      <button type="button" class="btn-ghost" (click)="cancelForm()">Cancel</button>
+    </div>
+    <div class="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <label class="text-sm font-bold">Company name<input class="input mt-1.5" [(ngModel)]="draft.name" name="name" required maxlength="100" /></label>
+      <label class="text-sm font-bold">Company code<input class="input mt-1.5" [(ngModel)]="draft.code" name="code" required pattern="[a-zA-Z0-9-]+" [readonly]="!!editingId" placeholder="acme-india" /></label>
+      <label class="text-sm font-bold">Industry<input class="input mt-1.5" [(ngModel)]="draft.industry" name="industry" maxlength="80" /></label>
+      <label class="text-sm font-bold">Status<select class="input mt-1.5" [(ngModel)]="draft.status" name="status" [disabled]="editingId === activeCompanyId"><option value="Active">Active</option><option value="Suspended">Suspended</option></select></label>
+    </div>
+    <p *ngIf="editingId" class="mt-2 text-xs text-ink/50">To change a tenant identifier, create a new company and migrate its data through the server.</p>
+    <fieldset *ngIf="!editingId" class="mt-6 rounded-xl border border-ink/10 p-4">
+      <legend class="px-2 text-sm font-extrabold">First Company Admin account</legend>
+      <p class="mb-4 text-xs text-ink/50">This account can sign in to the new workspace immediately.</p>
+      <div class="grid gap-4 sm:grid-cols-2">
+        <label class="text-sm font-bold">Admin name<input class="input mt-1.5" [(ngModel)]="firstAdmin.name" name="adminName" required maxlength="100" /></label>
+        <label class="text-sm font-bold">Admin username<input class="input mt-1.5" [(ngModel)]="firstAdmin.username" name="adminUsername" required minlength="3" maxlength="30" pattern="[a-zA-Z0-9._-]+" autocomplete="off" /></label>
+        <label class="text-sm font-bold">Admin email<input type="email" class="input mt-1.5" [(ngModel)]="firstAdmin.email" name="adminEmail" required maxlength="160" /></label>
+        <label class="text-sm font-bold">Temporary password<input type="password" class="input mt-1.5" [(ngModel)]="firstAdmin.password" name="adminPassword" required minlength="8" autocomplete="new-password" /></label>
+      </div>
+    </fieldset>
+    <div class="mt-5 flex justify-end"><button type="submit" class="btn-brand px-5 py-2.5" [disabled]="saving">{{ saving ? 'Saving…' : (editingId ? 'Save changes' : 'Create workspace') }}</button></div>
+  </form>
+
+  <section class="overflow-hidden rounded-2xl border border-ink/10 bg-white">
+    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-ink/10 p-4">
+      <div><h2 class="font-display text-lg font-extrabold">Company directory</h2><p class="text-xs text-ink/50">{{ filteredCompanies.length }} workspace(s)</p></div>
+      <input class="input max-w-xs" [(ngModel)]="search" name="companySearch" placeholder="Search companies" />
+    </div>
+    <div *ngIf="filteredCompanies.length; else noCompanies" class="overflow-x-auto">
+      <table class="w-full min-w-[720px] text-left text-sm">
+        <thead class="bg-paper text-xs uppercase tracking-wide text-ink/45"><tr><th class="px-4 py-3">Company</th><th class="px-4 py-3">Code</th><th class="px-4 py-3">Industry</th><th class="px-4 py-3">Status</th><th class="px-4 py-3">Created</th><th class="px-4 py-3">Actions</th></tr></thead>
+        <tbody class="divide-y divide-ink/5">
+          <tr *ngFor="let company of filteredCompanies">
+            <td class="px-4 py-4 font-bold">{{ company.name }}<span *ngIf="company.id === activeCompanyId" class="ml-2 rounded-full bg-brand/10 px-2 py-1 text-[10px] font-bold text-brand">Current</span></td>
+            <td class="px-4 py-4 font-mono text-xs">{{ company.code }}</td>
+            <td class="px-4 py-4">{{ company.industry }}</td>
+            <td class="px-4 py-4"><span class="rounded-full px-2.5 py-1 text-xs font-bold" [ngClass]="company.status === 'Active' ? 'bg-mint/15 text-ink' : 'bg-rose/10 text-rose'">{{ company.status }}</span></td>
+            <td class="px-4 py-4 text-ink/55">{{ company.createdAt | date:'mediumDate' }}</td>
+            <td class="px-4 py-4"><div class="flex gap-2"><button type="button" class="text-xs font-bold text-brand hover:underline" (click)="edit(company)">Edit</button><button type="button" class="text-xs font-bold text-ink/60 hover:underline" (click)="toggleStatus(company)">{{ company.status === 'Active' ? 'Suspend' : 'Activate' }}</button><button type="button" class="text-xs font-bold text-rose hover:underline" (click)="delete(company)">Delete</button></div></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <ng-template #noCompanies><p class="p-8 text-center text-sm text-ink/50">No company workspaces match your search.</p></ng-template>
+  </section>
+</section>

@@ -1,0 +1,66 @@
+<section class="space-y-6">
+  <header class="flex flex-wrap items-end justify-between gap-4">
+    <div>
+      <p class="text-xs font-extrabold uppercase tracking-[0.18em] text-brand">Administration</p>
+      <h1 class="mt-1 font-display text-3xl font-extrabold">User Management</h1>
+      <p class="mt-2 text-sm text-ink/55">Manage login accounts, company assignment, roles, and access status.</p>
+    </div>
+    <button type="button" class="btn-brand px-4 py-2.5" (click)="startCreate()">Add user</button>
+  </header>
+
+  <div class="rounded-xl border border-sun/30 bg-sun/10 px-4 py-3 text-sm text-ink/70">
+    Local demo passwords are salted and hashed in browser storage. This is not a production identity provider; use a server for real accounts.
+  </div>
+  <div *ngIf="error" class="rounded-xl bg-rose/10 px-4 py-3 text-sm font-bold text-rose" role="alert">{{ error }}</div>
+  <div *ngIf="success" class="rounded-xl bg-mint/20 px-4 py-3 text-sm font-bold text-ink" role="status">{{ success }}</div>
+
+  <form *ngIf="formOpen" (ngSubmit)="save()" class="rounded-2xl border border-brand/15 bg-white p-5 shadow-sm">
+    <div class="flex flex-wrap items-start justify-between gap-3">
+      <div><h2 class="font-display text-xl font-extrabold">{{ editingId ? 'Edit user account' : 'Create user account' }}</h2><p class="mt-1 text-sm text-ink/55">Assign one role and initial password within a company workspace.</p></div>
+      <button type="button" class="btn-ghost" (click)="cancelForm()">Cancel</button>
+    </div>
+    <div class="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <label class="text-sm font-bold">Full name<input class="input mt-1.5" [(ngModel)]="draft.name" name="userName" required maxlength="100" /></label>
+      <label class="text-sm font-bold">Username<input class="input mt-1.5" [(ngModel)]="draft.username" name="username" required minlength="3" maxlength="30" pattern="[a-zA-Z0-9._-]+" autocomplete="off" /></label>
+      <label class="text-sm font-bold">Work email<input type="email" class="input mt-1.5" [(ngModel)]="draft.email" name="userEmail" required maxlength="160" /></label>
+      <label class="text-sm font-bold">Password<input class="input mt-1.5" [(ngModel)]="draft.password" name="userPassword" type="password" [required]="!editingId" minlength="8" autocomplete="new-password" /><span class="mt-1 block text-xs font-normal text-ink/50">{{ editingId ? 'Leave blank to keep the current password.' : 'At least 8 characters.' }}</span></label>
+      <label class="text-sm font-bold">Company workspace
+        <select class="input mt-1.5" [(ngModel)]="draft.companyId" name="userCompany" [disabled]="actorRole !== 'Super Admin'" required>
+          <option *ngFor="let company of companies" [value]="company.id">{{ company.name }} ({{ company.code }})</option>
+        </select>
+      </label>
+      <label class="text-sm font-bold">Role<select class="input mt-1.5" [(ngModel)]="draft.role" name="userRole"><option *ngFor="let role of availableRoles" [ngValue]="role">{{ role }}</option></select></label>
+      <label class="text-sm font-bold">Department<input class="input mt-1.5" [(ngModel)]="draft.department" name="userDepartment" maxlength="80" placeholder="People, Finance, Engineering" /></label>
+      <label class="text-sm font-bold">Account status<select class="input mt-1.5" [(ngModel)]="draft.status" name="userStatus"><option value="Active">Active</option><option value="Inactive">Inactive</option></select></label>
+    </div>
+    <div class="mt-5 flex justify-end"><button type="submit" class="btn-brand px-5 py-2.5" [disabled]="saving">{{ saving ? 'Saving…' : (editingId ? 'Save changes' : 'Create account') }}</button></div>
+  </form>
+
+  <section class="overflow-hidden rounded-2xl border border-ink/10 bg-white">
+    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-ink/10 p-4">
+      <div><h2 class="font-display text-lg font-extrabold">People directory</h2><p class="text-xs text-ink/50">{{ filteredUsers.length }} user(s)</p></div>
+      <div class="flex flex-wrap gap-2">
+        <select *ngIf="canChooseCompany" class="input max-w-xs" [(ngModel)]="selectedCompanyId" name="companyFilter" (ngModelChange)="refresh()">
+          <option value="">All companies</option><option *ngFor="let company of companies" [value]="company.id">{{ company.name }}</option>
+        </select>
+        <input class="input max-w-xs" [(ngModel)]="search" name="userSearch" placeholder="Search users" />
+      </div>
+    </div>
+    <div *ngIf="filteredUsers.length; else noUsers" class="overflow-x-auto">
+      <table class="w-full min-w-[800px] text-left text-sm">
+        <thead class="bg-paper text-xs uppercase tracking-wide text-ink/45"><tr><th class="px-4 py-3">User</th><th class="px-4 py-3">Company</th><th class="px-4 py-3">Department</th><th class="px-4 py-3">Role</th><th class="px-4 py-3">Status</th><th class="px-4 py-3">Actions</th></tr></thead>
+        <tbody class="divide-y divide-ink/5">
+          <tr *ngFor="let person of filteredUsers">
+            <td class="px-4 py-4"><p class="font-bold">{{ person.name }}</p><p class="mt-0.5 text-xs text-ink/50">{{ person.username }} · {{ person.email }}</p></td>
+            <td class="px-4 py-4">{{ companyName(person.companyId) }}</td>
+            <td class="px-4 py-4">{{ person.department || '—' }}</td>
+            <td class="px-4 py-4"><span class="rounded-full bg-brand/10 px-2.5 py-1 text-xs font-bold text-brand">{{ person.role }}</span></td>
+            <td class="px-4 py-4"><span class="rounded-full px-2.5 py-1 text-xs font-bold" [ngClass]="person.status === 'Active' ? 'bg-mint/15 text-ink' : 'bg-rose/10 text-rose'">{{ person.status }}</span></td>
+            <td class="px-4 py-4"><div class="flex gap-2"><button type="button" class="text-xs font-bold text-brand hover:underline" (click)="edit(person)">Edit</button><button type="button" class="text-xs font-bold text-ink/60 hover:underline" (click)="toggleStatus(person)">{{ person.status === 'Active' ? 'Deactivate' : 'Activate' }}</button><button type="button" class="text-xs font-bold text-rose hover:underline" (click)="delete(person)">Remove</button></div></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <ng-template #noUsers><p class="p-8 text-center text-sm text-ink/50">No user records found. Add your first user to start the directory.</p></ng-template>
+  </section>
+</section>

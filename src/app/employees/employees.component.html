@@ -1,0 +1,47 @@
+<div class="mx-auto grid max-w-7xl gap-5 xl:grid-cols-3">
+  <section class="panel xl:col-span-2">
+    <div class="flex flex-wrap items-center gap-3">
+      <h1 class="font-display text-2xl font-extrabold">Employees</h1>
+      <button *ngIf="auth.can('users')" (click)="add()" class="btn-brand ml-auto">Add employee</button>
+    </div>
+    <div class="mt-4 flex flex-col gap-3 sm:flex-row">
+      <input class="input sm:max-w-xs" [(ngModel)]="q" placeholder="Search name, role, department" />
+      <div class="flex gap-1 overflow-x-auto rounded-xl bg-paper p-1 text-sm font-bold">
+        <button *ngFor="let s of statuses" (click)="status = s" class="whitespace-nowrap rounded-lg px-3 py-1.5" [ngClass]="status === s ? 'bg-white shadow-sm' : 'text-ink/50'">{{ s }}</button>
+      </div>
+    </div>
+    <ul class="mt-4 divide-y divide-ink/10">
+      <li *ngFor="let e of list" (click)="selected = e" (keydown.enter)="selected = e" tabindex="0" [class.bg-paper]="selected?.uid === e.uid" class="cursor-pointer flex items-center gap-3 py-3">
+        <span class="grid h-11 w-11 shrink-0 place-items-center rounded-2xl font-bold text-white" [ngClass]="e.color">{{ e.name[0] }}</span>
+        <div class="min-w-0 flex-1"><p class="truncate font-bold">{{ e.name }}</p><p class="truncate text-xs text-ink/60">{{ e.role }} · {{ e.dept }}</p></div>
+        <span class="hidden text-xs text-ink/50 sm:block">{{ e.id }}</span>
+        <span class="rounded-full px-3 py-1 text-xs font-bold" [ngClass]="badge(e.status)">{{ e.status }}</span>
+      </li>
+      <li *ngIf="!list.length" class="py-8 text-center text-sm text-ink/60">No one matches. Try a different search or filter.</li>
+    </ul>
+  </section>
+
+  <section class="panel h-fit" *ngIf="selected">
+    <h2 class="font-display text-lg font-bold">{{ selected.name }}</h2>
+    <p class="text-xs text-ink/60">{{ selected.role }}, reports to {{ selected.manager }}</p>
+    <label class="mt-3 block text-sm font-bold">Department
+      <input #d class="input mt-1" [value]="selected.dept === 'No department' ? '' : selected.dept" [disabled]="!selected.editable" (change)="save({ dept: d.value.trim() })" />
+    </label>
+    <label class="mt-3 block text-sm font-bold">Status
+      <select #st class="input mt-1" [disabled]="!selected.editable || selected.status === 'Disabled'" (change)="save({ status: st.value })">
+        <option *ngFor="let s of ['Active','Onboarding','Probation']" [selected]="s === selected.status">{{ s }}</option>
+      </select>
+    </label>
+    <h3 class="mt-4 font-bold">Onboarding</h3>
+    <div class="mt-2 h-2.5 rounded-full bg-paper"><div class="h-full rounded-full bg-mint" [style.width.%]="progress"></div></div>
+    <p class="mt-1 text-xs text-ink/60">{{ progress }}% complete</p>
+    <ul class="mt-3 space-y-2">
+      <li *ngFor="let t of tasks">
+        <label class="flex items-center gap-3 rounded-xl bg-paper p-3 text-sm">
+          <input type="checkbox" class="h-4 w-4 accent-brand" [(ngModel)]="t.done" [disabled]="!selected.editable" (change)="saveTasks()" />
+          <span [class.line-through]="t.done" [class.opacity-50]="t.done">{{ t.t }}</span>
+        </label>
+      </li>
+    </ul>
+  </section>
+</div>

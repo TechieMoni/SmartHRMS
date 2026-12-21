@@ -1,0 +1,13 @@
+<div class="mx-auto space-y-5">
+  <div class="flex flex-wrap items-center gap-3"><h1 class="font-display text-2xl font-extrabold">Shift roster</h1><button class="btn-brand ml-auto">Publish roster</button></div>
+  <section class="panel overflow-x-auto">
+    <table class="w-full min-w-[640px] border-separate border-spacing-1.5 text-sm">
+      <thead><tr><th class="text-left text-xs text-ink/50">Employee</th><th *ngFor="let d of days" class="text-xs text-ink/50">{{ d }}</th></tr></thead>
+      <tbody>
+        <tr *ngFor="let r of rows"><td class="whitespace-nowrap pr-3 font-bold">{{ r.name }}</td>
+          <td *ngFor="let x of r.s; let i = index"><button (click)="cycle(r, i)" class="w-full rounded-lg px-2 py-2 text-xs font-bold" [ngClass]="tone[x]">{{ x }}</button></td></tr>
+      </tbody>
+    </table>
+    <p class="mt-3 text-xs text-ink/50">Tap a cell to change the shift.</p>
+  </section>
+</div>

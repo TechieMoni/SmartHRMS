@@ -1,0 +1,12 @@
+<div class="mx-auto max-w-2xl space-y-4">
+  <div class="flex flex-wrap items-center gap-3"><h1 class="font-display text-2xl font-extrabold">Notifications</h1>
+    <label class="ml-auto flex items-center gap-2 text-sm font-bold"><input type="checkbox" class="accent-brand" [(ngModel)]="unreadOnly" />Unread only</label>
+    <button class="btn-ghost" (click)="markAll()">Mark all read</button></div>
+  <ul class="space-y-2">
+    <li *ngFor="let n of list" (click)="n.read = true" class="panel flex cursor-pointer gap-3" [class.opacity-60]="n.read">
+      <span class="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full" [ngClass]="n.read ? 'bg-ink/20' : 'bg-brand'"></span>
+      <div class="flex-1"><p class="font-bold">{{ n.t }}</p><p class="text-sm text-ink/60">{{ n.d }}</p></div><span class="text-xs text-ink/50">{{ n.time }}</span>
+    </li>
+  </ul>
+  <p *ngIf="!list.length" class="panel text-center text-sm text-ink/60">You are all caught up.</p>
+</div>

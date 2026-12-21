@@ -1,0 +1,234 @@
+<div class="mx-auto max-w-[1500px] space-y-5">
+  <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+    <div>
+      <p class="text-xs font-bold uppercase tracking-[0.18em] text-brand">Time & presence</p>
+      <h1 class="mt-1 font-display text-3xl font-extrabold">Attendance</h1>
+      <p class="mt-1 text-sm text-ink/50">{{ currentDateLabel }} · Review work activity and regularize exceptions.</p>
+    </div>
+    <button (click)="exportCsv()" class="btn-ghost self-start sm:self-auto">
+      <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v12m0 0l-4-4m4 4l4-4M5 21h14"/></svg>
+      Export report
+    </button>
+  </div>
+
+  <div class="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-5">
+    <article *ngFor="let s of summary; let i = index" class="group relative min-h-28 overflow-hidden rounded-[24px] p-4 transition duration-300 hover:-translate-y-1 hover:shadow-lg sm:p-5" [ngClass]="s[2]">
+      <span class="absolute -right-5 -top-5 h-16 w-16 rounded-full bg-white/25"></span>
+      <div class="relative flex items-start justify-between">
+        <p class="text-sm font-bold opacity-70">{{ s[0] }}</p>
+        <span class="grid h-9 w-9 place-items-center rounded-xl bg-white/45">
+          <svg *ngIf="i === 0" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          <svg *ngIf="i === 1" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+          <svg *ngIf="i === 2" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path d="M8 7V3m8 4V3M4 11h16M5 5h14v16H5z"/></svg>
+          <svg *ngIf="i === 3" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path d="M4 19V9m5 10V5m5 14v-7m5 7V7"/></svg>
+        </span>
+      </div>
+      <p class="relative mt-3 font-display text-2xl font-extrabold sm:text-3xl">{{ s[1] }}</p>
+      <div class="relative mt-3 flex h-1.5 gap-1">
+        <span class="h-full rounded-full bg-current opacity-70" [ngStyle]="{width: i === 0 ? '72%' : i === 1 ? '28%' : i === 2 ? '34%' : workProgress + '%'}"></span>
+        <span class="h-full flex-1 rounded-full bg-white/45"></span>
+      </div>
+    </article>
+  </div>
+
+  <div class="grid gap-5 xl:grid-cols-[1fr_280px]">
+    <section class="rounded-[28px] border border-ink/10 bg-white p-4 shadow-[0_16px_40px_rgba(23,19,46,.05)] sm:p-6">
+      <div class="flex items-center justify-between gap-3">
+        <button (click)="shiftMonth(-1)" class="grid h-10 w-10 place-items-center rounded-xl bg-ink/5 text-ink transition hover:bg-brand-soft hover:text-brand" aria-label="Previous month">
+          <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>
+        </button>
+        <div class="text-center">
+          <p class="text-xs font-bold uppercase tracking-[0.16em] text-brand">Monthly view</p>
+          <h2 class="mt-1 font-display text-xl font-extrabold">{{ monthTitle }}</h2>
+        </div>
+        <div class="flex items-center gap-2">
+          <button (click)="goToday()" class="hidden rounded-xl border border-brand/10 bg-brand-soft/60 px-3 py-2 text-xs font-extrabold text-brand sm:inline-flex">Today</button>
+          <button (click)="shiftMonth(1)" class="grid h-10 w-10 place-items-center rounded-xl bg-ink/5 text-ink transition hover:bg-brand-soft hover:text-brand" aria-label="Next month">
+            <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="mt-6 grid grid-cols-7 gap-1 text-center text-[11px] font-extrabold uppercase tracking-wide text-ink/40 sm:gap-2 sm:text-xs">
+        <span *ngFor="let h of heads" class="py-2">{{ h }}</span>
+      </div>
+
+      <div class="mt-1 grid grid-cols-7 gap-1 sm:gap-1.5">
+        <span *ngFor="let b of blanks" class="h-14 sm:h-16"></span>
+        <button *ngFor="let x of days"
+                (click)="selectDay(x); openRegularization(x)"
+                class="group relative h-14 rounded-[12px] border p-1 text-left transition sm:h-16 sm:rounded-xl sm:p-2"
+                [ngClass]="[x.cls,
+                  x.today ? 'ring-2 ring-brand/60 ring-offset-2' : '',
+                  selectedDay?.d === x.d ? 'ring-2 ring-brand/25 ring-offset-1 shadow-sm scale-[1.01] z-10' : '',
+                  x.s === 'Late' || x.s === 'Absent' ? 'cursor-pointer hover:-translate-y-0.5 hover:shadow-md' : '']">
+          <span class="absolute left-2 top-1.5 text-xs font-extrabold sm:left-3 sm:top-2 sm:text-sm">{{ x.d }}</span>
+          <span *ngIf="x.s && !isRegularized(x.d)" class="absolute bottom-1.5 right-1.5 hidden h-2 w-2 rounded-full sm:block"
+                [ngClass]="x.s === 'Present' ? 'bg-mint' : x.s === 'Late' ? 'bg-sun' : x.s === 'Leave' ? 'bg-rose' : x.s === 'Absent' ? 'bg-rose' : x.s === 'Scheduled' ? 'bg-brand' : 'bg-ink/20'"></span>
+          <span *ngIf="isRegularized(x.d)" class="absolute right-1.5 top-1.5 grid h-4 w-4 place-items-center rounded-full bg-brand text-[8px] font-bold text-white ring-2 ring-white" title="Regularization submitted">✓</span>
+          <span class="absolute bottom-2 left-3 hidden text-[9px] font-bold opacity-60 sm:block lg:hidden xl:block">{{ x.s }}</span>
+        </button>
+      </div>
+
+      <div class="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-ink/5 pt-4">
+        <span *ngFor="let l of legend" class="flex items-center gap-2 text-xs font-bold text-ink/55">
+          <i class="h-2.5 w-2.5 rounded-full" [ngClass]="l[1]"></i>{{ l[0] }}
+        </span>
+      </div>
+    </section>
+
+    <aside class="space-y-5">
+      <section class="rounded-[28px] bg-ink p-5 text-white shadow-[0_16px_40px_rgba(23,19,46,.12)]">
+        <div class="flex items-center justify-between">
+          <span class="grid h-10 w-10 place-items-center rounded-xl bg-mint text-ink">
+            <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+          </span>
+          <span class="rounded-full bg-white/10 px-3 py-1 text-xs font-bold text-mint" title="{{ selectedDateLabel }}">{{ selectedDateLabel }}</span>
+        </div>
+        <p class="mt-5 text-sm text-white/55">Working hours</p>
+        <p class="mt-1 font-display text-3xl font-extrabold">{{ selectedWorkingHours }}</p>
+        <div class="mt-4 h-2 overflow-hidden rounded-full bg-white/10"><div class="h-full rounded-full bg-mint" [style.width.%]="workProgress"></div></div>
+        <p class="mt-2 text-xs text-white/45">{{ workProgress }}% of 10-hour target</p>
+        <div class="mt-4 grid grid-cols-2 gap-2">
+          <div class="rounded-xl border border-white/10 bg-white/[0.07] px-3 py-2.5"><p class="text-[9px] font-bold uppercase tracking-wider text-white/40">Punch in</p><p class="mt-1 text-sm font-extrabold">{{ punchIn }}</p></div>
+          <div class="rounded-xl border border-white/10 bg-white/[0.07] px-3 py-2.5"><p class="text-[9px] font-bold uppercase tracking-wider text-white/40">Punch out</p><p class="mt-1 text-sm font-extrabold">{{ punchOut }}</p></div>
+        </div>
+      </section>
+
+      <section class="rounded-[28px] border border-ink/10 bg-white p-5">
+        <div class="flex items-center gap-3">
+          <span class="grid h-9 w-9 place-items-center rounded-xl bg-brand-soft text-brand">
+            <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path d="M12 9v4m0 4h.01M10.3 4.5L3.2 17a2 2 0 001.7 3h14.2a2 2 0 001.7-3L13.7 4.5a2 2 0 00-3.4 0z"/></svg>
+          </span>
+          <div><p class="text-sm font-extrabold">Exceptions</p><p class="text-xs text-ink/45">{{ exceptionDays.length }} require attention</p></div>
+        </div>
+        <div class="mt-4 max-h-52 space-y-2 overflow-y-auto pr-1">
+          <button *ngFor="let day of exceptionDays" (click)="openRegularization(day)" class="flex w-full items-center gap-3 rounded-xl border border-transparent bg-paper p-3 text-left transition hover:border-brand/10 hover:bg-brand-soft/30">
+            <span class="grid h-9 w-9 place-items-center rounded-xl text-xs font-extrabold" [ngClass]="day.s === 'Late' ? 'bg-sun/50' : 'bg-rose/20'">{{ day.d }}</span>
+            <span class="flex-1"><span class="block text-sm font-extrabold">{{ day.s === 'Late' ? 'Late arrival' : 'Absent day' }}</span><span class="text-xs text-ink/45">{{ isRegularized(day.d) ? 'Request pending' : 'Regularize this day' }}</span></span>
+            <span *ngIf="isRegularized(day.d)" class="rounded-full bg-brand-soft px-2 py-1 text-[10px] font-extrabold text-brand">Pending</span>
+            <span *ngIf="!isRegularized(day.d)" class="text-brand">›</span>
+          </button>
+          <p *ngIf="!exceptionDays.length" class="rounded-xl bg-mint/15 px-4 py-5 text-center text-sm font-bold text-ink">No exceptions found.</p>
+        </div>
+      </section>
+    </aside>
+  </div>
+
+  <section class="rounded-[28px] border border-ink/10 bg-white p-4 shadow-[0_16px_40px_rgba(23,19,46,.05)] sm:p-5">
+    <div class="flex flex-col gap-4 lg:flex-row lg:items-center">
+      <div class="flex min-w-[220px] items-center gap-3">
+        <span class="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-brand to-brand-dark text-sm font-extrabold text-white shadow-md">AK</span>
+        <div>
+          <p class="text-xs font-bold uppercase tracking-[0.16em] text-brand">Personal rhythm</p>
+          <h2 class="mt-0.5 font-display text-lg font-extrabold">Vimal’s week</h2>
+        </div>
+      </div>
+
+      <div class="grid flex-1 grid-cols-7 gap-1.5">
+        <div *ngFor="let day of rhythm" class="rounded-2xl border px-1 py-2 text-center transition"
+             [ngClass]="day.status === 'current' ? 'border-brand bg-brand text-white shadow-[0_8px_20px_rgba(91,61,245,.18)]' : day.status === 'leave' ? 'border-rose/20 bg-rose/10 text-ink' : day.status === 'late' ? 'border-sun/40 bg-sun/25 text-ink' : day.status === 'scheduled' ? 'border-brand/15 bg-brand-soft/50 text-brand' : day.status === 'weekend' ? 'border-ink/5 bg-paper text-ink/35' : 'border-ink/5 bg-mint/10 text-ink'">
+          <span class="block text-[9px] font-extrabold uppercase">{{ day.day }}</span>
+          <span class="mt-1 block text-sm font-extrabold">{{ day.date }}</span>
+          <span class="mt-1 hidden text-[9px] font-bold opacity-60 sm:block">{{ day.hours }}</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="relative overflow-hidden rounded-[32px] bg-ink p-5 text-white shadow-[0_24px_60px_rgba(23,19,46,.16)] sm:p-7">
+    <div class="absolute -right-16 -top-24 h-72 w-72 rounded-full bg-brand opacity-60 blur-3xl"></div>
+    <div class="absolute bottom-[-100px] left-1/3 h-52 w-52 rounded-full bg-mint opacity-10 blur-3xl"></div>
+    <div class="relative grid gap-6 lg:grid-cols-[1fr_auto] lg:items-center">
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="h-2.5 w-2.5 rounded-full bg-mint shadow-[0_0_16px_rgba(39,211,162,.8)]"></span>
+          <span class="text-xs font-extrabold uppercase tracking-[0.18em] text-mint">Currently active</span>
+        </div>
+        <h2 class="mt-4 max-w-xl font-display text-3xl font-extrabold leading-tight sm:text-4xl">Your work rhythm is looking strong.</h2>
+        <p class="mt-2 max-w-lg text-sm leading-6 text-white/60">You have maintained {{ onTimePercentage }}% on-time attendance over the selected period.</p>
+        <div class="mt-5 flex flex-wrap gap-3">
+          <span class="rounded-2xl border border-white/10 bg-white/10 px-4 py-3 backdrop-blur">
+            <span class="block text-[10px] font-bold uppercase tracking-wider text-white/45">Punch in</span>
+            <span class="mt-1 block font-display text-lg font-extrabold">{{ punchIn }}</span>
+          </span>
+          <span class="rounded-2xl border border-white/10 bg-white/10 px-4 py-3 backdrop-blur">
+            <span class="block text-[10px] font-bold uppercase tracking-wider text-white/45">Break</span>
+            <span class="mt-1 block font-display text-lg font-extrabold">{{ breakTime }}</span>
+          </span>
+          <span class="rounded-2xl border border-mint/20 bg-mint/10 px-4 py-3 backdrop-blur">
+            <span class="block text-[10px] font-bold uppercase tracking-wider text-mint/70">Streak</span>
+            <span class="mt-1 block font-display text-lg font-extrabold text-mint">{{ streak }} days 🔥</span>
+          </span>
+        </div>
+      </div>
+
+      <div class="relative grid h-44 w-44 place-items-center justify-self-center rounded-full border border-white/10 bg-white/[0.06] sm:h-52 sm:w-52">
+        <div class="absolute inset-3 rounded-full border-[9px] border-white/10 border-r-mint border-t-mint"></div>
+        <div class="relative text-center">
+          <svg class="mx-auto h-7 w-7 text-mint" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+          <p class="mt-2 font-display text-3xl font-extrabold sm:text-4xl">{{ workProgress }}%</p>
+          <p class="mt-1 text-[10px] font-bold uppercase tracking-[0.16em] text-white/45">day complete</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div *ngIf="regularizationModal" class="fixed inset-0 z-50 grid place-items-center bg-ink/60 p-4 backdrop-blur-md" (click)="closeRegularization()">
+    <section class="w-full max-w-xl overflow-hidden rounded-[32px] border border-white/40 bg-white shadow-[0_24px_70px_rgba(23,19,46,.24)]" (click)="$event.stopPropagation()">
+      <div class="relative overflow-hidden bg-ink px-6 py-5 text-white">
+        <div class="absolute -right-12 -top-16 h-36 w-36 rounded-full bg-brand/60 blur-2xl"></div>
+        <div class="relative flex items-start justify-between">
+          <div>
+            <p class="text-xs font-bold uppercase tracking-[0.18em] text-mint">Regularization request</p>
+            <h2 class="mt-1 font-display text-2xl font-extrabold">{{ selectedDay?.d }} {{ monthTitle }}</h2>
+            <p class="mt-1 text-xs text-white/55">Review the exception and provide accurate attendance details.</p>
+          </div>
+          <button (click)="closeRegularization()" class="grid h-9 w-9 place-items-center rounded-xl bg-white/10 text-xl transition hover:bg-white/20" aria-label="Close">×</button>
+        </div>
+      </div>
+
+      <div class="p-5 sm:p-6">
+        <div class="grid grid-cols-3 gap-2 rounded-2xl bg-paper p-2">
+          <div class="rounded-xl bg-white p-3 text-center shadow-sm"><p class="text-[10px] font-bold uppercase text-ink/40">Status</p><p class="mt-1 text-sm font-extrabold" [ngClass]="selectedDay?.s === 'Late' ? 'text-amber-600' : 'text-rose'">{{ selectedDay?.s }}</p></div>
+          <div class="rounded-xl bg-white p-3 text-center shadow-sm"><p class="text-[10px] font-bold uppercase text-ink/40">Shift</p><p class="mt-1 text-sm font-extrabold">09–18</p></div>
+          <div class="rounded-xl bg-white p-3 text-center shadow-sm"><p class="text-[10px] font-bold uppercase text-ink/40">Request</p><p class="mt-1 text-sm font-extrabold text-brand">{{ regularizationStatus }}</p></div>
+        </div>
+
+        <div class="mt-5 grid gap-4 sm:grid-cols-2">
+          <label class="block text-sm font-bold">Category
+            <select [(ngModel)]="regularizationCategory" name="regularizationCategory" class="input mt-1.5">
+              <option value="">Select category</option>
+              <option>Late arrival</option>
+              <option>Missing punch</option>
+              <option>Early departure</option>
+              <option>Absent day</option>
+            </select>
+          </label>
+          <label class="block text-sm font-bold">Expected shift
+            <input class="input mt-1.5 bg-paper" value="09:00 AM – 06:00 PM" readonly />
+          </label>
+          <label class="block text-sm font-bold">Correct punch-in
+            <input type="time" [(ngModel)]="regularizationPunchIn" name="regularizationPunchIn" class="input mt-1.5" />
+          </label>
+          <label class="block text-sm font-bold">Correct punch-out
+            <input type="time" [(ngModel)]="regularizationPunchOut" name="regularizationPunchOut" class="input mt-1.5" />
+          </label>
+        </div>
+
+        <label class="mt-4 block text-sm font-bold">Reason
+          <textarea [(ngModel)]="regularizationReason" name="regularizationReason" rows="3" class="input mt-1.5 resize-none" placeholder="Describe why attendance needs correction..."></textarea>
+        </label>
+        <p *ngIf="regularizationError" class="mt-2 rounded-xl bg-rose/10 px-3 py-2 text-xs font-bold text-rose" role="alert">{{ regularizationError }}</p>
+
+        <div class="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <button (click)="closeRegularization()" class="btn-ghost sm:min-w-28">Cancel</button>
+          <button (click)="submitRegularization()" class="btn-brand sm:min-w-40">
+            <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg>
+            Submit request
+          </button>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>

@@ -1,0 +1,141 @@
+<main class="grid min-h-dvh bg-paper lg:grid-cols-[1.08fr_0.92fr]">
+  <!-- Brand experience -->
+  <section class="relative hidden overflow-hidden bg-ink p-12 text-white lg:flex lg:flex-col lg:justify-between">
+    <div class="absolute -right-28 -top-32 h-[460px] w-[460px] rounded-full bg-brand/70 blur-[90px]"></div>
+    <div class="absolute -bottom-32 -left-28 h-[380px] w-[380px] rounded-full bg-mint/20 blur-[90px]"></div>
+    <div class="absolute left-[22%] top-[38%] h-36 w-36 rounded-full border border-white/10"></div>
+
+    <div class="relative flex items-center gap-3 font-display text-2xl font-extrabold">
+      <span class="grid h-11 w-11 place-items-center rounded-2xl bg-sun text-lg text-ink shadow-[0_12px_30px_rgba(255,200,61,.18)]">S</span>
+      <span>Smart HRMS</span>
+    </div>
+
+    <div class="relative max-w-xl">
+      <div class="mb-7 flex items-center gap-2 text-xs font-extrabold uppercase tracking-[0.22em] text-mint">
+        <span class="h-2 w-2 rounded-full bg-mint shadow-[0_0_14px_rgba(39,211,162,.9)]"></span>
+        One connected workplace
+      </div>
+      <h1 class="font-display text-6xl font-extrabold leading-[1.02]">People work better when work feels simple.</h1>
+      <p class="mt-6 max-w-lg text-lg leading-8 text-white/65">Bring attendance, leave, payroll, conversations and meetings into one thoughtful workspace.</p>
+
+      <div class="mt-9 grid grid-cols-3 gap-3">
+        <div class="rounded-2xl border border-white/10 bg-white/[0.07] p-4 backdrop-blur"><p class="font-display text-2xl font-extrabold">248</p><p class="mt-1 text-xs text-white/50">People</p></div>
+        <div class="rounded-2xl border border-white/10 bg-white/[0.07] p-4 backdrop-blur"><p class="font-display text-2xl font-extrabold">85%</p><p class="mt-1 text-xs text-white/50">Present today</p></div>
+        <div class="rounded-2xl border border-mint/20 bg-mint/10 p-4 backdrop-blur"><p class="font-display text-2xl font-extrabold text-mint">Live</p><p class="mt-1 text-xs text-white/50">Connected</p></div>
+      </div>
+    </div>
+
+    <div class="relative flex items-center gap-3 text-sm text-white/45">
+      <span class="grid h-9 w-9 place-items-center rounded-xl border border-white/10 bg-white/[0.06]">
+        <svg class="h-4 w-4 text-mint" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6l7-3zM9 12l2 2 4-4"/></svg>
+      </span>
+      Secure company access
+    </div>
+  </section>
+
+  <!-- Form -->
+  <section class="relative flex min-h-dvh items-center justify-center p-5 sm:p-10">
+    <div class="absolute right-8 top-8 hidden items-center gap-2 text-xs font-bold text-ink/40 sm:flex">
+      <span class="h-2 w-2 rounded-full bg-mint"></span> All systems operational
+    </div>
+
+    <form [formGroup]="form" (ngSubmit)="submit()" class="w-full max-w-md">
+      <div class="mb-8 flex items-center gap-3 lg:hidden">
+        <span class="grid h-11 w-11 place-items-center rounded-2xl bg-brand text-lg font-extrabold text-white">S</span>
+        <span class="font-display text-xl font-extrabold">Smart HRMS</span>
+      </div>
+
+      <div>
+        <p class="text-xs font-bold uppercase tracking-[0.18em] text-brand">Welcome to your workspace</p>
+        <h2 class="mt-2 font-display text-4xl font-extrabold tracking-tight">Welcome back</h2>
+        <p class="mt-2 text-sm text-ink/55">Sign in to continue to your company account.</p>
+      </div>
+
+      <div *ngIf="error" class="mt-5 flex items-start gap-3 rounded-2xl border border-rose/15 bg-rose/10 px-4 py-3 text-sm font-bold text-rose" role="alert">
+        <svg class="mt-0.5 h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5m0 4h.01"/></svg>
+        <span>{{ error }}</span>
+      </div>
+
+      <div class="mt-7 space-y-5">
+        <label class="block text-sm font-extrabold">Company code
+          <div class="relative mt-2">
+            <svg class="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-ink/35" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 9h6M9 13h6M9 17h6"/></svg>
+            <input class="input h-12 pl-12" formControlName="companyCode" placeholder="acme-india" autocomplete="organization" />
+          </div>
+          <span *ngIf="form.controls.companyCode.touched && form.controls.companyCode.invalid" class="mt-1.5 block text-xs font-bold text-rose">Use letters, numbers, or hyphens.</span>
+        </label>
+
+        <label class="block text-sm font-extrabold">Work email
+          <div class="relative mt-2">
+            <svg class="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-ink/35" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>
+            <input class="input h-12 pl-12" type="email" formControlName="email" placeholder="you@company.com" autocomplete="email" />
+          </div>
+          <span *ngIf="form.controls.email.touched && form.controls.email.invalid" class="mt-1.5 block text-xs font-bold text-rose">Enter a valid work email.</span>
+        </label>
+
+        <label class="block text-sm font-extrabold">Password
+          <div class="relative mt-2">
+            <svg class="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-ink/35" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 018 0v3"/></svg>
+            <input class="input h-12 pl-12 pr-16" [type]="show ? 'text' : 'password'" formControlName="password" autocomplete="current-password" placeholder="Enter your password" />
+            <button type="button" (click)="show = !show" class="absolute right-4 top-1/2 -translate-y-1/2 rounded-lg px-1.5 py-1 text-xs font-extrabold text-brand hover:bg-brand-soft" [attr.aria-label]="show ? 'Hide password' : 'Show password'">
+              {{ show ? 'Hide' : 'Show' }}
+            </button>
+          </div>
+          <span *ngIf="form.controls.password.touched && form.controls.password.invalid" class="mt-1.5 block text-xs font-bold text-rose">Password must contain at least 8 characters.</span>
+        </label>
+
+        <div class="flex items-center justify-between gap-3">
+          <label class="flex cursor-pointer items-center gap-2.5 text-sm font-bold text-ink/65">
+            <input type="checkbox" formControlName="remember" class="h-4 w-4 rounded accent-brand" />
+            Remember me
+          </label>
+          <button type="button" (click)="openForgot()" class="text-sm font-extrabold text-brand hover:text-brand-dark">Forgot password?</button>
+        </div>
+      </div>
+
+      <button type="submit" class="mt-6 flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-brand to-brand-dark text-sm font-extrabold text-white shadow-[0_12px_30px_rgba(91,61,245,.22)] transition hover:-translate-y-0.5 hover:shadow-[0_16px_34px_rgba(91,61,245,.28)] disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none" [disabled]="loading || form.invalid">
+        <svg *ngIf="loading" class="h-4 w-4 animate-spin" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="9" stroke="currentColor" stroke-width="3"/><path class="opacity-75" fill="currentColor" d="M21 12a9 9 0 00-9-9v3a6 6 0 016 6h3z"/></svg>
+        {{ loading ? 'Signing in…' : 'Sign in to workspace' }}
+      </button>
+
+      <div class="mt-4 flex flex-wrap items-center gap-2 text-xs">
+        <span class="text-ink/50">Demo logins:</span>
+        <button type="button" *ngFor="let d of demo" (click)="fill(d)" class="rounded-lg bg-brand-soft px-2 py-1 font-bold text-brand">{{ d[0] }}</button>
+      </div>
+
+      <div class="my-5 flex items-center gap-3"><span class="h-px flex-1 bg-ink/10"></span><span class="text-xs font-bold text-ink/35">or continue with</span><span class="h-px flex-1 bg-ink/10"></span></div>
+
+      <button type="button" class="flex h-12 w-full items-center justify-center gap-3 rounded-2xl border border-ink/10 bg-white text-sm font-extrabold text-ink shadow-sm transition hover:-translate-y-0.5 hover:border-brand/20 hover:bg-brand-soft/30 disabled:cursor-not-allowed disabled:opacity-50" [disabled]="loading" (click)="microsoftLogin()">
+        <svg class="h-5 w-5" viewBox="0 0 21 21" aria-hidden="true"><rect x="1" y="1" width="9" height="9" fill="#F35325"/><rect x="11" y="1" width="9" height="9" fill="#81BC06"/><rect x="1" y="11" width="9" height="9" fill="#05A6F0"/><rect x="11" y="11" width="9" height="9" fill="#FFBA08"/></svg>
+        Continue with Microsoft
+      </button>
+
+      <p class="mt-6 text-center text-xs text-ink/40">Protected by Smart HRMS secure access</p>
+    </form>
+
+    <!-- Password reset modal -->
+    <div *ngIf="forgotModal" class="fixed inset-0 z-50 grid place-items-center bg-ink/60 p-4 backdrop-blur-md" (click)="closeForgot()">
+      <section class="w-full max-w-md rounded-[28px] bg-white p-6 shadow-2xl" (click)="$event.stopPropagation()">
+        <div class="flex items-start justify-between">
+          <div><p class="text-xs font-bold uppercase tracking-[0.16em] text-brand">Account recovery</p><h2 class="mt-1 font-display text-2xl font-extrabold">Reset password</h2></div>
+          <button type="button" (click)="closeForgot()" class="grid h-9 w-9 place-items-center rounded-xl bg-ink/5 text-xl" aria-label="Close">×</button>
+        </div>
+
+        <div *ngIf="!forgotSent" class="mt-5">
+          <p class="text-sm leading-6 text-ink/55">Enter your work email and we will send a secure password reset link.</p>
+          <label class="mt-4 block text-sm font-bold">Work email
+            <input type="email" class="input mt-1.5" [(ngModel)]="forgotEmail" [ngModelOptions]="{standalone: true}" placeholder="you@company.com" />
+          </label>
+          <button type="button" (click)="sendReset()" class="btn-brand mt-5 w-full py-3">Send reset link</button>
+        </div>
+
+        <div *ngIf="forgotSent" class="mt-5 text-center">
+          <span class="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-mint/20 text-brand"><svg class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M5 12l4 4L19 6"/></svg></span>
+          <h3 class="mt-4 font-display text-xl font-extrabold">Check your inbox</h3>
+          <p class="mt-2 text-sm text-ink/55">A reset link has been prepared for {{ forgotEmail }}.</p>
+          <button type="button" (click)="closeForgot()" class="btn-brand mt-5 w-full py-3">Back to sign in</button>
+        </div>
+      </section>
+    </div>
+  </section>
+</main>

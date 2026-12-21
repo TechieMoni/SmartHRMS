@@ -1,0 +1,179 @@
+<div class="mx-auto max-w-[1500px] space-y-5">
+  <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+    <div><p class="text-xs font-bold uppercase tracking-[0.18em] text-brand">Collaboration</p><h1 class="mt-1 font-display text-3xl font-extrabold">Meetings</h1><p class="mt-1 text-sm text-ink/50">Schedule, join and review team conversations.</p></div>
+    <span class="w-fit rounded-full border border-ink/10 bg-white px-4 py-2 text-xs font-bold text-ink/55">{{ today | date:'EEEE, d MMMM yyyy' }}</span>
+  </div>
+
+  <div *ngIf="error" class="rounded-2xl border border-rose/10 bg-rose/10 px-4 py-3 text-sm font-bold text-rose" role="alert">{{ error }}</div>
+  <div *ngIf="success" class="rounded-2xl border border-mint/20 bg-mint/15 px-4 py-3 text-sm font-bold text-ink" role="status">{{ success }}</div>
+
+  <div class="grid gap-5 xl:grid-cols-[390px_1fr]">
+    <form (ngSubmit)="create()" class="h-fit rounded-[28px] border border-ink/10 bg-white p-5 shadow-[0_16px_40px_rgba(23,19,46,.05)] sm:p-6">
+      <div class="flex items-center gap-3">
+        <span class="grid h-11 w-11 place-items-center rounded-2xl bg-brand-soft text-brand"><svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3"/></svg></span>
+        <div><p class="text-xs font-bold uppercase tracking-[0.16em] text-brand">{{ editingId ? 'Editing room' : 'New room' }}</p><h2 class="font-display text-xl font-extrabold">{{ editingId ? 'Update meeting' : 'Schedule meeting' }}</h2></div>
+      </div>
+
+      <label class="mt-5 block text-sm font-bold">Meeting title<input class="input mt-1.5" name="title" [(ngModel)]="form.title" maxlength="80" placeholder="Team sync" /></label>
+
+      <div class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <label class="block text-sm font-bold">Date<input type="date" class="input mt-1.5" name="date" [(ngModel)]="form.date" [min]="today" /></label>
+        <label class="block text-sm font-bold">Start time<input type="time" class="input mt-1.5" name="time" [(ngModel)]="form.time" /></label>
+      </div>
+
+      <div class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <label class="block text-sm font-bold">End time<input type="time" class="input mt-1.5" name="endTime" [(ngModel)]="form.endTime" /></label>
+        <label class="block text-sm font-bold">Repeat
+          <select class="input mt-1.5" name="recurring" [(ngModel)]="form.recurring"><option>Does not repeat</option><option>Daily</option><option>Weekly</option><option>Monthly</option></select>
+        </label>
+      </div>
+
+      <label class="mt-4 block text-sm font-bold">Meeting location
+        <select class="input mt-1.5" name="location" [(ngModel)]="form.location"><option>Online</option><option>Conference room</option></select>
+      </label>
+
+      <div class="mt-4">
+        <p class="text-sm font-bold">Participants</p>
+        <div class="mt-2 max-h-28 space-y-1 overflow-y-auto rounded-xl border border-ink/10 bg-paper p-2">
+          <label *ngFor="let person of people" class="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-xs font-bold hover:bg-white">
+            <input type="checkbox" class="h-4 w-4 accent-brand" [checked]="form.participantNames.includes(person)" (change)="toggleParticipant(person)" />
+            <span class="grid h-7 w-7 place-items-center rounded-lg bg-brand-soft text-[10px] text-brand">{{ person[0] }}</span>
+            <span>{{ person }}</span>
+          </label>
+        </div>
+      </div>
+
+      <label class="mt-4 block text-sm font-bold">Agenda<textarea rows="2" class="input mt-1.5 resize-none" name="agenda" [(ngModel)]="form.agenda" placeholder="Topics and desired outcomes"></textarea></label>
+      <label class="mt-4 block text-sm font-bold">Description<textarea rows="2" class="input mt-1.5 resize-none" name="description" [(ngModel)]="form.description" placeholder="Optional meeting details"></textarea></label>
+
+      <label class="mt-4 flex items-center gap-3 rounded-xl border border-ink/10 bg-paper p-3 text-sm font-bold"><input type="checkbox" class="h-4 w-4 accent-brand" name="record" [(ngModel)]="form.record" /><span class="flex-1">Record meeting</span><span class="text-xs text-ink/40">AI summary</span></label>
+
+      <div *ngIf="selectedDuration" class="mt-3 flex items-center justify-between rounded-xl bg-brand-soft/50 px-3 py-2 text-xs"><span class="font-bold text-ink/55">Meeting duration</span><span class="font-extrabold text-brand">{{ selectedDuration >= 60 ? (selectedDuration / 60 | number:'1.0-1') + ' hr' : selectedDuration + ' min' }}</span></div>
+
+      <div class="mt-5 flex gap-2">
+        <button *ngIf="editingId" type="button" (click)="cancelEdit()" class="btn-ghost flex-1">Cancel edit</button>
+        <button type="submit" class="btn-brand flex-1 py-3"><svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>{{ editingId ? 'Save changes' : 'Create meeting' }}</button>
+      </div>
+    </form>
+
+    <div class="min-w-0 space-y-5">
+      <section class="rounded-[28px] border border-ink/10 bg-white p-5 shadow-[0_16px_40px_rgba(23,19,46,.05)] sm:p-6">
+        <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+          <div><p class="text-xs font-bold uppercase tracking-[0.16em] text-brand">Your schedule</p><h2 class="mt-1 font-display text-xl font-extrabold">Meetings</h2></div>
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="flex rounded-xl bg-paper p-1"><button *ngFor="let view of ['Schedule','Calendar']" (click)="activeView = $any(view)" class="rounded-lg px-3 py-2 text-xs font-extrabold" [ngClass]="activeView === view ? 'bg-white text-brand shadow-sm' : 'text-ink/45'">{{ view }}</button></div>
+            <label class="relative w-full sm:w-auto"><svg class="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink/35" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input class="input py-2 pl-9" [(ngModel)]="search" name="search" placeholder="Search" /></label>
+            <select class="input !w-full py-2 sm:!w-auto" [(ngModel)]="statusFilter" name="statusFilter"><option>All</option><option>Upcoming</option><option>Live</option><option>Completed</option></select>
+          </div>
+        </div>
+
+        <div *ngIf="activeView === 'Schedule'" class="mt-4 space-y-2">
+          <article *ngFor="let m of filteredMeetings" class="group flex flex-wrap items-center gap-2 rounded-2xl border border-ink/5 bg-paper p-3 transition hover:border-brand/10 hover:bg-brand-soft/20 sm:flex-nowrap sm:gap-3">
+            <span class="grid h-12 w-12 shrink-0 place-items-center rounded-2xl" [ngClass]="m.status === 'Live' ? 'bg-mint text-ink' : m.status === 'Completed' ? 'bg-ink/10 text-ink' : 'bg-brand-soft text-brand'"><svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3"/></svg></span>
+            <div class="min-w-0 flex-1 basis-[calc(100%-3.5rem)] sm:basis-auto"><div class="flex items-center gap-2"><p class="truncate font-extrabold">{{ m.title }}</p><span *ngIf="m.status === 'Live'" class="rounded-full bg-rose/15 px-2 py-0.5 text-[10px] font-extrabold text-rose">Live</span></div><p class="mt-0.5 text-xs text-ink/55">{{ m.when }} · {{ m.location }} · {{ meetingParticipantCount(m) }} people</p></div>
+            <button (click)="copyLink(m)" class="hidden h-9 w-9 place-items-center rounded-xl bg-white text-ink/45 shadow-sm transition hover:text-brand sm:grid" aria-label="Copy meeting link"><svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 00-2-2H6a2 2 0 00-2 2v8a2 2 0 002 2h2"/></svg></button>
+            <button (click)="edit(m)" class="grid h-9 w-9 place-items-center rounded-xl bg-white text-ink/45 shadow-sm transition hover:text-brand" aria-label="Edit meeting"><svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 013 3L8 18l-4 1 1-4z"/></svg></button>
+            <button (click)="join(m)" class="btn-brand !px-4 !py-2">Join</button>
+            <button (click)="askCancel(m)" class="grid h-9 w-9 shrink-0 place-items-center rounded-xl text-ink/35 opacity-100 transition hover:bg-rose/10 hover:text-rose sm:opacity-0 sm:group-hover:opacity-100" aria-label="Cancel meeting">×</button>
+          </article>
+          <div *ngIf="!filteredMeetings.length" class="grid min-h-52 place-items-center rounded-2xl border border-dashed border-ink/10 bg-paper/50 text-center"><div><p class="font-extrabold">No meetings found</p><p class="mt-1 text-xs text-ink/45">Try another search or status filter.</p></div></div>
+        </div>
+
+        <div *ngIf="activeView === 'Calendar'" class="mt-4">
+          <div class="grid grid-cols-7 gap-2 rounded-2xl bg-paper p-2">
+            <button *ngFor="let day of calendarDates" (click)="selectCalendarDate(day.date)" class="rounded-xl px-1 py-2 text-center transition" [ngClass]="selectedDate === day.date ? 'bg-brand text-white shadow-md' : 'text-ink/55 hover:bg-white'"><span class="block text-[9px] font-extrabold uppercase">{{ day.day }}</span><span class="mt-1 block text-sm font-extrabold">{{ day.number }}</span></button>
+          </div>
+          <div class="mt-3 space-y-2">
+            <button *ngFor="let m of meetingsForDate(selectedDate)" (click)="join(m)" class="flex w-full items-center gap-3 rounded-2xl border border-ink/5 bg-white p-3 text-left hover:border-brand/15"><span class="h-10 w-1 rounded-full bg-brand"></span><div class="min-w-0 flex-1"><p class="truncate font-extrabold">{{ m.title }}</p><p class="text-xs text-ink/50">{{ m.when }} · {{ m.location }}</p></div><span class="btn-brand !px-3 !py-1.5">Join</span></button>
+            <div *ngIf="!meetingsForDate(selectedDate).length" class="rounded-2xl border border-dashed border-ink/10 py-10 text-center text-sm font-bold text-ink/45">No meetings scheduled for this date.</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="rounded-[28px] border border-ink/10 bg-white p-5 shadow-[0_16px_40px_rgba(23,19,46,.05)] sm:p-6">
+        <div><p class="text-xs font-bold uppercase tracking-[0.16em] text-rose">Library</p><h2 class="mt-1 font-display text-xl font-extrabold">Recent recordings</h2></div>
+        <div *ngFor="let m of past" class="mt-4 rounded-2xl border border-ink/5 bg-paper p-4">
+          <div class="flex flex-wrap items-center gap-2 sm:gap-3"><span class="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-sun/45"><svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M10 8l6 4-6 4V8z"/></svg></span><div class="min-w-0 flex-1 basis-[calc(100%-3.5rem)] sm:basis-auto"><p class="truncate font-extrabold">{{ m.title }}</p><p class="text-xs text-ink/50">{{ m.when }} · {{ m.duration }}</p></div><button (click)="toggleRecording(m)" class="btn-ghost !px-2 !py-2 text-xs sm:!px-3">{{ m.playing ? 'Pause' : 'Play' }}</button><button class="btn-ghost !px-2 !py-2 text-xs sm:!px-3" (click)="downloadRecording(m)">Download</button><button class="btn-brand !px-2 !py-2 text-xs sm:!px-3" (click)="m.open = !m.open">{{ m.open ? 'Hide summary' : 'AI summary' }}</button></div>
+          <div *ngIf="m.open" class="mt-3 rounded-xl border border-brand/10 bg-white p-4"><p class="text-xs font-bold uppercase tracking-[0.14em] text-brand">AI-generated summary</p><p class="mt-2 text-sm leading-6 text-ink/70">{{ m.summary }}</p></div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <div *ngIf="cancelMeeting" class="fixed inset-0 z-50 grid place-items-center bg-ink/60 p-4 backdrop-blur-md" (click)="cancelMeeting = null">
+    <section class="w-full max-w-md rounded-[28px] bg-white p-6 shadow-2xl" (click)="$event.stopPropagation()"><span class="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-rose/15 text-rose"><svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></svg></span><h2 class="mt-4 text-center font-display text-xl font-extrabold">Cancel meeting?</h2><p class="mt-2 text-center text-sm text-ink/55">{{ cancelMeeting.title }} will be removed from your schedule.</p><div class="mt-5 flex gap-2"><button (click)="cancelMeeting = null" class="btn-ghost flex-1">Keep meeting</button><button (click)="confirmCancel()" class="btn-brand flex-1 !bg-rose">Cancel meeting</button></div></section>
+  </div>
+
+  <div *ngIf="activeMeeting" class="fixed inset-0 z-50 bg-[#202124] text-white">
+    <section class="relative grid h-full min-h-0 grid-cols-1 overflow-hidden" [ngClass]="roomPanel ? 'lg:grid-cols-[minmax(0,1fr)_320px]' : 'lg:grid-cols-1'">
+      <div class="flex min-h-0 flex-col">
+        <header class="flex min-h-16 shrink-0 flex-wrap items-center justify-between gap-2 px-3 py-2 sm:px-6">
+          <div class="min-w-0"><p class="truncate text-sm font-extrabold">{{ activeMeeting.title }}</p><p class="mt-0.5 text-[11px] text-white/50">{{ activeMeeting.when }} · {{ roomParticipants.length }} participants</p></div>
+          <div class="flex shrink-0 items-center gap-1.5 sm:gap-2">
+            <span *ngIf="activeMeeting.record" class="flex items-center gap-2 rounded-full bg-white/10 px-3 py-1.5 text-[11px] font-bold"><span class="h-2 w-2 rounded-full bg-rose"></span>Recording</span>
+            <span *ngIf="recordingOn" class="flex items-center gap-2 rounded-full bg-rose/15 px-3 py-1.5 text-[11px] font-bold text-white"><span class="h-2 w-2 animate-pulse rounded-full bg-rose"></span>{{ recordingTimeLabel() }}</span>
+            <button (click)="toggleCaptions()" class="grid h-9 w-9 place-items-center rounded-full transition" [ngClass]="captionsOn ? 'bg-white text-ink' : 'bg-white/10 text-white'" aria-label="Toggle captions"><svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M7 10h3M7 14h5M14 10h3M14 14h3"/></svg></button>
+          </div>
+        </header>
+
+        <main class="relative min-h-0 flex-1 overflow-y-auto p-3 sm:p-5">
+          <div *ngIf="sharingScreen" class="absolute inset-3 z-20 overflow-hidden rounded-3xl bg-black sm:inset-5">
+            <video #screenVideo autoplay playsinline muted class="h-full w-full object-contain"></video>
+            <div class="absolute left-3 top-3 flex items-center gap-2 rounded-full bg-ink/70 px-3 py-1.5 text-xs font-bold backdrop-blur"><span class="h-2 w-2 rounded-full bg-mint"></span>You are presenting</div>
+            <button (click)="toggleSharing()" class="absolute right-3 top-3 rounded-xl bg-rose px-3 py-2 text-xs font-extrabold">Stop sharing</button>
+          </div>
+          <p *ngIf="screenError" class="absolute left-1/2 top-4 z-30 -translate-x-1/2 rounded-xl bg-rose px-3 py-2 text-xs font-bold text-white">{{ screenError }}</p>
+
+          <div class="grid h-full gap-3" [ngClass]="roomGridClass">
+            <div *ngFor="let person of roomParticipants; let i = index"
+                 class="relative min-h-28 overflow-hidden rounded-2xl bg-[#303134]"
+                 [ngClass]="roomLayout === 'speaker' && i > 0 ? 'hidden' : ''">
+              <ng-container *ngIf="i === 0">
+                <video *ngIf="cameraOn" #localVideo autoplay muted playsinline class="absolute inset-0 h-full w-full object-cover"></video>
+                <div *ngIf="!cameraOn || !localStream" class="absolute inset-0 grid place-items-center" [ngClass]="participantTone(i)">
+                  <span *ngIf="cameraOn && !localStream" class="h-8 w-8 animate-pulse rounded-full border-4 border-white/30 border-t-white"></span>
+                  <span *ngIf="!cameraOn" class="grid h-20 w-20 place-items-center rounded-full bg-white/15 text-2xl font-extrabold">{{ initials(person) }}</span>
+                </div>
+              </ng-container>
+
+              <ng-container *ngIf="i > 0">
+                <div class="absolute inset-0 grid place-items-center bg-gradient-to-br from-[#3d4147] to-[#25272a]">
+                  <span class="grid h-20 w-20 place-items-center rounded-full text-2xl font-extrabold ring-4 ring-white/10" [ngClass]="participantTone(i)">{{ initials(person) }}</span>
+                </div>
+              </ng-container>
+
+              <p class="absolute bottom-3 left-3 rounded-lg bg-black/55 px-2.5 py-1 text-xs font-bold backdrop-blur">
+                {{ person }}
+                <span *ngIf="i === 0 && !micOn" class="ml-1 text-rose">● muted</span>
+              </p>
+            </div>
+          </div>
+          <p *ngIf="cameraError && cameraOn" class="absolute left-1/2 top-4 z-30 -translate-x-1/2 rounded-xl bg-rose px-3 py-2 text-xs font-bold text-white">{{ cameraError }}</p>
+          <p *ngIf="micError" class="absolute bottom-3 left-1/2 z-30 -translate-x-1/2 rounded-xl bg-rose px-3 py-2 text-center text-xs font-bold text-white sm:bottom-5">{{ micError }}</p>
+        </main>
+
+        <footer class="flex min-h-20 shrink-0 flex-wrap items-center justify-center gap-x-3 gap-y-2 px-2 py-2 sm:h-20 sm:justify-between sm:px-5">
+          <p class="hidden text-xs text-white/50 sm:block">10:32 AM</p>
+          <div class="flex w-full max-w-full flex-wrap items-center justify-center gap-1.5 sm:w-auto sm:gap-2">
+            <button (click)="toggleMic()" class="grid h-10 w-10 shrink-0 place-items-center rounded-full transition sm:h-11 sm:w-11" [ngClass]="micOn ? 'bg-white/10 hover:bg-white/20' : 'bg-rose text-white'" aria-label="Microphone control"><svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3M9 21h6"/><path *ngIf="!micOn" d="M3 3l18 18"/></svg></button>
+            <button (click)="toggleCamera()" class="grid h-10 w-10 shrink-0 place-items-center rounded-full transition sm:h-11 sm:w-11" [ngClass]="cameraOn ? 'bg-white/10 hover:bg-white/20' : 'bg-rose text-white'" aria-label="Camera control"><svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3"/><path *ngIf="!cameraOn" d="M3 3l18 18"/></svg></button>
+            <button (click)="toggleCaptions()" class="hidden h-10 w-10 shrink-0 place-items-center rounded-full sm:grid sm:h-11 sm:w-11" [ngClass]="captionsOn ? 'bg-white text-ink' : 'bg-white/10'" aria-label="Captions"><svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M7 10h3M7 14h5M14 10h3M14 14h3"/></svg></button>
+            <button (click)="toggleSharing()" class="grid h-10 w-10 shrink-0 place-items-center rounded-full sm:h-11 sm:w-11" [ngClass]="sharingScreen ? 'bg-mint text-ink' : 'bg-white/10'" aria-label="Present screen"><svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 22h8M12 18v4"/></svg></button>
+            <button (click)="toggleHand()" class="hidden h-10 w-10 shrink-0 place-items-center rounded-full sm:grid sm:h-11 sm:w-11" [ngClass]="handRaised ? 'bg-sun text-ink' : 'bg-white/10'" aria-label="Raise hand"><svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M8 11V6a2 2 0 014 0v4-6a2 2 0 014 0v6-4a2 2 0 014 0v7c0 4-3 7-7 7h-1c-3 0-5-2-7-5l-2-3a2 2 0 013-2l3 3"/></svg></button>
+            <button (click)="togglePanel('people')" class="grid h-10 w-10 shrink-0 place-items-center rounded-full sm:h-11 sm:w-11" [ngClass]="roomPanel === 'people' ? 'bg-white text-ink' : 'bg-white/10'" aria-label="People"><svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2M9 11a4 4 0 100-8M22 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg></button>
+            <button (click)="togglePanel('chat')" class="grid h-10 w-10 shrink-0 place-items-center rounded-full sm:h-11 sm:w-11" [ngClass]="roomPanel === 'chat' ? 'bg-white text-ink' : 'bg-white/10'" aria-label="Chat"><svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15a3 3 0 01-3 3H8l-5 3V6a3 3 0 013-3h12a3 3 0 013 3v9z"/></svg></button>
+            <button (click)="toggleRecordingControl()" class="grid h-10 w-10 shrink-0 place-items-center rounded-full sm:h-11 sm:w-11" [ngClass]="recordingOn ? 'bg-rose text-white' : 'bg-white/10'" aria-label="Record meeting"><span class="h-4 w-4 rounded-full border-2 border-current" [ngClass]="recordingOn ? 'bg-white' : 'bg-rose'"></span></button>
+            <button (click)="completeMeeting(activeMeeting)" [disabled]="endingMeeting" class="ml-1 shrink-0 rounded-full bg-rose px-3 py-2.5 text-xs font-extrabold text-white disabled:cursor-wait disabled:opacity-70 sm:px-5 sm:py-3">{{ endingMeeting ? 'Ending…' : 'Leave call' }}</button>
+          </div>
+          <button (click)="roomLayout = roomLayout === 'grid' ? 'speaker' : 'grid'" class="hidden h-11 w-11 place-items-center rounded-full bg-white/10 sm:grid" aria-label="Change layout"><svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg></button>
+        </footer>
+      </div>
+
+      <aside *ngIf="roomPanel" class="absolute inset-x-0 bottom-[7.5rem] z-40 flex max-h-[55vh] min-h-0 flex-col rounded-t-2xl border-t border-white/10 bg-[#303134] text-white shadow-2xl lg:relative lg:inset-auto lg:bottom-auto lg:z-auto lg:max-h-none lg:rounded-none lg:border-l lg:border-t-0 lg:shadow-none">
+        <header class="flex h-16 items-center justify-between border-b border-white/10 px-4"><h3 class="font-extrabold">{{ roomPanel === 'chat' ? 'In-call messages' : 'People' }}</h3><button (click)="roomPanel = null" class="grid h-8 w-8 place-items-center rounded-full bg-white/10" aria-label="Close panel">×</button></header>
+        <div *ngIf="roomPanel === 'chat'" class="flex min-h-0 flex-1 flex-col"><div class="min-h-0 flex-1 space-y-4 overflow-y-auto p-4"><div *ngFor="let message of roomChat"><p class="text-xs font-extrabold text-mint">{{ message.name }} <span class="ml-1 font-normal text-white/35">{{ message.time }}</span></p><p class="mt-1 rounded-xl bg-white/10 px-3 py-2 text-sm">{{ message.text }}</p></div></div><form (ngSubmit)="sendRoomChat()" class="flex gap-2 border-t border-white/10 p-3"><input class="min-w-0 flex-1 rounded-xl border border-white/10 bg-white/10 px-3 py-2.5 text-sm outline-none placeholder:text-white/35" name="roomChat" [(ngModel)]="chatDraft" placeholder="Send a message" /><button class="rounded-xl bg-brand px-3 text-xs font-extrabold">Send</button></form></div>
+        <div *ngIf="roomPanel === 'people'" class="space-y-2 overflow-y-auto p-3"><div *ngFor="let person of roomParticipants; let i = index" class="flex items-center gap-3 rounded-xl bg-white/5 p-3"><span class="grid h-9 w-9 place-items-center rounded-full text-xs font-extrabold" [ngClass]="participantTone(i)">{{ initials(person) }}</span><span class="flex-1 text-sm font-bold">{{ person }}</span><span class="text-xs text-mint">In call</span></div></div>
+      </aside>
+    </section>
+  </div>
+</div>

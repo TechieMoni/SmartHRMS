@@ -1,0 +1,74 @@
+<div class="mx-auto space-y-5">
+  <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+    <div>
+      <p class="text-xs font-bold uppercase tracking-[0.18em] text-brand">Company feed</p>
+      <h1 class="mt-1 font-display text-3xl font-extrabold">Announcements</h1>
+      <p class="mt-1 text-sm text-ink/50">Updates, celebrations and kudos from across the workplace.</p>
+    </div>
+    <div class="flex w-fit gap-1 rounded-xl bg-white p-1 text-xs font-bold shadow-sm ring-1 ring-ink/5">
+      <button *ngFor="let f of ['All','Announcement','Kudos']" (click)="filter = f" class="rounded-lg px-3 py-2 transition" [ngClass]="filter === f ? 'bg-brand text-white' : 'text-ink/45'">{{ f }}</button>
+    </div>
+  </div>
+
+  <form *ngIf="auth.can('announcements.publish')" (ngSubmit)="post()" class="rounded-[28px] border border-ink/10 bg-white p-5 shadow-[0_16px_40px_rgba(23,19,46,.05)] sm:p-6">
+    <div class="flex items-start gap-3">
+      <span class="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-brand text-sm font-extrabold text-white">VD</span>
+      <div class="min-w-0 flex-1">
+        <p class="font-extrabold">Vimal Dhanajeyan</p>
+        <p class="text-xs text-ink/45">Share with everyone</p>
+      </div>
+    </div>
+    <textarea rows="3" class="input mt-4 resize-none border-transparent bg-paper px-4 py-3" name="draft" [(ngModel)]="draft" maxlength="500" placeholder="Share an announcement or give someone kudos..."></textarea>
+    <div *ngIf="error" class="mt-2 rounded-xl bg-rose/10 px-3 py-2 text-xs font-bold text-rose">{{ error }}</div>
+    <div *ngIf="success" class="mt-2 rounded-xl bg-mint/20 px-3 py-2 text-xs font-bold text-ink">{{ success }}</div>
+    <div class="mt-3 flex items-center gap-2">
+      <select class="input !w-auto" name="kind" [(ngModel)]="kind">
+        <option>Announcement</option>
+        <option>Kudos</option>
+      </select>
+      <span class="ml-auto text-[10px] font-bold text-ink/35">{{ draft.length }}/500</span>
+      <button type="submit" class="btn-brand !px-5">Post</button>
+    </div>
+  </form>
+
+  <div class="space-y-3">
+    <article *ngFor="let p of filteredPosts" class="group rounded-[24px] border border-ink/10 bg-white p-5 shadow-[0_10px_30px_rgba(23,19,46,.04)] transition hover:-translate-y-0.5 hover:shadow-lg">
+      <div class="flex items-start gap-3">
+        <span class="grid h-11 w-11 shrink-0 place-items-center rounded-2xl text-sm font-extrabold text-white" [ngClass]="p.kind === 'Kudos' ? 'bg-sun text-ink' : 'bg-brand'">{{ p.by[0] }}</span>
+        <div class="min-w-0 flex-1">
+          <div class="flex flex-wrap items-center gap-2">
+            <p class="font-extrabold">{{ p.by }}</p>
+            <span class="rounded-full px-2.5 py-1 text-[10px] font-extrabold" [ngClass]="p.kind === 'Kudos' ? 'bg-sun/45 text-ink' : 'bg-brand-soft text-brand'">{{ p.kind }}</span>
+            <span *ngIf="p.pinned" class="rounded-full bg-mint/20 px-2 py-1 text-[10px] font-extrabold text-ink">Pinned</span>
+          </div>
+          <p class="mt-0.5 text-xs text-ink/45">{{ p.time }}</p>
+        </div>
+        <button *ngIf="auth.can('announcements.publish')" (click)="togglePin(p)" class="grid h-9 w-9 place-items-center rounded-xl text-ink/35 opacity-0 transition hover:bg-brand-soft hover:text-brand group-hover:opacity-100" [attr.aria-label]="p.pinned ? 'Unpin post' : 'Pin post'">
+          <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+            <path d="M14 4l6 6-3 1-4 4-1 5-9-9 5-1 4-4 2-2z"/>
+          </svg>
+        </button>
+      </div>
+      <p class="mt-4 text-sm leading-7 text-ink/75">{{ p.text }}</p>
+      <div class="mt-4 flex items-center border-t border-ink/5 pt-3">
+        <button (click)="like(p)" class="flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-extrabold transition" [ngClass]="p.liked ? 'bg-rose/10 text-rose' : 'text-ink/45 hover:bg-ink/5'">
+          <svg class="h-4 w-4" [class.fill-current]="p.liked" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path d="M20.8 4.6a5.5 5.5 0 00-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 00-7.8 7.8L12 21l8.9-8.6a5.5 5.5 0 00-.1-7.8z"/>
+          </svg>{{ p.likes }}
+        </button>
+        <button class="ml-2 flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-extrabold text-ink/45 transition hover:bg-ink/5">
+          <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+            <path d="M21 15a3 3 0 01-3 3H8l-5 3V6a3 3 0 013-3h12a3 3 0 013 3v9z"/>
+          </svg>Comment
+        </button>
+      </div>
+    </article>
+    <div *ngIf="!filteredPosts.length" class="grid min-h-64 place-items-center rounded-[24px] border border-dashed border-ink/10 bg-white text-center">
+      <div>
+        <span class="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-brand-soft text-brand">●</span>
+        <p class="mt-3 text-sm font-extrabold">No posts found</p>
+        <p class="mt-1 text-xs text-ink/45">Try a different feed filter.</p>
+      </div>
+    </div>
+  </div>
+</div>

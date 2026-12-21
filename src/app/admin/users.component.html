@@ -1,0 +1,44 @@
+<div class="mx-auto max-w-[1500px] space-y-5">
+  <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+    <div><p class="text-xs font-bold uppercase tracking-[0.18em] text-brand">Administration</p>
+      <h1 class="mt-1 font-display text-3xl font-extrabold">Users and logins</h1><p class="mt-1 text-sm text-ink/50">Create logins, set roles and reporting lines.</p></div>
+    <button class="btn-brand" (click)="open = true">Create login</button>
+  </div>
+  <div class="grid gap-3 sm:grid-cols-3">
+    <div class="rounded-[24px] p-5 bg-brand text-white"><p class="text-sm font-bold opacity-70">Total users</p><p class="mt-2 font-display text-3xl font-extrabold">{{ users.length }}</p></div>
+    <div class="rounded-[24px] p-5 bg-mint text-ink"><p class="text-sm font-bold opacity-70">Active</p><p class="mt-2 font-display text-3xl font-extrabold">{{ activeCount }}</p></div>
+    <div class="rounded-[24px] p-5 bg-sun text-ink"><p class="text-sm font-bold opacity-70">Disabled</p><p class="mt-2 font-display text-3xl font-extrabold">{{ users.length - activeCount }}</p></div>
+  </div>
+  <section class="rounded-[28px] border border-ink/10 bg-white p-5 shadow-[0_16px_40px_rgba(23,19,46,.05)]">
+    <div class="flex flex-col gap-3 sm:flex-row">
+      <input class="input sm:max-w-xs" [(ngModel)]="q" placeholder="Search name or email" />
+      <select class="input sm:max-w-52" [(ngModel)]="filter" aria-label="Filter by role"><option value="">All roles</option><option *ngFor="let r of allRoles" [value]="r.id">{{ r.name }}</option></select>
+    </div>
+    <div class="mt-4 space-y-2">
+      <article *ngFor="let u of shown" class="flex flex-col gap-3 rounded-2xl border border-ink/5 p-3 hover:bg-brand-soft/20 lg:flex-row lg:items-center">
+        <span class="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-brand-soft font-bold text-brand">{{ u.name[0] }}</span>
+        <div class="min-w-0 flex-1"><p class="truncate font-extrabold">{{ u.name }}</p><p class="truncate text-xs text-ink/55">{{ u.email }}</p></div>
+        <select *ngIf="editable(u); else fixed" class="input lg:!w-44" [ngModel]="u.roleId" (ngModelChange)="tenant.updateUser(u, { roleId: $event })" aria-label="Role"><option *ngFor="let r of roles" [value]="r.id">{{ r.name }}</option></select>
+        <ng-template #fixed><span class="text-sm font-bold lg:w-44">{{ roleName(u) }}</span></ng-template>
+        <select class="input lg:!w-52" [disabled]="!editable(u)" [ngModel]="u.managerId || ''" (ngModelChange)="tenant.updateUser(u, { managerId: $event })" aria-label="Reports to">
+          <option value="">No manager</option>
+          <ng-container *ngFor="let m of users"><option *ngIf="m.id !== u.id" [value]="m.id">Reports to {{ m.name }}</option></ng-container>
+        </select>
+        <span class="w-20 rounded-full py-1 text-center text-xs font-bold" [ngClass]="u.active ? 'bg-mint/25' : 'bg-rose/20 text-rose'">{{ u.active ? 'Active' : 'Disabled' }}</span>
+        <button class="btn-ghost w-24 disabled:opacity-40" [disabled]="!editable(u)" (click)="tenant.updateUser(u, { active: !u.active })">{{ u.active ? 'Disable' : 'Enable' }}</button>
+      </article>
+      <p *ngIf="!shown.length" class="py-8 text-center text-sm text-ink/50">No users match.</p>
+    </div>
+  </section>
+  <div *ngIf="open" class="fixed inset-0 z-50 grid place-items-center bg-ink/60 p-4 backdrop-blur-md">
+    <form (ngSubmit)="add()" class="max-h-[90dvh] w-full max-w-md space-y-3 overflow-y-auto rounded-[28px] bg-white p-6 shadow-2xl">
+      <h2 class="font-display text-2xl font-extrabold">Create login</h2>
+      <label class="block text-sm font-bold">Full name<input type="text" class="input mt-1" name="form.name" [(ngModel)]="form.name" autocomplete="off" /></label>
+      <label class="block text-sm font-bold">Work email<input type="email" class="input mt-1" name="form.email" [(ngModel)]="form.email" autocomplete="off" /></label>
+      <label class="block text-sm font-bold">Password (8+ characters)<input type="password" class="input mt-1" name="form.password" [(ngModel)]="form.password" autocomplete="off" /></label>
+      <label class="block text-sm font-bold">Role<select class="input mt-1" name="roleId" [(ngModel)]="form.roleId"><option *ngFor="let r of roles" [value]="r.id">{{ r.name }}</option></select></label>
+      <p *ngIf="error" class="rounded-xl bg-rose/10 px-3 py-2 text-sm font-bold text-rose" role="alert">{{ error }}</p>
+      <div class="flex justify-end gap-2"><button type="button" class="btn-ghost" (click)="open = false; error = ''">Cancel</button><button class="btn-brand">Create login</button></div>
+    </form>
+  </div>
+</div>

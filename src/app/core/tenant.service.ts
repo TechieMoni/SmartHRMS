@@ -1,0 +1,95 @@
+import { Injectable, Injector, inject } from '@angular/core';
+import { AuthService } from './auth.service';
+import { Company, Role, SYSTEM_ROLES, User } from './rbac';
+
+interface Db { companies: Company[]; users: User[]; roles: Role[]; }
+const KEY = 'smart_hrms_db_v2';
+
+/** Browser-only demo store. Replace with API calls; the server must enforce the same rules. */
+@Injectable({ providedIn: 'root' })
+export class TenantService {
+  private db: Db = this.load();
+  private injector = inject(Injector);
+  private get auth() { return this.injector.get(AuthService); }
+  /** Every change is checked here as well as in the screens. */
+  private allow(ok: boolean) { if (!ok) throw new Error('Your role does not allow this.'); }
+  private manages(u: User) { return u.companyId === this.auth.companyId && this.auth.covers(this.role(u.roleId)?.permissions); }
+
+  get companies() { return this.db.companies; }
+  user(id: string) { return this.db.users.find(u => u.id === id); }
+  users(companyId: string) { return this.db.users.filter(u => u.companyId === companyId); }
+  roles(companyId: string) { return [...SYSTEM_ROLES, ...this.db.roles.filter(r => r.companyId === companyId)]; }
+  role(id: string) { return [...SYSTEM_ROLES, ...this.db.roles].find(r => r.id === id); }
+
+  find(code: string, email: string, password: string): User | undefined {
+    const c = this.db.companies.find(x => x.code === code.trim().toLowerCase() && x.active);
+    const companyId = code.trim().toLowerCase() === 'platform' ? null : c?.id;
+    if (companyId === undefined) return undefined;
+    return this.db.users.find(u => u.companyId === companyId && u.active && u.password === password && u.email === email.trim().toLowerCase());
+  }
+
+  addCompany(name: string, code: string, admin: { name: string; email: string; password: string }) {
+    this.allow(this.auth.can('companies'));
+    code = code.trim().toLowerCase();
+    if (!name.trim() || !/^[a-z0-9-]+$/.test(code)) throw new Error('Enter a name and a code using letters, numbers or hyphens.');
+    if (code === 'platform' || this.db.companies.some(c => c.code === code)) throw new Error('That company code is already taken.');
+    const id = this.id();
+    this.check(id, admin);
+    this.db.companies.push({ id, code, name: name.trim(), active: true });
+    this.addUser(id, { ...admin, roleId: 'admin' });
+  }
+  toggleCompany(c: Company) { this.allow(this.auth.can('companies')); c.active = !c.active; this.save(); }
+
+  addUser(companyId: string, u: { name: string; email: string; password: string; roleId: string }) {
+    this.allow(this.auth.can('users') && (companyId === this.auth.companyId || this.auth.can('companies')) && u.roleId !== 'super' && this.auth.covers(this.role(u.roleId)?.permissions));
+    this.check(companyId, u);
+    this.db.users.push({ ...u, name: u.name.trim(), email: u.email.trim().toLowerCase(), id: this.id(), companyId, active: true });
+    this.save();
+  }
+  updateUser(u: User, change: Partial<Pick<User, 'roleId' | 'active' | 'managerId'>>) {
+    this.allow(this.auth.can('users') && this.manages(u) && u.id !== this.auth.currentUser?.id && change.roleId !== 'super' && (!change.roleId || this.auth.covers(this.role(change.roleId)?.permissions)));
+    Object.assign(u, change); this.save(); }
+
+  updateEmployee(id: string, change: Pick<User, 'dept' | 'status' | 'tasks'>) {
+    const u = this.user(id);
+    this.allow(!!u && this.auth.can('employees.manage') && this.manages(u));
+    Object.assign(u!, change); this.save();
+  }
+
+  saveRole(companyId: string, id: string | null, name: string, permissions: string[]) {
+    this.allow(this.auth.can('roles') && companyId === this.auth.companyId && this.auth.covers(permissions));
+    name = name.trim();
+    if (!name) throw new Error('Enter a role name.');
+    if (this.roles(companyId).some(r => r.id !== id && r.name.toLowerCase() === name.toLowerCase())) throw new Error('A role with that name already exists.');
+    const existing = this.db.roles.find(r => r.id === id && r.companyId === companyId);
+    if (existing) Object.assign(existing, { name, permissions });
+    else this.db.roles.push({ id: this.id(), companyId, name, permissions });
+    this.save();
+  }
+  deleteRole(r: Role) {
+    this.allow(this.auth.can('roles') && r.companyId === this.auth.companyId && this.auth.covers(r.permissions));
+    if (this.db.users.some(u => u.roleId === r.id)) throw new Error('Move its users to another role first.');
+    this.db.roles = this.db.roles.filter(x => x.id !== r.id);
+    this.save();
+  }
+
+  private check(companyId: string, u: { name: string; email: string; password: string }) {
+    if (!u.name.trim() || !/^\S+@\S+\.\S+$/.test(u.email.trim())) throw new Error('Enter a name and a valid email.');
+    if (u.password.length < 8) throw new Error('Password needs at least 8 characters.');
+    if (this.users(companyId).some(x => x.email === u.email.trim().toLowerCase())) throw new Error('That email already exists in this company.');
+  }
+  private id() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+  private save() { localStorage.setItem(KEY, JSON.stringify(this.db)); }
+  private load(): Db {
+    try { const v = localStorage.getItem(KEY); if (v) return JSON.parse(v); } catch {}
+    const companies = [
+      { id: 'c1', code: 'acme-india', name: 'Acme India', active: true },
+      { id: 'c2', code: 'globex', name: 'Globex', active: true },
+    ];
+    const users: User[] = [{ id: 'u0', companyId: null, name: 'Platform Owner', email: 'super@smarthrms.com', password: 'Super@123', roleId: 'super', active: true }];
+    for (const [companyId, domain] of [['c1', 'acme.com'], ['c2', 'globex.com']])
+      for (const [roleId, name, login, password] of [['admin', 'Anita Admin', 'admin', 'Admin@123'], ['hr', 'Hari HR', 'hr', 'Hr@12345'], ['manager', 'Meena Manager', 'manager', 'Manager@123'], ['employee', 'Vimal Dhanajeyan', 'employee', 'Employee@123']])
+        users.push({ id: `${companyId}-${roleId}`, companyId, roleId, name, email: `${login}@${domain}`, password, active: true, status: 'Onboarding', managerId: roleId === 'employee' ? `${companyId}-manager` : undefined });
+    return { companies, users, roles: [] };
+  }
+}

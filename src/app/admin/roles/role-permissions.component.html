@@ -1,0 +1,48 @@
+<section class="space-y-6">
+  <header>
+    <p class="text-xs font-extrabold uppercase tracking-[0.18em] text-brand">Administration</p>
+    <h1 class="mt-1 font-display text-3xl font-extrabold">Roles &amp; Permissions</h1>
+    <p class="mt-2 text-sm text-ink/55">Configure which application areas each company role can access.</p>
+  </header>
+
+  <div class="rounded-xl border border-sun/30 bg-sun/10 px-4 py-3 text-sm text-ink/70">
+    Permissions are tenant-scoped. Super Admin is a fixed platform role; only server-side authorization can secure production data.
+  </div>
+  <div *ngIf="error" class="rounded-xl bg-rose/10 px-4 py-3 text-sm font-bold text-rose" role="alert">{{ error }}</div>
+  <div *ngIf="success" class="rounded-xl bg-mint/20 px-4 py-3 text-sm font-bold text-ink" role="status">{{ success }}</div>
+
+  <section class="rounded-2xl border border-ink/10 bg-white p-5">
+    <div class="grid gap-4 md:grid-cols-2">
+      <label *ngIf="actorRole === 'Super Admin'" class="text-sm font-bold">Company workspace
+        <select class="input mt-1.5" [(ngModel)]="companyId" name="roleCompany" (ngModelChange)="onCompanyChange()">
+          <option *ngFor="let company of companies" [value]="company.id">{{ company.name }} ({{ company.code }})</option>
+        </select>
+      </label>
+      <div *ngIf="actorRole !== 'Super Admin'" class="text-sm font-bold">Company workspace<div class="mt-1.5 rounded-xl bg-paper px-3 py-3">{{ companyName }}</div></div>
+      <label class="text-sm font-bold">Role
+        <select class="input mt-1.5" [(ngModel)]="selectedRole" name="role" (ngModelChange)="onRoleChange($event)">
+          <option *ngFor="let role of roles" [ngValue]="role">{{ role }}</option>
+        </select>
+      </label>
+    </div>
+    <div *ngIf="isSuperAdminRole" class="mt-5 rounded-xl border border-ink/10 bg-paper p-4 text-sm text-ink/60">
+      Super Admin has platform-wide access and is fixed. Assign company-level permissions to the other roles below.
+    </div>
+    <div class="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+      <label *ngFor="let permission of catalog"
+             class="flex items-start gap-3 rounded-xl border border-ink/10 p-4"
+             [class.cursor-not-allowed]="isLocked(permission.id)"
+             [class.opacity-50]="isLocked(permission.id)">
+        <input type="checkbox" class="mt-1 h-4 w-4 rounded accent-brand"
+               [checked]="hasPermission(permission.id)"
+               [disabled]="isLocked(permission.id)"
+               (change)="onPermissionChange(permission.id, $event)" />
+        <span><span class="block text-sm font-extrabold">{{ permission.label }}</span><span class="mt-1 block text-xs text-ink/45">{{ permission.category }}</span></span>
+      </label>
+    </div>
+    <div class="mt-5 flex flex-wrap items-center justify-between gap-3">
+      <p class="text-xs text-ink/50">Company management is reserved for Super Admin. Your current role cannot remove its own role-management access.</p>
+      <button type="button" class="btn-brand px-5 py-2.5" [disabled]="isSuperAdminRole" (click)="save()">Save permissions</button>
+    </div>
+  </section>
+</section>

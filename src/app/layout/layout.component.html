@@ -1,0 +1,57 @@
+<div class="h-dvh overflow-hidden lg:flex">
+  <!-- backdrop (mobile) -->
+  <div *ngIf="drawerOpen" (click)="drawerOpen = false" class="fixed inset-0 z-30 bg-ink/50 lg:hidden"></div>
+
+  <!-- Sidebar -->
+  <aside class="fixed inset-y-0 left-0 z-40 w-64 bg-ink text-white flex flex-col p-4 transition-transform lg:translate-x-0"
+         [class.-translate-x-full]="!drawerOpen">
+    <div class="flex items-center gap-3 px-2 py-3 font-display text-xl font-extrabold">
+      <span class="grid h-9 w-9 place-items-center rounded-xl bg-sun text-ink">S</span> Smart HRMS
+    </div>
+    <nav class="mt-6 flex-1 space-y-1 overflow-y-auto">
+      <ng-container *ngFor="let n of nav">
+        <a *ngIf="n.link; else soon" [routerLink]="n.link" routerLinkActive="bg-brand text-white" (click)="drawerOpen = false"
+           class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-white/70 hover:bg-white/10 hover:text-white">
+          <svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path [attr.d]="n.icon"/></svg>
+          <span class="flex-1">{{ n.label }}</span>
+          <span *ngIf="n.badge" class="rounded-full bg-rose px-2 text-xs font-bold">{{ n.badge }}</span>
+        </a>
+        <ng-template #soon>
+          <div class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-white/30 cursor-not-allowed">
+            <svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path [attr.d]="n.icon"/></svg>
+            <span class="flex-1">{{ n.label }}</span><span class="text-xs">Soon</span>
+          </div>
+        </ng-template>
+      </ng-container>
+    </nav>
+    <!-- <div class="rounded-2xl bg-white/10 p-4 text-sm">
+      <p class="font-bold">Need a hand?</p>
+      <p class="mt-1 text-white/60">Ask the HR assistant about leave or policies.</p>
+    </div> -->
+  </aside>
+
+  <!-- Main -->
+  <div class="h-dvh flex-1 min-w-0 flex flex-col overflow-hidden lg:ml-64">
+    <header class="sticky top-0 z-20 flex items-center gap-3 border-b border-ink/10 bg-paper/90 px-4 py-3 backdrop-blur sm:px-6">
+      <button class="btn-ghost !p-2 lg:hidden" (click)="drawerOpen = true" aria-label="Open menu">
+        <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+      </button>
+      <input class="input max-w-md flex-1" placeholder="Search people, files, policies" />
+      <div class="ml-auto flex items-center gap-2">
+        <select *ngIf="auth.isSuper" class="input !w-40" (change)="switchCompany($any($event.target).value)" aria-label="Company">
+          <option *ngFor="let c of tenant.companies" [value]="c.id" [selected]="c.id === auth.companyId">{{ c.name }}</option>
+        </select>
+        <button class="btn-ghost !p-2 relative" aria-label="Notifications">
+          <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 01-3.4 0"/></svg>
+          <span class="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-rose"></span>
+        </button>
+        <div class="flex items-center gap-2 rounded-xl bg-white px-2 py-1.5 border border-ink/10">
+          <span class="grid h-8 w-8 place-items-center rounded-lg bg-brand text-sm font-bold text-white">{{ user?.initials || 'VD' }}</span>
+          <span class="hidden text-sm font-bold sm:block">{{ user?.name || 'Vimal Dhanajeyan' }}</span>
+        </div>
+        <button (click)="logout()" class="btn-ghost !px-3" title="Sign out">Logout</button>
+      </div>
+    </header>
+    <main class="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6"><router-outlet></router-outlet></main>
+  </div>
+</div>

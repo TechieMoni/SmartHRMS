@@ -1,0 +1,13 @@
+<div class="mx-auto space-y-5">
+  <h1 class="font-display text-2xl font-extrabold">Approvals</h1>
+  <div class="flex gap-1 overflow-x-auto rounded-xl bg-white p-1 text-sm font-bold border border-ink/10 w-fit">
+    <button *ngFor="let k of kinds" (click)="kind = k" class="rounded-lg px-4 py-1.5" [ngClass]="kind === k ? 'bg-brand text-white' : 'text-ink/60'">{{ k }}</button>
+  </div>
+  <ul class="space-y-3">
+    <li *ngFor="let i of list" class="panel flex flex-col gap-3 sm:flex-row sm:items-center">
+      <div class="flex-1"><p class="font-bold">{{ i.name }} <span class="ml-1 rounded-full bg-brand-soft px-2 py-0.5 text-xs text-brand">{{ i.kind }}</span></p><p class="text-sm text-ink/60">{{ i.detail }}</p></div>
+      <div *ngIf="i.status === 'Pending'; else done" class="flex gap-2"><button class="btn bg-rose/20" (click)="set(i, 'Rejected')">Reject</button><button class="btn-brand" (click)="set(i, 'Approved')">Approve</button></div>
+      <ng-template #done><span class="rounded-full px-3 py-1 text-xs font-bold" [ngClass]="i.status === 'Approved' ? 'bg-mint/25' : 'bg-rose/25'">{{ i.status }}</span></ng-template>
+    </li>
+  </ul>
+</div>

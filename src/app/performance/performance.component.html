@@ -1,0 +1,10 @@
+<div class="mx-auto grid max-w-6xl gap-5 lg:grid-cols-5">
+  <section class="panel lg:col-span-3"><div class="flex items-center"><h1 class="font-display text-2xl font-extrabold">My goals</h1><span class="ml-auto font-display text-2xl font-extrabold text-brand">{{ avg }}%</span></div>
+    <div *ngFor="let g of goals" class="mt-5"><div class="flex justify-between text-sm font-bold"><span>{{ g.t }}</span><span>{{ g.p }}%</span></div>
+      <input type="range" min="0" max="100" class="mt-2 w-full accent-brand" [(ngModel)]="g.p" /></div></section>
+  <div class="space-y-5 lg:col-span-2">
+    <section class="panel"><h2 class="font-display text-lg font-bold">{{ cycle.name }}</h2><p class="text-xs text-ink/60">Due {{ cycle.due }}</p>
+      <ol class="mt-3 space-y-2"><li *ngFor="let s of cycle.stages; let i = index" class="flex items-center gap-3 text-sm"><span class="grid h-6 w-6 place-items-center rounded-full text-xs font-bold" [ngClass]="i <= cycle.stage ? 'bg-brand text-white' : 'bg-ink/10'">{{ i + 1 }}</span>{{ s }}</li></ol></section>
+    <section class="panel"><h2 class="font-display text-lg font-bold">Recent feedback</h2><ul class="mt-2 space-y-2 text-sm"><li *ngFor="let f of feedback" class="rounded-xl bg-paper p-3">{{ f }}</li></ul></section>
+  </div>
+</div>

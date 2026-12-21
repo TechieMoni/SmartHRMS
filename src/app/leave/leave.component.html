@@ -1,0 +1,119 @@
+<div class="mx-auto max-w-[1500px] space-y-5">
+  <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+    <div>
+      <p class="text-xs font-bold uppercase tracking-[0.18em] text-brand">Time away</p>
+      <h1 class="mt-1 font-display text-3xl font-extrabold">Leave Management</h1>
+      <p class="mt-1 text-sm text-ink/50">Plan time off and keep every request visible.</p>
+    </div>
+    <span class="w-fit rounded-full border border-ink/10 bg-white px-4 py-2 text-xs font-bold text-ink/55 shadow-sm">{{ now | date:'EEEE, d MMMM yyyy' }}</span>
+  </div>
+
+  <div class="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-5">
+    <article *ngFor="let b of balances; let i = index" class="group relative min-h-36 overflow-hidden rounded-[24px] p-4 transition duration-300 hover:-translate-y-1 hover:shadow-lg sm:p-5" [ngClass]="b.color">
+      <span class="absolute -right-8 -top-8 h-24 w-24 rounded-full bg-white/20"></span>
+      <div class="relative flex items-start justify-between">
+        <p class="text-sm font-bold opacity-70">{{ b.type }}</p>
+        <span class="grid h-9 w-9 place-items-center rounded-xl bg-white/35">
+          <svg *ngIf="b.icon === 'calendar'" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path d="M8 7V3m8 4V3M4 11h16M5 5h14v16H5z"/></svg>
+          <svg *ngIf="b.icon === 'heart'" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 00-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 00-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 00-.1-7.8z"/></svg>
+          <svg *ngIf="b.icon === 'spark'" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3zm7 12l.7 2.3L22 18l-2.3.7L19 21l-.7-2.3L16 18l2.3-.7L19 15z"/></svg>
+          <svg *ngIf="b.icon === 'clock'" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+        </span>
+      </div>
+      <p class="relative mt-4 font-display text-3xl font-extrabold sm:text-4xl">{{ b.left }}<span class="ml-1 text-base font-bold opacity-50">/ {{ b.total }}</span></p>
+      <p class="mt-1 text-xs font-bold opacity-60">days available</p>
+      <div class="relative mt-3 h-1.5 overflow-hidden rounded-full bg-white/35"><div class="h-full rounded-full bg-current opacity-70" [style.width.%]="b.left / b.total * 100"></div></div>
+    </article>
+  </div>
+
+  <div class="grid gap-5 xl:grid-cols-[380px_1fr]">
+    <form (ngSubmit)="apply()" class="h-fit rounded-[28px] border border-ink/10 bg-white p-5 shadow-[0_16px_40px_rgba(23,19,46,.05)] sm:p-6">
+      <div class="flex items-center gap-3">
+        <span class="grid h-11 w-11 place-items-center rounded-2xl bg-brand-soft text-brand">
+          <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+        </span>
+        <div><p class="text-xs font-bold uppercase tracking-[0.16em] text-brand">New request</p><h2 class="mt-0.5 font-display text-xl font-extrabold">Apply for leave</h2></div>
+      </div>
+
+      <div *ngIf="error" class="mt-4 flex items-center gap-2 rounded-xl bg-rose/10 px-3 py-2.5 text-sm font-bold text-rose" role="alert">
+        <svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5m0 4h.01"/></svg>{{ error }}
+      </div>
+      <div *ngIf="success" class="mt-4 flex items-center gap-2 rounded-xl bg-mint/20 px-3 py-2.5 text-sm font-bold text-ink" role="status">
+        <svg class="h-4 w-4 shrink-0 text-brand" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M5 12l4 4L19 6"/></svg>{{ success }}
+      </div>
+
+      <label class="mt-5 block text-sm font-bold">Leave type
+        <select class="input mt-1.5" name="type" [(ngModel)]="form.type"><option *ngFor="let b of balances" [value]="b.type">{{ b.type }}</option></select>
+      </label>
+
+      <div class="mt-4 grid grid-cols-2 gap-3">
+        <label class="block text-sm font-bold">From
+          <input type="date" class="input mt-1.5" name="from" [(ngModel)]="form.from" [min]="today" required />
+        </label>
+        <label class="block text-sm font-bold">To
+          <input type="date" class="input mt-1.5" name="to" [(ngModel)]="form.to" [min]="form.from || today" />
+        </label>
+      </div>
+
+      <div class="mt-4 rounded-2xl border border-ink/10 bg-paper p-3">
+        <label class="flex items-center gap-3 text-sm font-bold">
+          <input type="checkbox" name="halfDay" [(ngModel)]="form.halfDay" class="h-4 w-4 accent-brand" />
+          <span class="flex-1">Half-day leave</span><span class="text-xs text-ink/45">Deduct 0.5 day</span>
+        </label>
+        <div *ngIf="form.halfDay" class="mt-3 grid grid-cols-2 gap-2">
+          <label class="cursor-pointer">
+            <input type="radio" class="peer sr-only" name="halfPeriod" value="First half" [(ngModel)]="form.halfPeriod" />
+            <span class="flex h-full items-center justify-center rounded-xl border border-ink/10 bg-white px-3 py-2.5 text-xs font-extrabold text-ink/55 peer-checked:border-brand peer-checked:bg-brand peer-checked:text-white">First half</span>
+          </label>
+          <label class="cursor-pointer">
+            <input type="radio" class="peer sr-only" name="halfPeriod" value="Second half" [(ngModel)]="form.halfPeriod" />
+            <span class="flex h-full items-center justify-center rounded-xl border border-ink/10 bg-white px-3 py-2.5 text-xs font-extrabold text-ink/55 peer-checked:border-brand peer-checked:bg-brand peer-checked:text-white">Second half</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="mt-4 flex items-center justify-between rounded-xl bg-brand-soft/50 px-3 py-2.5">
+        <span class="text-xs font-bold text-ink/55">Requested duration</span>
+        <span class="font-display text-lg font-extrabold text-brand">{{ leaveDays }} {{ leaveDays === 1 || leaveDays === 0.5 ? 'day' : 'days' }}</span>
+      </div>
+
+      <label class="mt-4 block text-sm font-bold">Reason
+        <textarea rows="3" class="input mt-1.5 resize-none" name="reason" [(ngModel)]="form.reason" maxlength="300" placeholder="Briefly describe why you need leave..."></textarea>
+        <span class="mt-1 block text-right text-[10px] font-bold text-ink/35">{{ form.reason.length }}/300</span>
+      </label>
+
+      <button type="submit" class="btn-brand mt-2 w-full py-3">
+        <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+        Send for approval
+      </button>
+    </form>
+
+    <section class="min-w-0 rounded-[28px] border border-ink/10 bg-white p-4 shadow-[0_16px_40px_rgba(23,19,46,.05)] sm:p-6">
+      <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div><p class="text-xs font-bold uppercase tracking-[0.16em] text-brand">Your history</p><h2 class="mt-1 font-display text-xl font-extrabold">Leave requests</h2></div>
+        <div class="flex w-fit gap-1 rounded-xl bg-paper p-1 text-xs font-bold">
+          <button type="button" *ngFor="let status of ['All','Pending','Approved','Rejected']" (click)="filter = $any(status)" class="rounded-lg px-3 py-2 transition" [ngClass]="filter === status ? 'bg-white text-brand shadow-sm' : 'text-ink/45'">{{ status }}</button>
+        </div>
+      </div>
+
+      <div class="mt-5 space-y-2">
+        <article *ngFor="let h of filteredHistory" class="group flex items-center gap-3 rounded-2xl border border-ink/5 p-3 transition hover:border-brand/10 hover:bg-brand-soft/20">
+          <span class="grid h-11 w-11 shrink-0 place-items-center rounded-2xl" [ngClass]="h.status === 'Approved' ? 'bg-mint/25 text-ink' : h.status === 'Pending' ? 'bg-sun/40 text-ink' : 'bg-rose/20 text-rose'">
+            <svg *ngIf="h.status === 'Pending'" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+            <svg *ngIf="h.status === 'Approved'" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M5 12l4 4L19 6"/></svg>
+            <svg *ngIf="h.status === 'Rejected'" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></svg>
+          </span>
+          <div class="min-w-0 flex-1"><p class="font-extrabold">{{ h.type }} leave</p><p class="mt-0.5 text-xs text-ink/55">{{ h.dates }}</p></div>
+          <span class="rounded-full px-3 py-1.5 text-[11px] font-extrabold" [ngClass]="tone(h.status)">{{ h.status }}</span>
+          <button *ngIf="h.status === 'Pending'" type="button" (click)="cancel(h)" class="grid h-9 w-9 place-items-center rounded-xl text-ink/35 opacity-0 transition hover:bg-rose/10 hover:text-rose group-hover:opacity-100" aria-label="Cancel request">
+            <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></svg>
+          </button>
+        </article>
+
+        <div *ngIf="!filteredHistory.length" class="grid min-h-64 place-items-center rounded-2xl border border-dashed border-ink/10 bg-paper/50 text-center">
+          <div><span class="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-brand-soft text-brand"><svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path d="M8 7V3m8 4V3M4 11h16M5 5h14v16H5z"/></svg></span><p class="mt-3 text-sm font-extrabold">No {{ filter === 'All' ? '' : filter.toLowerCase() + ' ' }}requests</p><p class="mt-1 text-xs text-ink/45">Your matching leave history will appear here.</p></div>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>

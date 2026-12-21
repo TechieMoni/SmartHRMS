@@ -1,0 +1,15 @@
+<div class="mx-auto space-y-5">
+  <div class="flex flex-wrap items-center gap-3"><h1 class="font-display text-2xl font-extrabold">Payroll · {{ month }}</h1>
+    <button class="btn-ghost ml-auto" (click)="exportCsv()">Export CSV</button><button class="btn-brand">Run payroll</button></div>
+  <div class="grid gap-3 sm:grid-cols-3 sm:gap-5">
+    <div class="rounded-2xl bg-brand p-5 text-white"><p class="text-sm opacity-80">Net payout</p><p class="font-display text-3xl font-extrabold">₹ {{ total | number }}</p></div>
+    <div class="panel"><p class="text-sm text-ink/60">Employees</p><p class="font-display text-3xl font-extrabold">{{ rows.length }}</p></div>
+    <div class="panel"><p class="text-sm text-ink/60">Status</p><p class="font-display text-3xl font-extrabold">Draft</p></div>
+  </div>
+  <section class="panel overflow-x-auto">
+    <table class="w-full min-w-[560px] text-left text-sm">
+      <thead class="text-xs text-ink/50"><tr><th class="pb-2">Employee</th><th>Gross</th><th>PF</th><th>Tax</th><th class="text-right">Net pay</th></tr></thead>
+      <tbody class="divide-y divide-ink/10"><tr *ngFor="let r of rows" class="py-2"><td class="py-3 font-bold">{{ r.name }}</td><td>{{ r.gross | number }}</td><td>{{ r.pf | number }}</td><td>{{ r.tax | number }}</td><td class="text-right font-bold">₹ {{ r.net | number }}</td></tr></tbody>
+    </table>
+  </section>
+</div>
