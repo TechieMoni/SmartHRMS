@@ -1,13 +1,32 @@
 <div class="mx-auto space-y-5">
-  <div class="flex flex-wrap items-center gap-3"><h1 class="font-display text-2xl font-extrabold">Shift roster</h1><button class="btn-brand ml-auto">Publish roster</button></div>
-  <section class="panel overflow-x-auto">
-    <table class="w-full min-w-[640px] border-separate border-spacing-1.5 text-sm">
-      <thead><tr><th class="text-left text-xs text-ink/50">Employee</th><th *ngFor="let d of days" class="text-xs text-ink/50">{{ d }}</th></tr></thead>
-      <tbody>
-        <tr *ngFor="let r of rows"><td class="whitespace-nowrap pr-3 font-bold">{{ r.name }}</td>
-          <td *ngFor="let x of r.s; let i = index"><button (click)="cycle(r, i)" class="w-full rounded-lg px-2 py-2 text-xs font-bold" [ngClass]="tone[x]">{{ x }}</button></td></tr>
-      </tbody>
-    </table>
-    <p class="mt-3 text-xs text-ink/50">Tap a cell to change the shift.</p>
-  </section>
+  <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+    <div><p class="text-xs font-bold uppercase tracking-[0.18em] text-brand">People, {{ company }}</p><h1 class="mt-1 font-display text-3xl font-extrabold">Shifts</h1>
+      <p class="mt-1 text-sm text-ink/50">Plan the week for your team. Approved leave is blocked automatically.</p></div>
+    <div class="flex items-center gap-2"><button class="btn-ghost" (click)="setWeek(-1)">Previous</button><button class="btn-ghost" (click)="setWeek(0)">This week</button><button class="btn-ghost" (click)="setWeek(1)">Next</button><button class="btn-brand" (click)="copyLast()">Copy last week</button></div>
+  </div>
+  <p *ngIf="error" class="rounded-xl bg-rose/10 px-3 py-2 text-sm font-bold text-rose" role="alert">{{ error }}</p><p *ngIf="saved" class="rounded-xl bg-mint/20 px-3 py-2 text-sm font-bold" role="status">{{ saved }}</p>
+  <div class="grid items-start gap-5 xl:grid-cols-4">
+    <section class="overflow-x-auto rounded-[28px] border border-ink/10 bg-white p-5 shadow-[0_16px_40px_rgba(23,19,46,.05)] xl:col-span-3">
+      <table class="w-full min-w-[860px] text-sm"><thead><tr class="text-left text-xs text-ink/50"><th class="pb-3">Person</th><th *ngFor="let d of days; trackBy: byDay" class="pb-3" [class.text-brand]="d.iso === today">{{ d.name }}<span class="block font-normal">{{ d.date }}</span></th><th class="pb-3">Hours</th><th class="pb-3">Fill Mon-Fri</th></tr></thead>
+        <tbody>
+          <tr *ngFor="let u of rows; trackBy: byId" class="border-t border-ink/5"><td class="py-2 pr-2 font-bold">{{ u.name }}{{ u.id === me.id ? ' (you)' : '' }}</td>
+            <td *ngFor="let d of days; trackBy: byDay" class="pr-1">
+              <span *ngIf="onLeave(u.id, d.iso); else pick" class="block rounded-lg bg-sun/30 px-2 py-1.5 text-center text-xs font-bold">Leave</span>
+              <ng-template #pick><select class="input !px-2 !py-1.5 text-xs" [ngClass]="cell(u.id, d.iso) ? color(cell(u.id, d.iso)) : ''" [disabled]="locked(u.id, d)" [ngModel]="cell(u.id, d.iso)" (ngModelChange)="set(u.id, d, $event)" [attr.aria-label]="u.name + ' ' + label(d)"><option value="">{{ d.weekend ? 'Off' : '-' }}</option><option *ngFor="let s of shifts" [value]="s.id">{{ s.name }}</option></select></ng-template>
+            </td>
+            <td class="font-bold">{{ hours(u.id) }} h</td>
+            <td><select *ngIf="canEdit(u.id)" class="input !px-2 !py-1.5 text-xs" (change)="fill(u.id, $any($event.target).value); $any($event.target).value = ''" [attr.aria-label]="'Fill week for ' + u.name"><option value="">Choose</option><option *ngFor="let s of shifts" [value]="s.id">{{ s.name }}</option></select></td></tr>
+          <tr *ngFor="let s of shifts" class="border-t border-ink/5 text-xs text-ink/60"><td class="py-2 font-bold">{{ s.name }} cover</td><td *ngFor="let d of days; trackBy: byDay">{{ cover(d.iso, s.id) }}</td><td colspan="2"></td></tr>
+        </tbody></table>
+      <p *ngIf="!rows.length" class="py-8 text-center text-sm text-ink/50">No team members to schedule.</p>
+    </section>
+    <div class="space-y-5">
+      <section class="rounded-[28px] border border-ink/10 bg-white p-5"><h2 class="font-display text-lg font-extrabold">Shift types</h2>
+        <div *ngFor="let s of shifts" class="mt-2 flex items-center gap-2 rounded-xl p-3 text-sm" [ngClass]="color(s.id)"><span class="flex-1"><b>{{ s.name }}</b> {{ s.start }} to {{ s.end }}</span>
+          <ng-container *ngIf="canDefine"><button class="text-xs underline" (click)="edit(s)">Edit</button><button class="text-xs underline" (click)="remove(s)">Delete</button></ng-container></div></section>
+      <section *ngIf="canDefine" class="space-y-3 rounded-[28px] border border-ink/10 bg-white p-5"><h2 class="font-display text-lg font-extrabold">{{ editing ? 'Edit shift' : 'New shift' }}</h2>
+        <input class="input" [(ngModel)]="f.name" placeholder="Name" aria-label="Shift name" /><div class="grid grid-cols-2 gap-2"><input type="time" class="input" [(ngModel)]="f.start" aria-label="Start" /><input type="time" class="input" [(ngModel)]="f.end" aria-label="End" /></div>
+        <button class="btn-brand w-full" (click)="saveShift()">{{ editing ? 'Save shift' : 'Add shift' }}</button></section>
+    </div>
+  </div>
 </div>
