@@ -1,13 +1,20 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { Subscription } from 'rxjs';
+import { AuthService } from '../core/auth.service';
+import { AttendanceService, hm, isoDate, dur } from '../core/attendance.service';
+import { LeaveService } from '../core/leave.service';
+import { TenantService } from '../core/tenant.service';
 import { MeetingService } from '../core/meeting.service';
 
 @Component({ selector: 'app-dashboard', templateUrl: './dashboard.component.html' })
 export class DashboardComponent implements OnInit, OnDestroy {
   now = new Date();
-  checkedIn = false;
+  private auth = inject(AuthService); private att = inject(AttendanceService); private leave = inject(LeaveService); private tenant = inject(TenantService);
+  firstName = this.auth.currentUser?.name.split(' ')[0] ?? '';
+  checkedIn = false; done = false; msg = '';
   checkInTime: Date | null = null;
+  private ids: string[] = [];
   private timer?: ReturnType<typeof setInterval>;
   private subscription = new Subscription();
   meetingModal = false;
@@ -23,10 +30,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
     { d: 'Mon', v: 92 }, { d: 'Tue', v: 88 }, { d: 'Wed', v: 95 },
     { d: 'Thu', v: 85 }, { d: 'Fri', v: 78 }, { d: 'Sat', v: 40 }
   ];
-  requests = [
-    { name: 'Priya S', type: 'Casual leave', dates: '12–13 Dec', initials: 'PS', color: 'bg-rose' },
-    { name: 'Rahul M', type: 'Work from home', dates: '14 Dec', initials: 'RM', color: 'bg-brand' },
-    { name: 'Divya R', type: 'Sick leave', dates: '11 Dec', initials: 'DR', color: 'bg-mint' }
+  requests: { name: string; type: string; dates: string; initials: string; color: string }[] = [
   ];
   meetings = [
     { title: 'Sprint planning', time: '10:30 AM', who: 'Engineering', accent: 'bg-brand' },
@@ -43,6 +47,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
 
   ngOnInit() {
     this.timer = setInterval(() => (this.now = new Date()), 1000);
+    this.loadAttendance(); this.loadRequests(); this.loadStats();
     this.subscription.add(this.meetingService.todaysMeetings$.subscribe(meetings => {
       this.meetings = meetings.map(meeting => ({
         title: meeting.title,
@@ -57,13 +62,40 @@ export class DashboardComponent implements OnInit, OnDestroy {
     this.subscription.unsubscribe();
   }
 
+  private loadAttendance() {
+    const r = this.att.rec(this.auth.currentUser?.id ?? '', isoDate(new Date()));
+    this.checkedIn = !!r.in && !r.out; this.done = !!r.out;
+    this.checkInTime = r.in ? new Date(`${isoDate(new Date())}T${r.in}`) : null;
+  }
+  get worked() {
+    if (!this.checkInTime) return '';
+    const r = this.att.rec(this.auth.currentUser?.id ?? '', isoDate(new Date()));
+    return dur(Math.max(0, r.out ? this.att.minutes(r) : Math.floor((this.now.getTime() - this.checkInTime.getTime()) / 60000)));
+  }
   toggleCheckIn() {
-    this.checkedIn = !this.checkedIn;
-    this.checkInTime = this.checkedIn ? new Date() : null;
+    this.msg = '';
+    try { this.checkedIn ? this.att.checkOut() : this.att.checkIn(); } catch (e: any) { this.msg = e.message; }
+    this.loadAttendance(); this.loadStats();
   }
 
-  approveRequest(index: number) { this.requests.splice(index, 1); }
-  rejectRequest(index: number) { this.requests.splice(index, 1); }
+  private loadStats() {
+    const today = isoDate(new Date()), people = this.tenant.users(this.auth.companyId).filter(u => u.active && u.roleId !== 'super');
+    const present = people.filter(u => this.att.rec(u.id, today).in).length;
+    const away = people.filter(u => this.att.onLeave(u.id, today)).length;
+    const pending = this.leave.queue().filter(l => l.status === 'Pending').length;
+    Object.assign(this.stats[0], { value: String(people.length), note: 'Active in this company' });
+    Object.assign(this.stats[1], { value: String(present), note: `${people.length ? Math.round(present / people.length * 100) : 0}% checked in` });
+    Object.assign(this.stats[2], { value: String(away), note: `${pending} requests open` });
+  }
+  private loadRequests() {
+    const colors = ['bg-rose', 'bg-brand', 'bg-mint'];
+    const q = this.leave.queue().filter(l => l.status === 'Pending');
+    this.ids = q.map(l => l.id);
+    this.requests = q.map((l, i) => { const n = this.tenant.user(l.userId)?.name ?? '';
+      return { name: n, type: `${l.type} leave`, dates: l.from === l.to ? l.from : `${l.from} to ${l.to}`, initials: n.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase(), color: colors[i % 3] }; });
+  }
+  approveRequest(index: number) { this.leave.decide(this.ids[index], 'Approved'); this.loadRequests(); this.loadStats(); }
+  rejectRequest(index: number) { this.leave.decide(this.ids[index], 'Rejected'); this.loadRequests(); this.loadStats(); }
 
   newMeeting() {
     void this.router.navigate(['/meetings'], { queryParams: { schedule: 'today' } });

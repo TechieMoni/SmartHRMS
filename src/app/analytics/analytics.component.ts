@@ -1,31 +1,44 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
+import { AuthService } from '../core/auth.service';
+import { CompanyStore } from '../core/company-store';
+import { LeaveService } from '../core/leave.service';
+import { TenantService } from '../core/tenant.service';
+
+interface Group { title: string; rows: { label: string; value: number; pct: number }[]; }
 
 @Component({ selector: 'app-analytics', templateUrl: './analytics.component.html' })
 export class AnalyticsComponent {
-  period = '12 months';
-  periods = ['3 months', '6 months', '12 months'];
-
-  kpis = [['Headcount', '248'], ['Attrition (12m)', '9.4%'], ['Absenteeism', '3.1%'], ['Monthly payroll', '₹ 1.8 Cr']];
-  dept = [{ n: 'Engineering', v: 96 }, { n: 'Sales', v: 52 }, { n: 'Support', v: 40 }, { n: 'Finance', v: 24 }, { n: 'People', v: 18 }];
-  trend = [{ m: 'Jul', v: 3 }, { m: 'Aug', v: 5 }, { m: 'Sep', v: 2 }, { m: 'Oct', v: 6 }, { m: 'Nov', v: 4 }, { m: 'Dec', v: 1 }];
-  risk = [{ n: 'Rahul M', s: 72 }, { n: 'Divya R', s: 58 }, { n: 'Karthik V', s: 41 }];
-  get max() { return Math.max(...this.dept.map(d => d.v)); }
-
-  setPeriod(period: string): void { this.period = period; }
-
-  exportReport(): void {
-    const rows = [
-      ['Metric', 'Value'], ...this.kpis, ['', ''],
-      ['Department', 'Headcount'], ...this.dept.map(d => [d.n, String(d.v)]), ['', ''],
-      ['Month', 'Exits'], ...this.trend.map(t => [t.m, String(t.v)])
-    ];
-    const csv = rows.map(row => row.map(value => `"${value.replace(/"/g, '""')}"`).join(',')).join('\r\n');
-    const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `hr-analytics-${this.period.replace(/ /g, '-')}.csv`;
-    link.click();
-    URL.revokeObjectURL(url);
+  private auth = inject(AuthService); private tenant = inject(TenantService); private store = inject(CompanyStore); private leave = inject(LeaveService);
+  private users = this.tenant.users(this.auth.companyId);
+  private cands = this.store.read<{ stage: number }[]>('cands', []);
+  private goals = this.store.read<{ progress: number }[]>('goals', []);
+  private reviews = this.store.read<{ rating: number }[]>('reviews', []);
+  private leaves = this.leave.company();
+  private tally(items: string[]): Group['rows'] {
+    const m = new Map<string, number>(); items.forEach(i => m.set(i, (m.get(i) ?? 0) + 1));
+    const max = Math.max(1, ...m.values());
+    return [...m].map(([label, value]) => ({ label, value, pct: Math.round(value / max * 100) }));
   }
+  state = (u: { active: boolean; status?: string }) => u.active ? u.status || 'Active' : 'Disabled';
+  private buildStats() {
+    const avg = (a: number[]) => a.length ? Math.round(a.reduce((x, y) => x + y, 0) / a.length * 10) / 10 : 0;
+    return [
+      ['Headcount', this.users.filter(u => u.active).length, 'bg-brand text-white'],
+      ['Pending leave', this.leaves.filter(l => l.status === 'Pending').length, 'bg-sun text-ink'],
+      ['Avg goal progress', avg(this.goals.map(g => g.progress)) + '%', 'bg-mint text-ink'],
+      ['Avg review rating', avg(this.reviews.map(r => r.rating)) || '-', 'bg-white text-ink border border-ink/10']
+    ];
+  }
+  private buildGroups(): Group[] {
+    return [
+      { title: 'People by status', rows: this.tally(this.users.map(this.state)) },
+      { title: 'People by department', rows: this.tally(this.users.map(u => u.dept || 'No department')) },
+      { title: 'People by role', rows: this.tally(this.users.map(u => this.tenant.role(u.roleId)?.name ?? '')) },
+      { title: 'Leave days taken, by type', rows: this.tally(this.leaves.filter(l => l.status === 'Approved').flatMap(l => Array(Math.ceil(l.days)).fill(l.type))) },
+      { title: 'Leave requests by outcome', rows: this.tally(this.leaves.map(l => l.status)) },
+      { title: 'Hiring pipeline', rows: this.tally(this.cands.filter(c => c.stage >= 0).map(c => ['Applied', 'Screening', 'Interview', 'Offer', 'Hired'][c.stage])) }
+    ];
+  }
+  stats = this.buildStats();
+  groups = this.buildGroups();
 }

@@ -1,18 +1,92 @@
-<div class="mx-auto max-w-7xl space-y-5">
-  <section class="panel flex flex-col gap-3 sm:flex-row sm:items-center">
-    <h1 class="flex-1 font-display text-2xl font-extrabold">Recruitment</h1>
-    <input class="input sm:max-w-52" placeholder="Candidate name" [(ngModel)]="name" />
-    <input class="input sm:max-w-52" placeholder="Job title" [(ngModel)]="job" />
-    <button class="btn-brand" (click)="add()">Add candidate</button>
-  </section>
-  <div class="grid items-start gap-4 sm:grid-cols-2 xl:grid-cols-4">
-    <section class="panel" *ngFor="let s of stages; let i = index">
-      <h2 class="font-bold">{{ s }} ({{ at(i).length }})</h2>
-      <div *ngFor="let c of at(i)" class="mt-3 rounded-xl bg-paper p-3">
-        <p class="font-bold">{{ c.name }}</p><p class="text-sm text-ink/50">{{ c.job }}</p>
-        <button *ngIf="i < 3" class="btn-ghost mt-2" (click)="move(c)">Move to {{ stages[i + 1] }}</button>
+<div class="mx-auto space-y-5">
+  <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+    <div><p class="text-xs font-bold uppercase tracking-[0.18em] text-brand">People, {{ company }}</p><h1 class="mt-1 font-display text-3xl font-extrabold">Recruitment</h1>
+      <p class="mt-1 text-sm text-ink/50">Jobs and candidates belong to {{ company }} only.</p></div>
+    <div class="flex gap-2"><button class="btn-ghost" (click)="modal = 'job'; error = ''">New job</button><button class="btn-brand" (click)="modal = 'cand'; error = ''">Add candidate</button></div>
+  </div>
+  <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+    <div class="rounded-[24px] bg-brand p-5 text-white"><p class="text-sm font-bold opacity-70">Open jobs</p><p class="mt-2 font-display text-3xl font-extrabold">{{ openJobs.length }}</p></div>
+    <div class="rounded-[24px] bg-sun p-5"><p class="text-sm font-bold opacity-70">In process</p><p class="mt-2 font-display text-3xl font-extrabold">{{ inProcess }}</p></div>
+    <div class="rounded-[24px] bg-mint p-5"><p class="text-sm font-bold opacity-70">Hired</p><p class="mt-2 font-display text-3xl font-extrabold">{{ at(4).length }}</p></div>
+    <div class="rounded-[24px] border border-ink/10 bg-white p-5"><p class="text-sm font-bold opacity-70">Rejected</p><p class="mt-2 font-display text-3xl font-extrabold">{{ rejected.length }}</p></div>
+  </div>
+  <p *ngIf="error && !modal && !sel" class="rounded-xl bg-rose/10 px-3 py-2 text-sm font-bold text-rose" role="alert">{{ error }}</p>
+  <p *ngIf="saved && !sel" class="rounded-xl bg-mint/20 px-3 py-2 text-sm font-bold" role="status">{{ saved }}</p>
+  <div class="flex flex-wrap items-center gap-3">
+    <div class="flex gap-1 rounded-xl bg-paper p-1 text-sm font-bold"><button *ngFor="let t of ['Pipeline', 'Jobs']" (click)="tab = t" class="rounded-lg px-4 py-1.5" [ngClass]="tab === t ? 'bg-white text-brand shadow-sm' : 'text-ink/50'">{{ t }}</button></div>
+    <ng-container *ngIf="tab === 'Pipeline'"><input class="input !w-56" [(ngModel)]="q" placeholder="Search candidates" /><select class="input !w-52" [(ngModel)]="filter" aria-label="Filter by job"><option value="">All jobs</option><option *ngFor="let j of jobs" [value]="j.id">{{ j.title }}</option></select></ng-container>
+  </div>
+
+  <div *ngIf="tab === 'Pipeline'" class="grid items-start gap-4 sm:grid-cols-2 xl:grid-cols-5">
+    <section *ngFor="let s of stages; let i = index" class="rounded-[28px] border border-ink/10 bg-white p-4"><h2 class="font-bold">{{ s }} <span class="text-ink/40">{{ at(i).length }}</span></h2>
+      <article *ngFor="let c of at(i)" class="mt-3 rounded-2xl bg-paper p-3 text-sm">
+        <button class="text-left" (click)="open(c)"><b class="block">{{ c.name }}</b><span class="block text-xs text-ink/50">{{ job(c.jobId)?.title }}</span></button>
+        <p *ngIf="c.interview && i === 2" class="mt-1 text-xs font-bold text-brand">{{ c.interview | date: 'd MMM, h:mm a' }}</p>
+        <p *ngIf="c.employeeId" class="mt-1 text-xs font-bold text-ink/60">Employee created</p>
+        <div class="mt-2 flex gap-1"><button *ngIf="i > 0 && !c.employeeId" class="btn-ghost !px-2 !py-1 text-xs" (click)="move(c, -1)">Back</button><button *ngIf="i < 4" class="btn-ghost !px-2 !py-1 text-xs" (click)="move(c, 1)">Next</button><button class="btn-ghost !px-2 !py-1 text-xs" (click)="open(c)">Open</button></div>
+      </article>
+      <p *ngIf="!at(i).length" class="mt-3 text-xs text-ink/40">No candidates</p></section>
+  </div>
+  <section *ngIf="tab === 'Pipeline' && rejected.length" class="rounded-[28px] border border-ink/10 bg-white p-5"><h2 class="font-bold">Rejected</h2>
+    <div *ngFor="let c of rejected" class="mt-2 flex items-center gap-2 text-sm"><span class="flex-1"><b>{{ c.name }}</b>, {{ job(c.jobId)?.title }}: {{ c.reason }}</span><button class="btn-ghost" (click)="reconsider(c)">Reconsider</button></div></section>
+
+  <div *ngIf="tab === 'Jobs'" class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+    <article *ngFor="let j of jobs" class="rounded-[28px] border border-ink/10 bg-white p-5">
+      <div class="flex items-start gap-2"><div class="flex-1"><h2 class="font-display text-lg font-extrabold">{{ j.title }}</h2><p class="text-xs text-ink/50">{{ j.dept || 'No department' }}, {{ j.location || 'No location' }}, posted {{ j.posted | date }}</p></div>
+        <span class="rounded-full px-3 py-1 text-xs font-bold" [ngClass]="j.open ? 'bg-mint/25' : 'bg-paper'">{{ j.open ? 'Open' : 'Closed' }}</span></div>
+      <p class="mt-3 text-sm">{{ total(j) }} candidates, {{ hired(j) }} of {{ j.openings }} hired</p>
+      <div class="mt-2 h-2 rounded-full bg-paper"><div class="h-full rounded-full bg-brand" [style.width.%]="hired(j) / j.openings * 100"></div></div>
+      <div class="mt-4 flex items-center gap-2"><label class="text-xs font-bold">Openings <input type="number" min="1" class="input ml-1 !inline-block !w-16 !py-1" [value]="j.openings" (change)="setOpenings(j, +$any($event.target).value)" /></label><button class="btn-ghost ml-auto" (click)="toggleJob(j)">{{ j.open ? 'Close job' : 'Reopen' }}</button></div>
+    </article>
+    <p *ngIf="!jobs.length" class="col-span-full py-10 text-center text-sm text-ink/50">No jobs yet. Create the first one.</p>
+  </div>
+
+  <div *ngIf="sel as c" class="fixed inset-0 z-50 flex justify-end bg-ink/60 backdrop-blur-sm" (click)="id = ''">
+    <aside class="h-full w-full max-w-lg space-y-4 overflow-y-auto bg-white p-6" (click)="$event.stopPropagation()">
+      <div class="flex items-start gap-3"><div class="flex-1"><h2 class="font-display text-2xl font-extrabold">{{ c.name }}</h2><p class="text-sm text-ink/55">{{ job(c.jobId)?.title }}, {{ c.stage < 0 ? 'Rejected' : stages[c.stage] }}</p></div><button class="btn-ghost" (click)="id = ''">Close</button></div>
+      <p *ngIf="error" class="rounded-xl bg-rose/10 px-3 py-2 text-sm font-bold text-rose" role="alert">{{ error }}</p><p *ngIf="saved" class="rounded-xl bg-mint/20 px-3 py-2 text-sm font-bold" role="status">{{ saved }}</p>
+      <div class="grid gap-3 sm:grid-cols-2">
+        <label class="text-sm font-bold">Email<input class="input mt-1" [(ngModel)]="c.email" disabled /></label>
+        <label class="text-sm font-bold">Phone<input class="input mt-1" [(ngModel)]="c.phone" /></label>
+        <label class="text-sm font-bold">Interview<input type="datetime-local" class="input mt-1" [(ngModel)]="c.interview" /></label>
+        <label class="text-sm font-bold">Offered CTC<input class="input mt-1" [(ngModel)]="c.ctc" placeholder="e.g. 8 LPA" /></label>
+        <label class="text-sm font-bold sm:col-span-2">Notes<textarea class="input mt-1" rows="2" [(ngModel)]="c.note"></textarea></label>
       </div>
-      <p *ngIf="!at(i).length" class="mt-3 text-sm text-ink/40">No candidates here.</p>
-    </section>
+      <button class="btn-ghost" (click)="saveDetails(c)">Save details</button>
+      <div class="flex flex-wrap gap-2 border-t border-ink/10 pt-4">
+        <button *ngIf="c.stage > 0 && !c.employeeId" class="btn-ghost" (click)="move(c, -1)">Back</button>
+        <button *ngIf="c.stage >= 0 && c.stage < 4" class="btn-brand" (click)="move(c, 1)">Move to {{ stages[c.stage + 1] }}</button>
+        <button *ngIf="c.stage === 4 && !c.employeeId && canHire" class="btn-brand" (click)="modal = 'hire'; error = ''">Create employee login</button>
+        <button *ngIf="c.stage < 0" class="btn-ghost" (click)="reconsider(c)">Reconsider</button>
+      </div>
+      <div *ngIf="c.stage >= 0 && c.stage < 4 || c.stage === 4 && !c.employeeId" class="flex gap-2"><input class="input" [(ngModel)]="reason" placeholder="Reason for rejecting" /><button class="btn-ghost text-rose" (click)="reject(c)">Reject</button></div>
+      <h3 class="font-bold">History</h3>
+      <ul class="space-y-1 text-xs text-ink/60"><li *ngFor="let l of c.log">{{ l.at | date: 'd MMM, h:mm a' }}: {{ l.text }}</li></ul>
+    </aside>
+  </div>
+
+  <div *ngIf="modal === 'job'" class="fixed inset-0 z-50 grid place-items-center bg-ink/60 p-4 backdrop-blur-md">
+    <form (ngSubmit)="addJob()" class="w-full max-w-md space-y-3 rounded-[28px] bg-white p-6"><h2 class="font-display text-2xl font-extrabold">New job</h2>
+      <input class="input" name="t" [(ngModel)]="jobForm.title" placeholder="Job title" /><input class="input" name="d" [(ngModel)]="jobForm.dept" placeholder="Department" /><input class="input" name="l" [(ngModel)]="jobForm.location" placeholder="Location" />
+      <label class="block text-sm font-bold">Openings<input type="number" min="1" class="input mt-1" name="o" [(ngModel)]="jobForm.openings" /></label>
+      <p *ngIf="error" class="text-sm font-bold text-rose" role="alert">{{ error }}</p>
+      <div class="flex justify-end gap-2"><button type="button" class="btn-ghost" (click)="modal = ''">Cancel</button><button class="btn-brand">Create job</button></div></form>
+  </div>
+  <div *ngIf="modal === 'cand'" class="fixed inset-0 z-50 grid place-items-center bg-ink/60 p-4 backdrop-blur-md">
+    <form (ngSubmit)="addCand()" class="w-full max-w-md space-y-3 rounded-[28px] bg-white p-6"><h2 class="font-display text-2xl font-extrabold">Add candidate</h2>
+      <input class="input" name="n" [(ngModel)]="candForm.name" placeholder="Name" /><input class="input" name="e" [(ngModel)]="candForm.email" placeholder="Email" /><input class="input" name="p" [(ngModel)]="candForm.phone" placeholder="Phone" />
+      <select class="input" name="j" [(ngModel)]="candForm.jobId" aria-label="Job"><option value="">Choose an open job</option><option *ngFor="let j of openJobs" [value]="j.id">{{ j.title }}</option></select>
+      <select class="input" name="s" [(ngModel)]="candForm.source" aria-label="Source"><option *ngFor="let s of sources">{{ s }}</option></select>
+      <p *ngIf="error" class="text-sm font-bold text-rose" role="alert">{{ error }}</p>
+      <div class="flex justify-end gap-2"><button type="button" class="btn-ghost" (click)="modal = ''">Cancel</button><button class="btn-brand">Add candidate</button></div></form>
+  </div>
+  <div *ngIf="modal === 'hire' && sel as c" class="fixed inset-0 z-[60] grid place-items-center bg-ink/60 p-4 backdrop-blur-md">
+    <form (ngSubmit)="convert(c)" class="w-full max-w-md space-y-3 rounded-[28px] bg-white p-6"><h2 class="font-display text-2xl font-extrabold">Create login for {{ c.name }}</h2>
+      <input type="password" class="input" name="pw" [(ngModel)]="hire.password" placeholder="Temporary password (8+ characters)" autocomplete="new-password" />
+      <select class="input" name="r" [(ngModel)]="hire.roleId" aria-label="Role"><option *ngFor="let r of roles" [value]="r.id">{{ r.name }}</option></select>
+      <label class="block text-sm font-bold">Joining date<input type="date" class="input mt-1" name="jd" [(ngModel)]="hire.joinDate" /></label>
+      <select class="input" name="m" [(ngModel)]="hire.managerId" aria-label="Reports to"><option value="">No manager</option><option *ngFor="let m of managers" [value]="m.id">Reports to {{ m.name }}</option></select>
+      <p *ngIf="error" class="text-sm font-bold text-rose" role="alert">{{ error }}</p>
+      <div class="flex justify-end gap-2"><button type="button" class="btn-ghost" (click)="modal = ''">Cancel</button><button class="btn-brand">Create employee</button></div></form>
   </div>
 </div>

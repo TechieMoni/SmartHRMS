@@ -1,387 +1,118 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
+import { AuthService } from '../core/auth.service';
+import { AttendanceService, dur, isoDate } from '../core/attendance.service';
+import { TenantService } from '../core/tenant.service';
 
-interface AttendanceDay {
-  d: number;
-  s: string;
-  cls: string;
-  today: boolean;
-}
+interface AttendanceDay { d: number; s: string; cls: string; today: boolean; date: string; }
+const CLS: Record<string, string> = {
+  Present: 'bg-mint/25 border-mint/30 text-ink', Late: 'bg-sun/45 border-sun/50 text-ink', Leave: 'bg-rose/20 border-rose/25 text-ink',
+  Absent: 'bg-rose/60 border-rose/70 text-white', Scheduled: 'bg-brand-soft/70 border-brand/15 text-brand', Weekend: 'bg-ink/5 border-ink/5 text-ink/40'
+};
 
 @Component({ selector: 'app-attendance', templateUrl: './attendance.component.html' })
 export class AttendanceComponent {
+  private att = inject(AttendanceService); private auth = inject(AuthService); private tenant = inject(TenantService);
   heads = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-  legend = [
-    ['Present', 'bg-mint'],
-    ['Late', 'bg-sun'],
-    ['Leave', 'bg-rose'],
-    ['Weekend', 'bg-ink/15'],
-    ['Absent', 'bg-rose/70'],
-    ['Scheduled', 'bg-brand-soft']
-  ];
+  legend = [['Present', 'bg-mint'], ['Late', 'bg-sun'], ['Leave', 'bg-rose'], ['Weekend', 'bg-ink/15'], ['Absent', 'bg-rose/70'], ['Scheduled', 'bg-brand-soft']];
+  monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  me = this.auth.currentUser!;
+  viewId = this.me.id;
+  team = this.tenant.scope();
+  monthIndex = new Date().getMonth(); year = new Date().getFullYear();
+  blanks: number[] = []; days: AttendanceDay[] = []; summary: [string, string, string][] = [];
+  rhythm: { day: string; date: number; status: string; hours: string }[] = [];
+  regularizationModal = false; selectedDay: AttendanceDay | null = null;
+  regularizationReason = ''; regularizationError = ''; regularizationCategory = ''; regularizationPunchIn = ''; regularizationPunchOut = '';
+  regularizationStatus = 'Draft';
+  selectedDateLabel = ''; selectedWorkingHours = '—'; workingHours = '—'; workProgress = 0;
+  punchIn = '-'; punchOut = '-'; breakTime = '—'; streak = 0; onTimePercentage = 0; currentDateLabel = '';
+  firstName = this.me.name.split(' ')[0]; initials = this.me.initials;
 
-  monthIndex = 11;
-  year = 2026;
-  monthNames = ['January','February','March','April','May','June','July','August','September','October','November','December'];
-  blanks: number[] = [];
-  days: AttendanceDay[] = [];
-  summary: [string, string, string][] = [];
-
-  regularizationModal = false;
-  selectedDay: AttendanceDay | null = null;
-  regularizationReason = '';
-  regularizationError = '';
-  regularizedDays = new Set<string>();
-  regularizationCategory = '';
-  regularizationPunchIn = '';
-  regularizationPunchOut = '';
-  regularizationStatus: 'Draft' | 'Pending' = 'Draft';
-  regularizationRequests = new Map<string, { reason: string; category: string; punchIn: string; punchOut: string; status: 'Pending' }>();
-  selectedDateLabel = '';
-  selectedWorkingHours = '8h 12m';
-  rhythm = [
-    { day: 'Mon', date: 7, status: 'complete', hours: '8h 24m' },
-    { day: 'Tue', date: 8, status: 'complete', hours: '8h 08m' },
-    { day: 'Wed', date: 9, status: 'leave', hours: '0h 00m' },
-    { day: 'Thu', date: 10, status: 'complete', hours: '8h 31m' },
-    { day: 'Fri', date: 11, status: 'current', hours: '8h 12m' },
-    { day: 'Sat', date: 12, status: 'weekend', hours: '—' },
-    { day: 'Sun', date: 13, status: 'weekend', hours: '—' }
-  ];
-
-  workingHours = '8h 12m';
-  workProgress = 82;
-  punchIn = '09:04 AM';
-  punchOut = '06:30 PM';
-  breakTime = '42 min';
-  streak = 12;
-  onTimePercentage = 92;
-  currentDateLabel = '';
-
-  constructor() {
-    const today = new Date();
-    this.monthIndex = today.getMonth();
-    this.year = today.getFullYear();
-    this.buildMonth();
-  }
-
+  constructor() { this.buildMonth(); }
   get monthTitle() { return `${this.monthNames[this.monthIndex]} ${this.year}`; }
+  get isSelf() { return this.viewId === this.me.id; }
+  get exceptionDays() { return this.days.filter(d => d.s === 'Late' || d.s === 'Absent'); }
+  get viewName() { return this.isSelf ? this.firstName : this.tenant.user(this.viewId)?.name.split(' ')[0]; }
 
-  goToday(): void {
-    const today = new Date();
-    this.monthIndex = today.getMonth();
-    this.year = today.getFullYear();
+  view(id: string) {
+    this.viewId = id; this.firstName = this.tenant.user(id)?.name.split(' ')[0] ?? '';
+    this.initials = (this.tenant.user(id)?.name ?? '').split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
     this.buildMonth();
   }
-
-  shiftMonth(delta: number): void {
+  goToday() { this.monthIndex = new Date().getMonth(); this.year = new Date().getFullYear(); this.buildMonth(); }
+  shiftMonth(delta: number) {
     this.monthIndex += delta;
     if (this.monthIndex < 0) { this.monthIndex = 11; this.year--; }
     if (this.monthIndex > 11) { this.monthIndex = 0; this.year++; }
     this.buildMonth();
   }
+  private fmt(t?: string) { if (!t) return '-'; const h = +t.slice(0, 2); return `${String(h % 12 || 12).padStart(2, '0')}:${t.slice(3)} ${h < 12 ? 'AM' : 'PM'}`; }
+  private hours(date: string) { const r = this.att.rec(this.viewId, date); return r.in && r.out ? dur(this.att.minutes(r)) : r.in ? 'In progress' : '—'; }
 
-  private buildMonth(): void {
+  private buildMonth() {
+    const uid = this.viewId, today = new Date(), todayIso = isoDate(today);
     const count = new Date(this.year, this.monthIndex + 1, 0).getDate();
-    const firstDay = new Date(this.year, this.monthIndex, 1).getDay();
-    this.blanks = Array.from({ length: firstDay }, (_, i) => i);
-
-    const today = new Date();
-    this.currentDateLabel = new Intl.DateTimeFormat('en-US', {
-      weekday: 'long', month: 'long', day: 'numeric', year: 'numeric'
-    }).format(today);
-
+    this.blanks = Array.from({ length: new Date(this.year, this.monthIndex, 1).getDay() }, (_, i) => i);
+    this.currentDateLabel = new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }).format(today);
     this.days = Array.from({ length: count }, (_, i) => {
-      const d = i + 1;
-      const dow = new Date(this.year, this.monthIndex, d).getDay();
-      let s = '';
-
-      if (dow === 0 || dow === 6) {
-        s = 'Weekend';
-      } else {
-        const date = new Date(this.year, this.monthIndex, d);
-        const isFuture = date > new Date(today.getFullYear(), today.getMonth(), today.getDate());
-        if (isFuture) {
-          s = 'Scheduled';
-        } else {
-          const seed = (d * 7 + this.monthIndex * 3 + this.year) % 23;
-          s = seed === 0 ? 'Leave' : seed === 2 ? 'Late' : seed === 5 ? 'Absent' : 'Present';
-        }
-      }
-
-      const cls = s === 'Present' ? 'bg-mint/25 border-mint/30 text-ink'
-        : s === 'Late' ? 'bg-sun/45 border-sun/50 text-ink'
-        : s === 'Leave' ? 'bg-rose/20 border-rose/25 text-ink'
-        : s === 'Absent' ? 'bg-rose/60 border-rose/70 text-white'
-        : s === 'Scheduled' ? 'bg-brand-soft/70 border-brand/15 text-brand'
-        : s === 'Weekend' ? 'bg-ink/5 border-ink/5 text-ink/40'
-        : 'bg-white border-ink/10 text-ink/35';
-
-      return {
-        d, s, cls,
-        today: today.getFullYear() === this.year && today.getMonth() === this.monthIndex && today.getDate() === d
-      };
+      const d = i + 1, date = isoDate(new Date(this.year, this.monthIndex, d)), s = this.att.status(uid, date);
+      return { d, s, date, cls: CLS[s] ?? 'bg-white border-ink/10 text-ink/35', today: date === todayIso };
     });
-
-    const present = this.days.filter(d => d.s === 'Present').length;
-    const late = this.days.filter(d => d.s === 'Late').length;
-    const leave = this.days.filter(d => d.s === 'Leave').length;
-    const workedMinutes = present * 492 + late * 463;
-    const averageMinutes = present + late ? Math.round(workedMinutes / (present + late)) : 0;
-
-    this.summary = [
-      ['Present', `${present} days`, 'bg-mint/20 text-ink'],
-      ['Late arrivals', `${late} days`, 'bg-sun/35 text-ink'],
-      ['Leave', `${leave} days`, 'bg-rose/20 text-ink'],
-      ['Avg. workday', `${Math.floor(averageMinutes / 60)}h ${averageMinutes % 60}m`, 'bg-brand-soft text-brand']
-    ];
-
-    const monthSeed = (this.monthIndex + this.year) % 7;
-    this.workingHours = present ? `${7 + (monthSeed % 2)}h ${12 + monthSeed * 3}m` : '0h 00m';
-    this.workProgress = present ? Math.min(96, 68 + present + monthSeed) : 0;
-    this.punchIn = monthSeed % 2 === 0 ? '09:04 AM' : '08:58 AM';
-    this.breakTime = `${38 + monthSeed * 2} min`;
-    this.streak = 8 + monthSeed;
-    this.onTimePercentage = present ? Math.max(80, Math.round((present / (present + late)) * 100)) : 0;
-
-    const rhythmAnchor = today.getFullYear() === this.year && today.getMonth() === this.monthIndex
-      ? today
-      : new Date(this.year, this.monthIndex, 15);
-    this.buildRhythm(rhythmAnchor);
-
-    const selectedDay = this.days.find(day => day.today) || this.days.find(day => day.s !== 'Weekend') || this.days[0];
-    if (selectedDay) this.selectDay(selectedDay);
-  }
-
-  private buildRhythm(anchor: Date): void {
-    const weekStart = new Date(anchor);
-    weekStart.setDate(anchor.getDate() - ((anchor.getDay() + 6) % 7));
-
+    const n = (s: string) => this.days.filter(d => d.s === s).length;
+    const worked = this.days.filter(d => d.s === 'Present' || d.s === 'Late').map(d => this.att.minutes(this.att.rec(uid, d.date))).filter(m => m > 0);
+    const avg = worked.length ? Math.round(worked.reduce((a, b) => a + b, 0) / worked.length) : 0;
+    this.summary = [['Present', `${n('Present') + n('Late')} days`, 'bg-mint/20 text-ink'], ['Late arrivals', `${n('Late')} days`, 'bg-sun/35 text-ink'],
+      ['Leave', `${n('Leave')} days`, 'bg-rose/20 text-ink'], ['Avg. workday', dur(avg), 'bg-brand-soft text-brand']];
+    this.onTimePercentage = n('Present') + n('Late') ? Math.round(n('Present') / (n('Present') + n('Late')) * 100) : 0;
+    this.streak = 0;
+    for (let d = new Date(); this.streak < 365; d.setDate(d.getDate() - 1)) {
+      const s = this.att.status(uid, isoDate(d));
+      if (s === 'Present') this.streak++; else if (s === 'Weekend' || s === 'Scheduled' || s === 'Leave') continue; else break;
+    }
+    const anchor = this.monthIndex === today.getMonth() && this.year === today.getFullYear() ? today : new Date(this.year, this.monthIndex, 15);
+    const mon = new Date(anchor); mon.setDate(anchor.getDate() - ((anchor.getDay() + 6) % 7));
     this.rhythm = Array.from({ length: 7 }, (_, i) => {
-      const date = new Date(weekStart);
-      date.setDate(weekStart.getDate() + i);
-      const inSelectedMonth = date.getMonth() === this.monthIndex && date.getFullYear() === this.year;
-      const isToday = date.toDateString() === new Date().toDateString();
-      const dow = date.getDay();
-      let status = 'complete';
-      const calendarDay = inSelectedMonth ? this.days.find(day => day.d === date.getDate()) : undefined;
-
-      if (!inSelectedMonth || dow === 0 || dow === 6) status = 'weekend';
-      else if (calendarDay?.s === 'Leave') status = 'leave';
-      else if (calendarDay?.s === 'Late') status = 'late';
-      else if (calendarDay?.s === 'Absent') status = 'leave';
-      else if (calendarDay?.s === 'Scheduled') status = 'scheduled';
-      else if (isToday) status = 'current';
-
-      let hours = '—';
-      if (status === 'leave') hours = '0h 00m';
-      else if (status === 'weekend') hours = '—';
-      else if (status === 'scheduled') hours = 'Scheduled';
-      else if (calendarDay) {
-        const request = this.regularizationRequests.get(this.regularizationKey(calendarDay.d));
-        hours = request
-          ? this.durationBetween(request.punchIn, request.punchOut)
-          : this.punchRecord(calendarDay).hours;
-      }
-
-      return {
-        day: new Intl.DateTimeFormat('en-US', { weekday: 'short' }).format(date),
-        date: date.getDate(), status, hours
-      };
+      const dt = new Date(mon); dt.setDate(mon.getDate() + i);
+      const date = isoDate(dt), s = this.att.status(uid, date);
+      const status = date === todayIso ? 'current' : s === 'Leave' || s === 'Absent' ? 'leave' : s === 'Late' ? 'late' : s === 'Weekend' || !s ? 'weekend' : s === 'Scheduled' ? 'scheduled' : 'complete';
+      return { day: new Intl.DateTimeFormat('en-US', { weekday: 'short' }).format(dt), date: dt.getDate(), status, hours: s === 'Scheduled' ? 'Scheduled' : this.hours(date) };
     });
+    this.selectDay(this.days.find(d => d.today) ?? this.days.find(d => d.s !== 'Weekend') ?? this.days[0]);
   }
 
-  openRegularization(day: AttendanceDay): void {
-    if (day.s !== 'Late' && day.s !== 'Absent') return;
+  selectDay(day: AttendanceDay) {
+    this.selectedDay = day;
+    this.selectedDateLabel = new Intl.DateTimeFormat('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }).format(new Date(day.date + 'T00:00'));
+    const r = this.att.rec(this.viewId, day.date);
+    this.punchIn = this.fmt(r.in); this.punchOut = this.fmt(r.out);
+    this.selectedWorkingHours = this.hours(day.date); this.workingHours = this.selectedWorkingHours;
+    this.workProgress = Math.min(100, Math.round(this.att.minutes(r) / 600 * 100));
+  }
+  isRegularized(day: number) { const d = this.days.find(x => x.d === day); return !!d && !!this.att.reg(this.viewId, d.date) && this.att.reg(this.viewId, d.date)!.status !== 'Rejected'; }
+
+  openRegularization(day: AttendanceDay) {
+    if (!this.isSelf || (day.s !== 'Late' && day.s !== 'Absent')) return;
     this.selectDay(day);
-    this.selectedDay = day;
-
-    const request = this.regularizationRequests.get(this.regularizationKey(day.d));
-    if (request) {
-      this.regularizationCategory = request.category;
-      this.regularizationPunchIn = this.timeForInput(request.punchIn);
-      this.regularizationPunchOut = this.timeForInput(request.punchOut);
-      this.regularizationReason = request.reason;
-      this.regularizationStatus = 'Pending';
-    } else {
-      this.regularizationCategory = day.s === 'Late' ? 'Late arrival' : 'Absent day';
-      this.regularizationPunchIn = day.s === 'Late' ? '10:18' : '09:30';
-      this.regularizationPunchOut = '18:30';
-      this.regularizationReason = '';
-      this.regularizationStatus = 'Draft';
-    }
-    this.regularizationError = '';
-    this.regularizationModal = true;
+    const q = this.att.reg(this.viewId, day.date), r = this.att.rec(this.viewId, day.date);
+    this.regularizationCategory = q?.category ?? (day.s === 'Late' ? 'Late arrival' : r.in ? 'Missing punch' : 'Absent day');
+    this.regularizationPunchIn = q?.in ?? r.in ?? '09:00'; this.regularizationPunchOut = q?.out ?? r.out ?? '18:00';
+    this.regularizationReason = q?.reason ?? ''; this.regularizationStatus = q?.status ?? 'Draft';
+    this.regularizationError = ''; this.regularizationModal = true;
   }
-
-  closeRegularization(): void { this.regularizationModal = false; }
-
-  submitRegularization(): void {
+  closeRegularization() { this.regularizationModal = false; }
+  submitRegularization() {
     if (!this.selectedDay) return;
-    if (!this.regularizationCategory) {
-      this.regularizationError = 'Select a regularization category.';
-      return;
-    }
-    if (!this.regularizationPunchIn || !this.regularizationPunchOut) {
-      this.regularizationError = 'Enter punch-in and punch-out time.';
-      return;
-    }
-    if (!this.regularizationReason.trim()) {
-      this.regularizationError = 'Please provide a reason for regularization.';
-      return;
-    }
-
-    const key = this.regularizationKey(this.selectedDay.d);
-    this.regularizationRequests.set(key, {
-      reason: this.regularizationReason.trim(),
-      category: this.regularizationCategory,
-      punchIn: this.regularizationPunchIn,
-      punchOut: this.regularizationPunchOut,
-      status: 'Pending'
-    });
-    this.regularizedDays.add(key);
-    this.regularizationStatus = 'Pending';
-    this.selectDay(this.selectedDay);
-    this.closeRegularization();
+    try {
+      this.att.request(this.selectedDay.date, this.regularizationCategory, this.regularizationPunchIn, this.regularizationPunchOut, this.regularizationReason);
+      this.regularizationModal = false; this.buildMonth();
+    } catch (e: any) { this.regularizationError = e.message; }
   }
-
-  exportCsv(): void {
-    const escape = (value: string | number) => `"${String(value).replace(/"/g, '""')}"`;
-    const rows = this.days.map(day => {
-      const date = new Date(this.year, this.monthIndex, day.d);
-      const weekday = new Intl.DateTimeFormat('en-US', { weekday: 'long' }).format(date);
-      const request = this.regularizationRequests.get(this.regularizationKey(day.d));
-      const punchIn = request?.punchIn || (day.s === 'Present' ? '09:04 AM' : day.s === 'Late' ? '10:18 AM' : day.s === 'Leave' || day.s === 'Absent' || day.s === 'Weekend' ? '-' : '');
-      const punchOut = request?.punchOut || (punchIn !== '' && punchIn !== '-' ? '06:30 PM' : '-');
-      const workHours = request ? this.durationBetween(request.punchIn, request.punchOut)
-        : day.s === 'Present' ? '9h 26m' : day.s === 'Late' ? '8h 12m' : day.s === 'Scheduled' ? '' : '0h 00m';
-      const overtime = day.s === 'Present' ? '1h 26m' : '0h 00m';
-      return [
-        `${day.d} ${this.monthNames[this.monthIndex]} ${this.year}`,
-        weekday,
-        day.s || 'Not recorded',
-        'General shift (09:00-18:00)',
-        punchIn,
-        punchOut,
-        workHours,
-        overtime,
-        request?.status || (day.s === 'Late' || day.s === 'Absent' ? 'Not requested' : '-'),
-        request?.category || '-',
-        request?.reason || '-'
-      ].map(escape).join(',');
-    });
-
-    const header = ['Date','Day','Status','Shift','Punch In','Punch Out','Work Hours','Overtime','Regularization Status','Category','Reason'];
-    const csv = [header.map(escape).join(','), ...rows].join('\r\n');
-    const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `attendance-${this.monthNames[this.monthIndex].toLowerCase()}-${this.year}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
-  }
-
-  exceptionDay(status: 'Late' | 'Absent'): AttendanceDay | null {
-    return this.days.find(day => day.s === status) || null;
-  }
-
-  get exceptionDays(): AttendanceDay[] {
-    return this.days.filter(day => day.s === 'Late' || day.s === 'Absent');
-  }
-
-  private regularizationKey(day: number): string {
-    return `${this.year}-${this.monthIndex + 1}-${day}`;
-  }
-
-  selectDay(day: AttendanceDay): void {
-    this.selectedDay = day;
-    const date = new Date(this.year, this.monthIndex, day.d);
-    this.selectedDateLabel = new Intl.DateTimeFormat('en-US', {
-      weekday: 'short', month: 'short', day: 'numeric', year: 'numeric'
-    }).format(date);
-
-    const request = this.regularizationRequests.get(this.regularizationKey(day.d));
-    if (request) {
-      this.regularizationPunchIn = this.timeForInput(request.punchIn);
-      this.regularizationPunchOut = this.timeForInput(request.punchOut);
-      this.selectedWorkingHours = this.durationBetween(request.punchIn, request.punchOut);
-      this.punchIn = this.formatTime(request.punchIn);
-      this.punchOut = this.formatTime(request.punchOut);
-    } else {
-      const record = this.punchRecord(day);
-      this.selectedWorkingHours = record.hours;
-      this.punchIn = record.punchIn === '-' ? '-' : this.formatTime(record.punchIn);
-      this.punchOut = record.punchOut === '-' ? '-' : this.formatTime(record.punchOut);
-    }
-
-    this.workingHours = this.selectedWorkingHours;
-    this.workProgress = this.selectedWorkingHours === '—' ? 0
-      : Math.min(100, Math.round((this.timeToMinutes(this.selectedWorkingHours) / 600) * 100));
-  }
-
-  private timeToMinutes(value: string): number {
-    const match = value.match(/(\d+)h\s+(\d+)m/);
-    return match ? Number(match[1]) * 60 + Number(match[2]) : 0;
-  }
-
-  private timeForInput(value: string): string {
-    const match = value.match(/(\d{1,2}):(\d{2})\s*(AM|PM)/i);
-    if (!match) return value;
-    let hours = Number(match[1]);
-    const minutes = match[2];
-    if (match[3].toUpperCase() === 'PM' && hours < 12) hours += 12;
-    if (match[3].toUpperCase() === 'AM' && hours === 12) hours = 0;
-    return `${String(hours).padStart(2, '0')}:${minutes}`;
-  }
-
-  private formatTime(value: string): string {
-    if (!value || value === '-') return '-';
-    const match = value.match(/(\d{1,2}):(\d{2})/);
-    if (!match) return value;
-    let hour = Number(match[1]);
-    const suffix = hour >= 12 ? 'PM' : 'AM';
-    if (hour === 0) hour = 12;
-    else if (hour > 12) hour -= 12;
-    return `${String(hour).padStart(2, '0')}:${match[2]} ${suffix}`;
-  }
-
-  isRegularized(day: number): boolean {
-    return this.regularizationRequests.has(this.regularizationKey(day));
-  }
-
-  regularizationRequest(day: number) {
-    return this.regularizationRequests.get(this.regularizationKey(day));
-  }
-
-  private durationBetween(punchIn: string, punchOut: string): string {
-    const minutesFor = (value: string) => {
-      const match = value.match(/(\d{1,2}):(\d{2})/);
-      if (!match) return 0;
-      return Number(match[1]) * 60 + Number(match[2]);
-    };
-    const difference = Math.max(0, minutesFor(punchOut) - minutesFor(punchIn));
-    return `${Math.floor(difference / 60)}h ${difference % 60}m`;
-  }
-
-  private hoursForStatus(day: AttendanceDay): string {
-    return this.punchRecord(day).hours;
-  }
-
-  private punchRecord(day: AttendanceDay): { punchIn: string; punchOut: string; hours: string } {
-    if (day.s === 'Leave' || day.s === 'Absent') return { punchIn: '-', punchOut: '-', hours: '0h 00m' };
-    if (day.s === 'Scheduled' || day.s === 'Weekend') return { punchIn: '-', punchOut: '-', hours: '—' };
-
-    const seed = (day.d * 5 + this.monthIndex * 7 + this.year) % 9;
-    if (day.s === 'Late') {
-      const punchIn = `10:${String(8 + seed * 2).padStart(2, '0')}`;
-      const punchOut = '18:30';
-      return { punchIn, punchOut, hours: this.durationBetween(punchIn, punchOut) };
-    }
-
-    const startMinutes = 8 * 60 + 52 + seed * 2;
-    const endMinutes = 17 * 60 + 58 + ((seed + day.d) % 5) * 8;
-    const punchIn = `${String(Math.floor(startMinutes / 60)).padStart(2, '0')}:${String(startMinutes % 60).padStart(2, '0')}`;
-    const punchOut = `${String(Math.floor(endMinutes / 60)).padStart(2, '0')}:${String(endMinutes % 60).padStart(2, '0')}`;
-    return { punchIn, punchOut, hours: this.durationBetween(punchIn, punchOut) };
+  exportCsv() {
+    const q = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`;
+    const rows = this.days.map(d => { const r = this.att.rec(this.viewId, d.date), g = this.att.reg(this.viewId, d.date);
+      return [d.date, d.s || '-', r.in ?? '-', r.out ?? '-', this.hours(d.date), g?.status ?? '-', g?.reason ?? '-'].map(q).join(','); });
+    const csv = [['Date', 'Status', 'Punch In', 'Punch Out', 'Work Hours', 'Regularization', 'Reason'].map(q).join(','), ...rows].join('\r\n');
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' }));
+    a.download = `attendance-${this.tenant.user(this.viewId)?.name.replace(/\s+/g, '-').toLowerCase()}-${this.year}-${this.monthIndex + 1}.csv`; a.click(); URL.revokeObjectURL(a.href);
   }
 }

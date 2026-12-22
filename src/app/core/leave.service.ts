@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { AuthService } from './auth.service';
 import { TenantService } from './tenant.service';
+import { NotificationService } from './notification.service';
 
 export interface Leave { id: string; companyId: string; userId: string; type: string; from: string; to: string; days: number; halfDay?: string; reason: string; status: 'Pending' | 'Approved' | 'Rejected' | 'Cancelled'; decidedBy?: string; }
 export const QUOTA: Record<string, number> = { Casual: 12, Sick: 10, Earned: 18, 'Comp-off': 2 };
@@ -8,12 +9,13 @@ export const QUOTA: Record<string, number> = { Casual: 12, Sick: 10, Earned: 18,
 /** All leave rules live here, not in the screens. The API must repeat them. */
 @Injectable({ providedIn: 'root' })
 export class LeaveService {
-  private auth = inject(AuthService); private tenant = inject(TenantService);
+  private auth = inject(AuthService); private tenant = inject(TenantService); private notes = inject(NotificationService);
   private key = 'smart_hrms_leaves';
   private all(): Leave[] { try { return JSON.parse(localStorage.getItem(this.key) ?? '[]'); } catch { return []; } }
   private save(list: Leave[]) { localStorage.setItem(this.key, JSON.stringify(list)); }
   private get me() { return this.auth.currentUser?.id ?? ''; }
 
+  company() { return this.all().filter(l => l.companyId === this.auth.companyId); }
   mine() { return this.all().filter(l => l.userId === this.me && l.companyId === this.auth.companyId); }
   /** Requests this person may decide: never their own; direct reports unless company-wide. */
   queue() {
@@ -39,11 +41,16 @@ export class LeaveService {
     if (!days) throw new Error('Those dates are all weekend days.');
     if (days > this.balance(type, +from.slice(0, 4))) throw new Error(`Not enough ${type} leave left.`);
     this.save([...this.all(), { id: Date.now().toString(36), companyId: this.auth.companyId, userId: this.me, type, from, to, days, halfDay, reason: reason.trim(), status: 'Pending' }]);
+    const boss = this.tenant.user(this.me)?.managerId;
+    const who = boss ? [boss] : this.tenant.users(this.auth.companyId).filter(u => u.active && u.id !== this.me && ['admin', 'hr'].includes(u.roleId)).map(u => u.id);
+    who.forEach(id => this.notes.push(id, `${this.auth.currentUser?.name} requested ${days} day(s) of ${type} leave.`, '/approvals'));
   }
   cancel(id: string) { this.change(id, this.mine(), 'Cancelled'); }
   decide(id: string, status: 'Approved' | 'Rejected') { this.change(id, this.queue(), status); }
   private change(id: string, allowed: Leave[], status: Leave['status']) {
     if (!allowed.some(l => l.id === id && l.status === 'Pending')) return;
     this.save(this.all().map(l => l.id === id ? { ...l, status, decidedBy: this.me } : l));
+    const who = this.all().find(l => l.id === id);
+    if (who && status !== 'Cancelled') this.notes.push(who.userId, `Your ${who.type} leave was ${status.toLowerCase()}.`, '/leave');
   }
 }

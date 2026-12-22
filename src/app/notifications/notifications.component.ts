@@ -1,13 +1,18 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
+import { Router } from '@angular/router';
+import { NotificationService, Note } from '../core/notification.service';
 
 @Component({ selector: 'app-notifications', templateUrl: './notifications.component.html' })
 export class NotificationsComponent {
-  unreadOnly = false;
-  items = [
-    { t: 'Leave approved', d: 'Your casual leave for 12 Dec was approved.', time: '5 min ago', read: false },
-    { t: 'Payslip ready', d: 'November 2026 payslip is available.', time: '1 day ago', read: false },
-    { t: 'New announcement', d: 'Office closed on 25 Dec.', time: '2 days ago', read: true }
-  ];
-  get list() { return this.items.filter(i => !this.unreadOnly || !i.read); }
-  markAll() { this.items.forEach(i => (i.read = true)); }
+  svc = inject(NotificationService); private router = inject(Router);
+  tab: 'All' | 'Unread' = 'All';
+  list: Note[] = [];
+  constructor() { this.refresh(); }
+  refresh() { this.list = this.svc.mine().filter(n => this.tab === 'All' || !n.read); }
+  show(t: 'All' | 'Unread') { this.tab = t; this.refresh(); }
+  readAll() { this.svc.markRead(); this.refresh(); }
+  clearAll() { this.svc.clear(); this.refresh(); }
+  byId = (_: number, n: Note) => n.id;
+  open(n: Note) { this.svc.markRead(n.id); this.refresh(); void this.router.navigateByUrl(n.link); }
+  ago(t: number) { const m = Math.max(0, Math.round((Date.now() - t) / 60000)); return m < 1 ? 'Just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : new Date(t).toLocaleDateString(); }
 }

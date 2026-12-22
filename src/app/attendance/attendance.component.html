@@ -1,14 +1,19 @@
-<div class="mx-auto max-w-[1500px] space-y-5">
+<div class="mx-auto space-y-5">
   <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
     <div>
       <p class="text-xs font-bold uppercase tracking-[0.18em] text-brand">Time & presence</p>
       <h1 class="mt-1 font-display text-3xl font-extrabold">Attendance</h1>
       <p class="mt-1 text-sm text-ink/50">{{ currentDateLabel }} · Review work activity and regularize exceptions.</p>
     </div>
-    <button (click)="exportCsv()" class="btn-ghost self-start sm:self-auto">
+    <div class="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+    <select *ngIf="team.length" class="input !w-52" [ngModel]="viewId" (ngModelChange)="view($event)" aria-label="Whose attendance">
+      <option [value]="me.id">My attendance</option><option *ngFor="let u of team" [value]="u.id">{{ u.name }}</option>
+    </select>
+    <button (click)="exportCsv()" class="btn-ghost">
       <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v12m0 0l-4-4m4 4l4-4M5 21h14"/></svg>
       Export report
     </button>
+  </div>
   </div>
 
   <div class="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-5">
@@ -118,10 +123,10 @@
   <section class="rounded-[28px] border border-ink/10 bg-white p-4 shadow-[0_16px_40px_rgba(23,19,46,.05)] sm:p-5">
     <div class="flex flex-col gap-4 lg:flex-row lg:items-center">
       <div class="flex min-w-[220px] items-center gap-3">
-        <span class="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-brand to-brand-dark text-sm font-extrabold text-white shadow-md">AK</span>
+        <span class="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-brand to-brand-dark text-sm font-extrabold text-white shadow-md">{{ initials }}</span>
         <div>
           <p class="text-xs font-bold uppercase tracking-[0.16em] text-brand">Personal rhythm</p>
-          <h2 class="mt-0.5 font-display text-lg font-extrabold">Vimal’s week</h2>
+          <h2 class="mt-0.5 font-display text-lg font-extrabold">{{ viewName }}’s week</h2>
         </div>
       </div>
 
