@@ -1,4 +1,7 @@
-import { Component, ElementRef, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import { Component, ElementRef, OnDestroy, OnInit, ViewChild, inject } from '@angular/core';
+import { AuthService } from '../core/auth.service';
+import { TenantService } from '../core/tenant.service';
+import { myName } from '../core/me';
 import { ActivatedRoute } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { Meeting as SharedMeeting, MeetingService } from '../core/meeting.service';
@@ -34,9 +37,10 @@ interface Recording {
 
 @Component({ selector: 'app-meetings', templateUrl: './meetings.component.html' })
 export class MeetingsComponent implements OnInit, OnDestroy {
+  private auth = inject(AuthService); private tenant = inject(TenantService);
   form = {
     title: '', date: '', time: '', endTime: '', record: true,
-    attendees: 4, participantNames: ['Vimal Dhanajeyan'], location: 'Online' as 'Online' | 'Conference room',
+    attendees: 4, participantNames: [this.auth.currentUser?.name ?? ''], location: 'Online' as 'Online' | 'Conference room',
     recurring: 'Does not repeat' as Meeting['recurring'], agenda: '', description: ''
   };
 
@@ -53,15 +57,11 @@ export class MeetingsComponent implements OnInit, OnDestroy {
   selectedDate = new Date().toISOString().split('T')[0];
   calendarDates: { date: string; day: string; number: number }[] = [];
 
-  people = ['Vimal Dhanajeyan', 'Priya Sharma', 'Rahul Menon', 'Sneha Iyer', 'Karthik V', 'Divya R', 'Meera Nair'];
+  people = this.tenant.users(this.auth.companyId).filter(u => u.active).map(u => u.name);
 
-  upcoming: Meeting[] = [
-    { id: 1, title: 'Sprint planning', date: this.today, time: '10:30', endTime: '11:30', when: 'Today, 10:30 AM', record: true, attendees: 8, participantNames: ['Vimal Dhanajeyan', 'Rahul Menon', 'Divya R'], status: 'Live', location: 'Online', recurring: 'Weekly', link: 'https://meet.smarthrms.local/sprint-planning', agenda: 'Sprint goals, backlog review, and ownership', description: 'Weekly engineering planning session.' },
-    { id: 2, title: 'Payroll review', date: this.today, time: '14:00', endTime: '15:00', when: 'Today, 2:00 PM', record: false, attendees: 5, participantNames: ['Vimal Dhanajeyan', 'Karthik V', 'Meera Nair'], status: 'Upcoming', location: 'Conference room', recurring: 'Monthly', link: 'https://meet.smarthrms.local/payroll-review', agenda: 'Review payroll exceptions and approvals', description: 'Monthly payroll close review.' },
-    { id: 3, title: 'Candidate interview', date: this.today, time: '16:30', endTime: '17:15', when: 'Today, 4:30 PM', record: true, attendees: 3, participantNames: ['Vimal Dhanajeyan', 'Meera Nair'], status: 'Upcoming', location: 'Online', recurring: 'Does not repeat', link: 'https://meet.smarthrms.local/candidate-interview', agenda: 'Technical interview and culture discussion', description: 'Interview for QA Engineer position.' }
-  ];
+  upcoming: Meeting[] = [];
 
-  past: Recording[] = [{ id: 1, title: 'Quarterly townhall', when: '8 Dec 2026, 10:00 AM', duration: '48 min', summary: 'Revenue increased 12%. Hiring plan approved for Q1. HR will publish the updated leave policy by 20 December. Action items were assigned across Finance and HR.', open: false, playing: false }];
+  past: Recording[] = [];
 
   micOn = true;
   cameraOn = true;
@@ -149,7 +149,7 @@ export class MeetingsComponent implements OnInit, OnDestroy {
 
   get roomParticipants(): string[] {
     if (!this.activeMeeting) return [];
-    return ['Vimal Dhanajeyan', ...this.activeMeeting.participantNames]
+    return [myName(), ...this.activeMeeting.participantNames]
       .filter((name, index, all) => all.indexOf(name) === index);
   }
 
@@ -252,7 +252,7 @@ export class MeetingsComponent implements OnInit, OnDestroy {
 
   resetForm(): void {
     this.editingId = null;
-    this.form = { title: '', date: '', time: '', endTime: '', record: true, attendees: 4, participantNames: ['Vimal Dhanajeyan'], location: 'Online', recurring: 'Does not repeat', agenda: '', description: '' };
+    this.form = { title: '', date: '', time: '', endTime: '', record: true, attendees: 4, participantNames: [this.auth.currentUser?.name ?? ''], location: 'Online', recurring: 'Does not repeat', agenda: '', description: '' };
   }
 
   cancelEdit(): void { this.resetForm(); this.success = ''; }
@@ -399,7 +399,7 @@ export class MeetingsComponent implements OnInit, OnDestroy {
   sendRoomChat(): void {
     const text = this.chatDraft.trim();
     if (!text) return;
-    this.roomChat.push({ name: 'Vimal Dhanajeyan', text, time: new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit' }).format(new Date()) });
+    this.roomChat.push({ name: myName(), text, time: new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit' }).format(new Date()) });
     this.chatDraft = '';
   }
 
@@ -445,7 +445,7 @@ export class MeetingsComponent implements OnInit, OnDestroy {
   }
 
   meetingParticipantCount(meeting: Meeting): number {
-    return ['Vimal Dhanajeyan', ...meeting.participantNames]
+    return [myName(), ...meeting.participantNames]
       .filter((name, index, all) => all.indexOf(name) === index).length;
   }
 

@@ -1,4 +1,5 @@
 import { Injectable } from '@angular/core';
+import { myName } from './me';
 import { BehaviorSubject, Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 
@@ -73,7 +74,7 @@ function slug(title: string): string {
 }
 
 function toDashboard(m: Meeting): DashboardMeeting {
-  const people = ['Vimal Dhanajeyan', ...m.participantNames].filter((n, i, all) => all.indexOf(n) === i).length;
+  const people = [myName(), ...m.participantNames].filter((n, i, all) => all.indexOf(n) === i).length;
   return {
     id: m.id,
     title: m.title,
@@ -85,7 +86,7 @@ function toDashboard(m: Meeting): DashboardMeeting {
 
 @Injectable({ providedIn: 'root' })
 export class MeetingService {
-  private readonly storageKey = 'smart_hrms_dashboard_meetings';
+  private readonly storageKey = 'smart_hrms_meetings_' + (() => { try { return JSON.parse(localStorage.getItem('smart_hrms_session') ?? '{}').companyId; } catch { return ''; } })();
   private readonly meetingsSubject = new BehaviorSubject<Meeting[]>(this.readMeetings());
 
   /** Every active meeting (full model). Used by the Meetings page. */
@@ -136,7 +137,7 @@ export class MeetingService {
     const date = raw.date || todayString();
     const endTime = raw.endTime || addMinutes(time, 60);
     const timeLabel: string | undefined = raw.timeLabel ?? (parsed ? undefined : (String(raw.time || '').trim() || 'TBD'));
-    const participantNames: string[] = Array.isArray(raw.participantNames) ? raw.participantNames : ['Vimal Dhanajeyan'];
+    const participantNames: string[] = Array.isArray(raw.participantNames) ? raw.participantNames : [myName()];
 
     let when = raw.when as string | undefined;
     if (!when) {
@@ -171,11 +172,7 @@ export class MeetingService {
 
   private readMeetings(): Meeting[] {
     const today = todayString();
-    const defaults: Meeting[] = [
-      { id: 1, title: 'Sprint planning', date: today, time: '10:30', endTime: '11:30', when: 'Today, 10:30 AM', record: true, attendees: 8, participantNames: ['Vimal Dhanajeyan', 'Rahul Menon', 'Divya R'], status: 'Live', location: 'Online', recurring: 'Weekly', link: 'https://meet.smarthrms.local/sprint-planning', agenda: 'Sprint goals, backlog review, and ownership', description: 'Weekly engineering planning session.', who: 'Engineering', accent: 'bg-brand' },
-      { id: 2, title: 'Payroll review', date: today, time: '14:00', endTime: '15:00', when: 'Today, 2:00 PM', record: false, attendees: 5, participantNames: ['Vimal Dhanajeyan', 'Karthik V', 'Meera Nair'], status: 'Upcoming', location: 'Conference room', recurring: 'Monthly', link: 'https://meet.smarthrms.local/payroll-review', agenda: 'Review payroll exceptions and approvals', description: 'Monthly payroll close review.', who: 'Finance + HR', accent: 'bg-sun' },
-      { id: 3, title: 'Candidate interview', date: today, time: '16:30', endTime: '17:15', when: 'Today, 4:30 PM', record: true, attendees: 3, participantNames: ['Vimal Dhanajeyan', 'Meera Nair'], status: 'Upcoming', location: 'Online', recurring: 'Does not repeat', link: 'https://meet.smarthrms.local/candidate-interview', agenda: 'Technical interview and culture discussion', description: 'Interview for QA Engineer position.', who: 'Recruitment', accent: 'bg-mint' }
-    ];
+    const defaults: Meeting[] = [];
 
     try {
       const stored = localStorage.getItem(this.storageKey);

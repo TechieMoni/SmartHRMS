@@ -12,9 +12,9 @@
 
   <form *ngIf="auth.can('announcements.publish')" (ngSubmit)="post()" class="rounded-[28px] border border-ink/10 bg-white p-5 shadow-[0_16px_40px_rgba(23,19,46,.05)] sm:p-6">
     <div class="flex items-start gap-3">
-      <span class="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-brand text-sm font-extrabold text-white">VD</span>
+      <span class="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-brand text-sm font-extrabold text-white">{{ auth.currentUser?.initials }}</span>
       <div class="min-w-0 flex-1">
-        <p class="font-extrabold">Vimal Dhanajeyan</p>
+        <p class="font-extrabold">{{ auth.currentUser?.name }}</p>
         <p class="text-xs text-ink/45">Share with everyone</p>
       </div>
     </div>

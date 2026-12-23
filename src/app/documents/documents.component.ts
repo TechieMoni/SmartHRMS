@@ -1,131 +1,83 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
+import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
+import { AuthService } from '../core/auth.service';
+import { CompanyStore } from '../core/company-store';
+import { TenantService } from '../core/tenant.service';
+import { ToastService } from '../core/toast.service';
 
-interface DocumentFile {
-  id: number;
-  name: string;
-  folder: string;
-  size: string;
-  bytes: number;
-  date: string;
-  type: string;
-  starred: boolean;
-  previewUrl?: string;
-}
+interface Meta { id: string; name: string; folder: string; bytes: number; type: string; mime: string; at: number; ownerId: string; starredBy: string[]; }
+interface DocumentFile { id: string; name: string; folder: string; size: string; bytes: number; date: string; type: string; starred: boolean; owner: string; }
+
+const db = () => new Promise<IDBDatabase>((ok, no) => { const r = indexedDB.open('smart_hrms_files', 1); r.onupgradeneeded = () => r.result.createObjectStore('f'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+const tx = async <T>(mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBRequest<T>) => { const d = await db(); return new Promise<T>((ok, no) => { const r = fn(d.transaction('f', mode).objectStore('f')); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }); };
 
 @Component({ selector: 'app-documents', templateUrl: './documents.component.html' })
 export class DocumentsComponent {
-  folder = 'All';
-  folders = ['All', 'Personal', 'Company policies', 'Payslips', 'Contracts'];
-  search = '';
-  sort = 'Newest';
-  view: 'grid' | 'list' = 'grid';
-  selectedFolder = 'Personal';
-  selectedFile: DocumentFile | null = null;
-  previewOpen = false;
-  uploadError = '';
-  uploadSuccess = '';
-
-  files: DocumentFile[] = [
-    { id: 1, name: 'Offer letter.pdf', folder: 'Contracts', size: '180 KB', bytes: 180000, date: '3 Jan 2026', type: 'PDF', starred: true },
-    { id: 2, name: 'Leave policy 2026.pdf', folder: 'Company policies', size: '95 KB', bytes: 95000, date: '1 Jan 2026', type: 'PDF', starred: false },
-    { id: 3, name: 'Aadhaar.jpg', folder: 'Personal', size: '420 KB', bytes: 420000, date: '4 Jan 2026', type: 'JPG', starred: false },
-    { id: 4, name: 'Payslip Nov 2026.pdf', folder: 'Payslips', size: '60 KB', bytes: 60000, date: '1 Dec 2026', type: 'PDF', starred: true }
-  ];
-
+  private store = inject(CompanyStore); private auth = inject(AuthService); private tenant = inject(TenantService); private toast = inject(ToastService); private san = inject(DomSanitizer);
+  folder = 'All'; folders = ['All', 'Personal', 'Company policies', 'Contracts']; search = ''; sort = 'Newest'; view: 'grid' | 'list' = 'grid'; selectedFolder = 'Personal';
+  selectedFile: DocumentFile | null = null; previewOpen = false; uploadError = ''; uploadSuccess = '';
+  previewKind: 'image' | 'pdf' | 'text' | 'none' = 'none'; previewSrc?: SafeResourceUrl; previewText = ''; previewBusy = false; private url = '';
+  files: DocumentFile[] = [];
+  constructor() { this.refresh(); }
+  private key(id: string) { return this.auth.companyId + ':' + id; }
+  private metas() { return this.store.read<Meta[]>('docs', []); }
+  private can(m: Meta) { return m.ownerId === this.auth.currentUser?.id || m.folder === 'Company policies' || this.auth.can('employees.manage'); }
+  private refresh() {
+    const me = this.auth.currentUser?.id ?? '';
+    this.files = this.metas().filter(m => this.can(m)).map(m => ({ id: m.id, name: m.name, folder: m.folder, bytes: m.bytes, type: m.type, starred: m.starredBy.includes(me), owner: this.tenant.user(m.ownerId)?.name ?? '',
+      size: m.bytes >= 1048576 ? `${(m.bytes / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(m.bytes / 1024))} KB`, date: new Date(m.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) }));
+  }
   get list(): DocumentFile[] {
-    const term = this.search.trim().toLowerCase();
-    const filtered = this.files.filter(file =>
-      (this.folder === 'All' || file.folder === this.folder) &&
-      (!term || file.name.toLowerCase().includes(term) || file.folder.toLowerCase().includes(term) || file.type.toLowerCase().includes(term))
-    );
-
-    return [...filtered].sort((a, b) => {
-      if (this.sort === 'Name') return a.name.localeCompare(b.name);
-      if (this.sort === 'Largest') return b.bytes - a.bytes;
-      if (this.sort === 'Oldest') return a.id - b.id;
-      return b.id - a.id;
-    });
+    const term = this.search.trim().toLowerCase(), at = (f: DocumentFile) => this.metas().find(m => m.id === f.id)?.at ?? 0;
+    return this.files.filter(f => (this.folder === 'All' || f.folder === this.folder) && (!term || (f.name + f.folder + f.type).toLowerCase().includes(term)))
+      .sort((a, b) => this.sort === 'Name' ? a.name.localeCompare(b.name) : this.sort === 'Largest' ? b.bytes - a.bytes : this.sort === 'Oldest' ? at(a) - at(b) : at(b) - at(a));
   }
+  get totalSize() { const b = this.files.reduce((n, f) => n + f.bytes, 0); return b >= 1048576 ? `${(b / 1048576).toFixed(1)} MB` : `${Math.round(b / 1024)} KB`; }
 
-  get totalSize(): string {
-    const mb = this.files.reduce((total, file) => total + file.bytes, 0) / 1024 / 1024;
-    return mb >= 1 ? `${mb.toFixed(1)} MB` : `${Math.round(this.files.reduce((total, file) => total + file.bytes, 0) / 1024)} KB`;
-  }
-
-  upload(event: Event): void {
-    this.uploadError = '';
-    this.uploadSuccess = '';
-    const input = event.target as HTMLInputElement;
-    const file = input.files?.[0];
+  async upload(event: Event) {
+    this.uploadError = this.uploadSuccess = '';
+    const input = event.target as HTMLInputElement, file = input.files?.[0];
     if (!file) return;
-
-    if (file.size > 25 * 1024 * 1024) {
-      this.uploadError = 'The file exceeds the 25 MB upload limit.';
-      input.value = '';
-      return;
-    }
-
-    const extension = file.name.split('.').pop()?.toUpperCase() || 'FILE';
     const folder = this.folder === 'All' ? this.selectedFolder : this.folder;
-    const documentFile: DocumentFile = {
-      id: Date.now(),
-      name: file.name,
-      folder,
-      size: file.size >= 1024 * 1024
-        ? `${(file.size / 1024 / 1024).toFixed(1)} MB`
-        : `${Math.max(1, Math.round(file.size / 1024))} KB`,
-      bytes: file.size,
-      date: 'Today',
-      type: extension,
-      starred: false,
-      previewUrl: URL.createObjectURL(file)
-    };
-
-    this.files.unshift(documentFile);
-    this.uploadSuccess = `${file.name} uploaded successfully.`;
-    input.value = '';
+    const fail = (m: string) => { this.uploadError = m; this.toast.err(m); input.value = ''; };
+    if (this.auth.isSuper) return fail('Super Admin has no company documents. Switch to an employee account.');
+    if (file.size > 25 * 1048576) return fail('The file exceeds the 25 MB upload limit.');
+    if (file.size === 0) return fail('The file is empty.');
+    if (folder === 'Company policies' && !this.auth.can('employees.manage')) return fail('Only HR and admins can add company policies.');
+    const id = this.store.id();
+    try { await tx('readwrite', s => s.put(file, this.key(id))); } catch { return fail('Could not save the file in this browser.'); }
+    this.store.write('docs', [{ id, name: file.name, folder, bytes: file.size, type: file.name.split('.').pop()?.toUpperCase() || 'FILE', mime: file.type, at: Date.now(), ownerId: this.auth.currentUser!.id, starredBy: [] }, ...this.metas()]);
+    this.uploadSuccess = `${file.name} uploaded successfully.`; this.toast.ok(this.uploadSuccess); input.value = ''; this.refresh();
   }
-
-  open(file: DocumentFile): void {
-    this.selectedFile = file;
-    this.previewOpen = true;
-  }
-
-  closePreview(): void {
-    this.previewOpen = false;
-    this.selectedFile = null;
-  }
-
-  toggleStar(file: DocumentFile): void { file.starred = !file.starred; }
-
-  download(file: DocumentFile): void {
-    if (file.previewUrl) {
-      const link = document.createElement('a');
-      link.href = file.previewUrl;
-      link.download = file.name;
-      link.click();
-      return;
+  async open(file: DocumentFile) {
+    this.selectedFile = file; this.previewOpen = true; this.previewBusy = true; this.previewKind = 'none'; this.previewText = '';
+    if (this.url) URL.revokeObjectURL(this.url);
+    const m = this.metas().find(x => x.id === file.id), blob = (await tx<Blob | undefined>('readonly', s => s.get(this.key(file.id)))) as Blob | undefined;
+    if (m && blob) {
+      const ext = m.type.toLowerCase();
+      if (m.mime.startsWith('image/')) this.previewKind = 'image';
+      else if (m.mime === 'application/pdf' || ext === 'pdf') this.previewKind = 'pdf';
+      else if (m.mime.startsWith('text/') || ['txt', 'csv', 'json', 'md', 'log'].includes(ext)) { this.previewKind = 'text'; this.previewText = (await blob.slice(0, 200000).text()); }
+      if (this.previewKind === 'image' || this.previewKind === 'pdf') { this.url = URL.createObjectURL(blob.type ? blob : new Blob([blob], { type: m.mime })); this.previewSrc = this.san.bypassSecurityTrustResourceUrl(this.url); }
     }
-
-    const blob = new Blob([`Smart HRMS document preview\n${file.name}`], { type: 'text/plain' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `${file.name}.txt`;
-    link.click();
-    URL.revokeObjectURL(url);
+    this.previewBusy = false;
   }
-
-  deleteFile(file: DocumentFile): void {
-    if (!window.confirm(`Delete ${file.name}?`)) return;
-    this.files = this.files.filter(item => item.id !== file.id);
-    if (this.selectedFile?.id === file.id) this.closePreview();
+  closePreview() { this.previewOpen = false; this.selectedFile = null; if (this.url) { URL.revokeObjectURL(this.url); this.url = ''; } }
+  toggleStar(f: DocumentFile) {
+    const me = this.auth.currentUser!.id, l = this.metas(), m = l.find(x => x.id === f.id);
+    if (m) { m.starredBy = m.starredBy.includes(me) ? m.starredBy.filter(x => x !== me) : [...m.starredBy, me]; this.store.write('docs', l); this.refresh(); }
   }
-
-  extensionTone(type: string): string {
-    if (type === 'PDF') return 'bg-rose/15 text-rose';
-    if (type === 'JPG' || type === 'JPEG' || type === 'PNG') return 'bg-mint/20 text-ink';
-    if (type === 'DOC' || type === 'DOCX') return 'bg-brand-soft text-brand';
-    return 'bg-sun/30 text-ink';
+  async download(f: DocumentFile) {
+    const blob = (await tx<Blob | undefined>('readonly', s => s.get(this.key(f.id)))) as Blob | undefined;
+    if (!blob) { this.toast.err('This file is no longer stored in this browser.'); return; }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = f.name; a.click(); URL.revokeObjectURL(a.href);
   }
+  async deleteFile(f: DocumentFile) {
+    const m = this.metas().find(x => x.id === f.id);
+    if (!m || !(m.ownerId === this.auth.currentUser?.id && m.folder !== 'Company policies' || this.auth.can('employees.manage'))) { this.toast.err('You cannot delete this file.'); return; }
+    if (!window.confirm(`Delete ${f.name}?`)) return;
+    await tx('readwrite', s => s.delete(this.key(f.id)));
+    this.store.write('docs', this.metas().filter(x => x.id !== f.id)); this.toast.ok('File deleted.'); this.closePreview(); this.refresh();
+  }
+  extensionTone(t: string) { return t === 'PDF' ? 'bg-rose/15 text-rose' : ['JPG', 'JPEG', 'PNG'].includes(t) ? 'bg-mint/20 text-ink' : ['DOC', 'DOCX'].includes(t) ? 'bg-brand-soft text-brand' : 'bg-sun/30 text-ink'; }
 }

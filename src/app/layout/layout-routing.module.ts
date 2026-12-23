@@ -29,6 +29,16 @@ const routes: Routes = [{
     page('recruitment', () => import('../recruitment/recruitment.component').then(m => m.RecruitmentComponent)),
     page('companies', () => import('../admin/companies.component').then(m => m.CompaniesComponent)),
     page('users', () => import('../admin/users.component').then(m => m.UsersComponent)),
+    page('settings', () => import('../admin/settings.component').then(m => m.SettingsComponent)),
+    page('audit', () => import('../admin/audit.component').then(m => m.AuditComponent)),
+    page('organization', () => import('../organization/organization.component').then(m => m.OrganizationComponent)),
+    page('expenses', () => import('../expenses/expenses.component').then(m => m.ExpensesComponent)),
+    page('assets', () => import('../assets/assets.component').then(m => m.AssetsComponent)),
+    page('training', () => import('../training/training.component').then(m => m.TrainingComponent)),
+    page('surveys', () => import('../surveys/surveys.component').then(m => m.SurveysComponent)),
+    page('declarations', () => import('../declarations/declarations.component').then(m => m.DeclarationsComponent)),
+    page('reports', () => import('../reports/reports.component').then(m => m.ReportsComponent)),
+    page('timesheets', () => import('../timesheets/timesheets.component').then(m => m.TimesheetsComponent)),
     page('roles', () => import('../admin/roles.component').then(m => m.RolesComponent))
   ]
 }];

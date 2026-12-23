@@ -1,0 +1,33 @@
+<div class="mx-auto space-y-5">
+  <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+    <div><p class="text-xs font-bold uppercase tracking-[0.18em] text-brand">People</p><h1 class="mt-1 font-display text-3xl font-extrabold">Assets</h1><p class="mt-1 text-sm text-ink/50">Company equipment, who has it, and when it came back.</p></div>
+    <button *ngIf="manage" class="btn-brand" (click)="open = true; error = ''">Add asset</button>
+  </div>
+  <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+    <button *ngFor="let c of cards" type="button" (click)="pickCard(c.key)" class="rounded-[24px] p-5 text-left transition hover:-translate-y-0.5" [ngClass]="[c.tone, sel === c.key ? 'ring-4 ring-brand/30' : '']" [attr.aria-pressed]="sel === c.key">
+      <span class="text-sm font-bold opacity-70">{{ c.label }}</span><span class="mt-2 block font-display text-3xl font-extrabold">{{ c.count }}</span><span class="text-xs opacity-60">Click to show records</span></button>
+  </div>
+  <p *ngIf="sel !== 'All'" class="text-sm text-ink/60">Showing: <b>{{ sel }}</b> <button class="ml-2 font-bold text-brand underline" (click)="sel = 'All'">Clear filter</button></p>
+  <div class="flex w-fit flex-wrap gap-1 rounded-xl bg-paper p-1 text-sm font-bold"><button *ngFor="let t of tabs" type="button" (click)="tab = t" class="rounded-lg px-4 py-1.5" [ngClass]="tab === t ? 'bg-white text-brand shadow-sm' : 'text-ink/50'">{{ t }}</button></div>
+  <section *ngIf="tab === 'My assets'" class="rounded-[28px] border border-ink/10 bg-white p-5 shadow-[0_16px_40px_rgba(23,19,46,.05)]"><div class="space-y-2">
+    <article *ngFor="let a of shownMine" class="flex items-center gap-3 rounded-2xl border border-ink/5 p-3"><div class="flex-1"><b>{{ a.name }}</b><p class="text-xs text-ink/50">{{ a.type }}, tag {{ a.tag }}, since {{ a.since | date }}</p></div></article>
+    <p *ngIf="!shownMine.length" class="py-10 text-center text-sm text-ink/50">{{ sel === 'All' ? 'No assets are assigned to you.' : 'No assets match this filter.' }}</p></div></section>
+  <section *ngIf="tab === 'Register'" class="rounded-[28px] border border-ink/10 bg-white p-5 shadow-[0_16px_40px_rgba(23,19,46,.05)]"><input class="input max-w-xs" [(ngModel)]="q" placeholder="Search tag, name or serial" />
+    <div class="mt-4 space-y-2"><article *ngFor="let a of shown" class="flex flex-wrap items-center gap-3 rounded-2xl border border-ink/5 p-3">
+      <div class="min-w-0 flex-1"><b>{{ a.name }}</b><p class="text-xs text-ink/50">{{ a.type }}, tag {{ a.tag }}{{ a.serial ? ', serial ' + a.serial : '' }}</p></div>
+      <span class="rounded-full bg-paper px-3 py-1 text-xs font-bold">{{ a.status }}{{ a.assignedTo ? ': ' + who(a.assignedTo) : '' }}</span>
+      <ng-container *ngIf="a.status === 'Available'"><select class="input !w-44" [(ngModel)]="pick[a.id]" [attr.aria-label]="'Assign ' + a.name"><option value="">Choose person</option><option *ngFor="let p of people" [value]="p.id">{{ p.name }}</option></select><button class="btn-brand" (click)="assign(a)">Assign</button><button class="btn-ghost" (click)="retire(a)">Retire</button></ng-container>
+      <button *ngIf="a.status === 'Assigned'" class="btn-ghost" (click)="giveBack(a)">Mark returned</button></article>
+    <p *ngIf="!shown.length" class="py-10 text-center text-sm text-ink/50">No assets yet.</p></div></section>
+  <div *ngIf="open" class="fixed inset-0 z-50 grid place-items-center bg-ink/60 p-4 backdrop-blur-md">
+    <form (ngSubmit)="add()" class="max-h-[90dvh] w-full max-w-md space-y-3 overflow-y-auto rounded-[28px] bg-white p-6 shadow-2xl">
+      <h2 class="font-display text-2xl font-extrabold">Add asset</h2><p class="text-xs text-ink/50"><span class="text-rose">*</span> marks required fields.</p>
+      <label class="block text-sm font-bold">Asset tag <span class="text-rose" aria-hidden="true">*</span><input type="text" class="input mt-1" name="f.tag" [(ngModel)]="f.tag"  placeholder="" autocomplete="off" /><p *ngIf="fe['tag']" class="mt-1 text-xs font-bold text-rose" role="alert">{{ fe['tag'] }}</p></label>
+      <label class="block text-sm font-bold">Type<select class="input mt-1" name="f.type" [(ngModel)]="f.type" ><option *ngFor="let t of types">{{ t }}</option></select></label>
+      <label class="block text-sm font-bold">Name <span class="text-rose" aria-hidden="true">*</span><input type="text" class="input mt-1" name="f.name" [(ngModel)]="f.name"  placeholder="e.g. MacBook Air 13" autocomplete="off" /><p *ngIf="fe['name']" class="mt-1 text-xs font-bold text-rose" role="alert">{{ fe['name'] }}</p></label>
+      <label class="block text-sm font-bold">Serial number<input type="text" class="input mt-1" name="f.serial" [(ngModel)]="f.serial"  placeholder="" autocomplete="off" /></label>
+      <p *ngIf="error" class="rounded-xl bg-rose/10 px-3 py-2 text-sm font-bold text-rose" role="alert">{{ error }}</p>
+      <div class="flex justify-end gap-2"><button type="button" class="btn-ghost" (click)="open = false; error = ''; fe = {}">Cancel</button><button class="btn-brand">Add asset</button></div>
+    </form>
+  </div>
+</div>

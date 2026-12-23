@@ -1,5 +1,7 @@
 import { Injectable, Injector, inject } from '@angular/core';
 import { AuthService } from './auth.service';
+import { AuditService } from './audit.service';
+import { OrgService } from './org.service';
 import { Company, Role, SYSTEM_ROLES, User } from './rbac';
 
 interface Db { companies: Company[]; users: User[]; roles: Role[]; }
@@ -18,6 +20,7 @@ export class TenantService {
     const me = this.auth.currentUser?.id;
     return this.users(this.auth.companyId).filter(u => u.id !== me && (this.auth.can('employees.all') || u.managerId === me));
   }
+  private log(a: string, d = '') { this.injector.get(AuditService).log(a, d); }
   private manages(u: User) { return u.companyId === this.auth.companyId && this.auth.covers(this.role(u.roleId)?.permissions); }
 
   get companies() { return this.db.companies; }
@@ -41,28 +44,31 @@ export class TenantService {
     const id = this.id();
     this.check(id, admin);
     this.db.companies.push({ id, code, name: name.trim(), active: true });
-    this.addUser(id, { ...admin, roleId: 'admin' });
+    this.addUser(id, { ...admin, roleId: 'admin' }); this.log('Company added', name.trim());
   }
-  toggleCompany(c: Company) { this.allow(this.auth.can('companies')); c.active = !c.active; this.save(); }
+  toggleCompany(c: Company) { this.allow(this.auth.can('companies')); c.active = !c.active; this.save(); this.log(c.active ? 'Company enabled' : 'Company disabled', c.name); }
 
   addUser(companyId: string, u: { name: string; email: string; password: string; roleId: string } & Partial<User>) {
     this.allow(this.auth.can('users') && (companyId === this.auth.companyId || this.auth.can('companies')) && u.roleId !== 'super' && this.auth.covers(this.role(u.roleId)?.permissions));
     this.check(companyId, u);
+    this.injector.get(OrgService).ensure(u.dept, u.title); this.log('User created', `${u.name.trim()} (${this.role(u.roleId)?.name})`);
     this.db.users.push({ ...u, name: u.name.trim(), email: u.email.trim().toLowerCase(), id: this.id(), companyId, active: true, status: 'Onboarding' });
     this.save();
   }
   updateUser(u: User, change: Partial<Pick<User, 'roleId' | 'active' | 'managerId'>>) {
     this.allow(this.auth.can('users') && this.manages(u) && u.id !== this.auth.currentUser?.id && change.roleId !== 'super' && (!change.roleId || this.auth.covers(this.role(change.roleId)?.permissions)));
-    Object.assign(u, change); this.save(); }
+    for (let m = change.managerId; m; m = this.user(m)?.managerId) if (m === u.id) throw new Error('That reporting line would loop back to this person.');
+    Object.assign(u, change); this.save(); this.log('User updated', `${u.name}: ${Object.keys(change).join(', ')}`); }
 
-  updateEmployee(id: string, change: Partial<Pick<User, 'name' | 'title' | 'dept' | 'phone' | 'joinDate' | 'managerId' | 'status' | 'tasks'>>) {
+  updateEmployee(id: string, change: Partial<Pick<User, 'name' | 'title' | 'dept' | 'phone' | 'joinDate' | 'managerId' | 'status' | 'tasks' | 'exit'>>) {
     const u = this.user(id);
     this.allow(!!u && this.auth.can('employees.manage') && this.manages(u));
     if (change.name !== undefined && !change.name.trim()) throw new Error('Name is required.');
     if (change.phone && !/^\+?[0-9 -]{7,15}$/.test(change.phone)) throw new Error('Enter a valid phone number.');
     for (let m = change.managerId; m; m = this.user(m)?.managerId)
       if (m === id) throw new Error('That reporting line would loop back to this person.');
-    Object.assign(u!, change); this.save();
+    this.injector.get(OrgService).ensure(change.dept, change.title);
+    Object.assign(u!, change); this.save(); this.log('Employee updated', `${u!.name}: ${Object.keys(change).join(', ')}`);
   }
 
   updateSelf(change: Pick<User, 'phone' | 'location' | 'bio'>) {
@@ -77,7 +83,7 @@ export class TenantService {
     if (u!.password !== current) throw new Error('Current password is incorrect.');
     if (next.length < 8) throw new Error('New password needs at least 8 characters.');
     if (next === current) throw new Error('Choose a password you have not used.');
-    u!.password = next; this.save();
+    u!.password = next; this.save(); this.log('Password changed');
   }
 
   saveRole(companyId: string, id: string | null, name: string, permissions: string[]) {
@@ -88,13 +94,13 @@ export class TenantService {
     const existing = this.db.roles.find(r => r.id === id && r.companyId === companyId);
     if (existing) Object.assign(existing, { name, permissions });
     else this.db.roles.push({ id: this.id(), companyId, name, permissions });
-    this.save();
+    this.save(); this.log('Role saved', name);
   }
   deleteRole(r: Role) {
     this.allow(this.auth.can('roles') && r.companyId === this.auth.companyId && this.auth.covers(r.permissions));
     if (this.db.users.some(u => u.roleId === r.id)) throw new Error('Move its users to another role first.');
     this.db.roles = this.db.roles.filter(x => x.id !== r.id);
-    this.save();
+    this.save(); this.log('Role deleted', r.name);
   }
 
   private check(companyId: string, u: { name: string; email: string; password: string }) {
@@ -112,7 +118,7 @@ export class TenantService {
     ];
     const users: User[] = [{ id: 'u0', companyId: null, name: 'Platform Owner', email: 'super@smarthrms.com', password: 'Super@123', roleId: 'super', active: true }];
     for (const [companyId, domain] of [['c1', 'acme.com'], ['c2', 'globex.com']])
-      for (const [roleId, name, login, password] of [['admin', 'Anita Admin', 'admin', 'Admin@123'], ['hr', 'Hari HR', 'hr', 'Hr@12345'], ['manager', 'Meena Manager', 'manager', 'Manager@123'], ['employee', 'Vimal Dhanajeyan', 'employee', 'Employee@123']])
+      for (const [roleId, name, login, password] of [['admin', 'Anita Admin', 'admin', 'Admin@123'], ['hr', 'Hari HR', 'hr', 'Hr@12345'], ['manager', 'Meena Manager', 'manager', 'Manager@123'], ['employee', 'Esha Employee', 'employee', 'Employee@123']])
         users.push({ id: `${companyId}-${roleId}`, companyId, roleId, name, email: `${login}@${domain}`, password, active: true, status: 'Active', managerId: roleId === 'employee' ? `${companyId}-manager` : undefined });
     return { companies, users, roles: [] };
   }

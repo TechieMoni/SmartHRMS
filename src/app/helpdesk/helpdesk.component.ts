@@ -1,46 +1,31 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
+import { HelpdeskService, Ticket } from '../core/helpdesk.service';
+import { ToastService } from '../core/toast.service';
 
 @Component({ selector: 'app-helpdesk', templateUrl: './helpdesk.component.html' })
 export class HelpdeskComponent {
-  error = '';
-  success = '';
-  search = '';
-  statusFilter = 'All';
+  private svc = inject(HelpdeskService); private toast = inject(ToastService);
+  error = ''; success = ''; search = ''; statusFilter = 'All'; errors: Record<string, string> = {};
   form = { cat: 'HR', title: '', priority: 'Normal' };
-  tickets = [
-    { id: 'T-101', cat: 'IT', title: 'Laptop battery draining', priority: 'High', status: 'In progress', sla: '4h left' },
-    { id: 'T-100', cat: 'HR', title: 'Update bank account', priority: 'Normal', status: 'Resolved', sla: 'Done' }
-  ];
+  tickets: (Ticket & { sla: string })[] = [];
+  constructor() { this.refresh(); }
+  private refresh() { this.tickets = this.svc.visible().map(t => ({ ...t, sla: this.svc.sla(t) })); }
   raise(): void {
-    this.error = '';
-    this.success = '';
-    if (!this.form.title.trim()) { this.error = 'Describe the help you need.'; return; }
-    if (this.form.title.trim().length < 5) { this.error = 'Ticket description must contain at least 5 characters.'; return; }
-
-    const nextId = 101 + this.tickets.length;
-    this.tickets.unshift({
-      id: `T-${nextId}`,
-      cat: this.form.cat,
-      title: this.form.title.trim(),
-      priority: this.form.priority,
-      status: 'Open',
-      sla: '24h left'
-    });
-    this.success = `Ticket ${nextId ? 'T-' + nextId : ''} submitted successfully.`;
-    this.form = { cat: 'HR', title: '', priority: 'Normal' }; // TODO: POST /api/tickets
+    this.error = this.success = ''; this.errors = {};
+    const t = this.form.title.trim();
+    if (!t) this.errors['title'] = 'Describe the help you need.';
+    else if (t.length < 5) this.errors['title'] = 'Use at least 5 characters so we can understand the request.';
+    if (this.errors['title']) { this.error = 'Please fix the highlighted field.'; this.toast.err(this.error); return; }
+    try {
+      const id = this.svc.raise(this.form.cat, t, this.form.priority);
+      this.success = `Ticket ${id} submitted successfully.`; this.toast.ok(this.success);
+      this.form = { cat: 'HR', title: '', priority: 'Normal' }; this.refresh();
+    } catch (e: any) { this.error = e.message; this.toast.err(e.message); }
   }
-
   get filteredTickets() {
     const term = this.search.trim().toLowerCase();
-    return this.tickets.filter(ticket =>
-      (this.statusFilter === 'All' || ticket.status === this.statusFilter) &&
-      (!term || (ticket.title + ticket.id + ticket.cat).toLowerCase().includes(term))
-    );
+    return this.tickets.filter(t => (this.statusFilter === 'All' || t.status === this.statusFilter) && (!term || (t.title + t.id + t.cat).toLowerCase().includes(term)));
   }
-
-  closeTicket(ticket: { status: string }): void { ticket.status = 'Resolved'; this.success = 'Ticket marked as resolved.'; }
-
-  tone(s: string) {
-    return s === 'Resolved' ? 'bg-mint/25 text-ink' : s === 'Open' ? 'bg-sun/40 text-ink' : 'bg-brand-soft text-brand';
-  }
+  closeTicket(t: { id: string }): void { this.svc.resolve(t.id); this.toast.ok('Ticket marked as resolved.'); this.refresh(); }
+  tone(s: string) { return s === 'Resolved' ? 'bg-mint/25 text-ink' : s === 'Open' ? 'bg-sun/40 text-ink' : 'bg-brand-soft text-brand'; }
 }

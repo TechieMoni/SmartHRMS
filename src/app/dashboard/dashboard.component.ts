@@ -5,12 +5,17 @@ import { AuthService } from '../core/auth.service';
 import { AttendanceService, hm, isoDate, dur } from '../core/attendance.service';
 import { LeaveService } from '../core/leave.service';
 import { TenantService } from '../core/tenant.service';
+import { MetricsService } from '../core/metrics.service';
+import { NotificationService } from '../core/notification.service';
+import { PayrollService, monthLabel } from '../core/payroll.service';
+import { ToastService } from '../core/toast.service';
 import { MeetingService } from '../core/meeting.service';
 
 @Component({ selector: 'app-dashboard', templateUrl: './dashboard.component.html' })
 export class DashboardComponent implements OnInit, OnDestroy {
   now = new Date();
   private auth = inject(AuthService); private att = inject(AttendanceService); private leave = inject(LeaveService); private tenant = inject(TenantService);
+  private metrics = inject(MetricsService); private notes = inject(NotificationService); private payroll = inject(PayrollService); private toast = inject(ToastService);
   firstName = this.auth.currentUser?.name.split(' ')[0] ?? '';
   checkedIn = false; done = false; msg = '';
   checkInTime: Date | null = null;
@@ -24,7 +29,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
     { label: 'People', value: '248', note: '+6 this month', icon: 'M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2M9 11a4 4 0 100-8', tone: 'bg-brand text-white' },
     { label: 'Present', value: '211', note: '85% attendance', icon: 'M9 12l2 2 4-4M21 12a9 9 0 11-18 0 9 9 0 0118 0', tone: 'bg-mint text-ink' },
     { label: 'On leave', value: '19', note: '7 requests open', icon: 'M8 7V3m8 4V3M4 11h16M5 5h14v16H5z', tone: 'bg-sun text-ink' },
-    { label: 'Payroll', value: '5 days', note: 'Cycle closes 15 Dec', icon: 'M3 7h18v12H3zM7 11h3m4 4h3', tone: 'bg-white text-ink border border-ink/10' }
+    { label: 'Payroll', value: '-', note: '', icon: 'M3 7h18v12H3zM7 11h3m4 4h3', tone: 'bg-white text-ink border border-ink/10' }
   ];
   week = [
     { d: 'Mon', v: 92 }, { d: 'Tue', v: 88 }, { d: 'Wed', v: 95 },
@@ -32,15 +37,9 @@ export class DashboardComponent implements OnInit, OnDestroy {
   ];
   requests: { name: string; type: string; dates: string; initials: string; color: string }[] = [
   ];
-  meetings = [
-    { title: 'Sprint planning', time: '10:30 AM', who: 'Engineering', accent: 'bg-brand' },
-    { title: 'Payroll review', time: '2:00 PM', who: 'Finance + HR', accent: 'bg-sun' },
-    { title: 'Candidate interview', time: '4:30 PM', who: 'Recruitment', accent: 'bg-mint' }
+  meetings: { title: string; time: string; who: string; accent: string }[] = [
   ];
-  activities = [
-    { title: 'Priya submitted a leave request', time: '12 min ago', tone: 'bg-rose/15 text-rose' },
-    { title: 'November payroll is ready', time: '38 min ago', tone: 'bg-mint/20 text-ink' },
-    { title: '5 documents need review', time: '1 hr ago', tone: 'bg-brand-soft text-brand' }
+  activities: { title: string; time: string; tone: string }[] = [
   ];
 
   constructor(private router: Router, private meetingService: MeetingService) {}
@@ -74,18 +73,20 @@ export class DashboardComponent implements OnInit, OnDestroy {
   }
   toggleCheckIn() {
     this.msg = '';
-    try { this.checkedIn ? this.att.checkOut() : this.att.checkIn(); } catch (e: any) { this.msg = e.message; }
+    try { const out = this.checkedIn; out ? this.att.checkOut() : this.att.checkIn(); this.toast.ok(out ? 'Checked out. Have a good evening.' : 'Checked in. Have a productive day.'); } catch (e: any) { this.msg = e.message; this.toast.err(e.message); }
     this.loadAttendance(); this.loadStats();
   }
 
   private loadStats() {
-    const today = isoDate(new Date()), people = this.tenant.users(this.auth.companyId).filter(u => u.active && u.roleId !== 'super');
-    const present = people.filter(u => this.att.rec(u.id, today).in).length;
-    const away = people.filter(u => this.att.onLeave(u.id, today)).length;
-    const pending = this.leave.queue().filter(l => l.status === 'Pending').length;
-    Object.assign(this.stats[0], { value: String(people.length), note: 'Active in this company' });
-    Object.assign(this.stats[1], { value: String(present), note: `${people.length ? Math.round(present / people.length * 100) : 0}% checked in` });
-    Object.assign(this.stats[2], { value: String(away), note: `${pending} requests open` });
+    const head = this.metrics.headcount(), present = this.metrics.presentToday(), month = isoDate(new Date()).slice(0, 7);
+    Object.assign(this.stats[0], { value: String(head), note: 'Active in this company' });
+    Object.assign(this.stats[1], { value: String(present), note: `${head ? Math.round(present / head * 100) : 0}% checked in today` });
+    Object.assign(this.stats[2], { value: String(this.metrics.onLeaveToday()), note: `${this.metrics.pendingLeave()} leave requests open` });
+    Object.assign(this.stats[3], { value: this.payroll.status(month), note: monthLabel(month) });
+    const mon = new Date(); mon.setDate(mon.getDate() - ((mon.getDay() + 6) % 7));
+    this.week = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d, i) => { const x = new Date(mon); x.setDate(mon.getDate() + i);
+      const iso = isoDate(x), n = this.metrics.people().filter(u => this.att.rec(u.id, iso).in).length; return { d, v: head ? Math.round(n / head * 100) : 0 }; });
+    this.activities = this.notes.mine().slice(0, 3).map(n => ({ title: n.text, time: new Date(n.at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }), tone: n.read ? 'bg-paper text-ink' : 'bg-brand-soft text-brand' }));
   }
   private loadRequests() {
     const colors = ['bg-rose', 'bg-brand', 'bg-mint'];

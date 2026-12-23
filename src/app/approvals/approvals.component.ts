@@ -1,33 +1,37 @@
 import { Component, inject } from '@angular/core';
 import { AttendanceService } from '../core/attendance.service';
+import { ExpenseService } from '../core/expense.service';
 import { LeaveService } from '../core/leave.service';
 import { TenantService } from '../core/tenant.service';
+import { TimesheetService, total } from '../core/timesheet.service';
+import { ToastService } from '../core/toast.service';
 
-interface Item { id?: string; reg?: boolean; name: string; kind: string; detail: string; status: string; }
+interface Item { id?: string; src: 'leave' | 'reg' | 'exp' | 'ts'; name: string; kind: string; detail: string; status: string; }
 
 @Component({ selector: 'app-approvals', templateUrl: './approvals.component.html' })
 export class ApprovalsComponent {
-  private leave = inject(LeaveService); private att = inject(AttendanceService); private tenant = inject(TenantService);
-  kind = 'All'; kinds = ['All', 'Leave', 'Regularization', 'Expense', 'WFH'];
-  /** Expense and WFH are still sample rows: there is no request screen for them yet. */
-  private samples: Item[] = [
-    { name: 'Rahul M', kind: 'WFH', detail: 'Work from home, 14 Dec', status: 'Pending' },
-    { name: 'Divya R', kind: 'Expense', detail: 'Client travel ₹ 3,200', status: 'Pending' }
-  ];
+  private leave = inject(LeaveService); private att = inject(AttendanceService); private exp = inject(ExpenseService); private ts = inject(TimesheetService);
+  private tenant = inject(TenantService); private toast = inject(ToastService);
+  kind = 'All'; kinds = ['All', 'Leave', 'Regularization', 'Expense', 'Timesheet'];
   items: Item[] = this.load();
   get list() { return this.items.filter(i => this.kind === 'All' || i.kind === this.kind); }
+  count(k: string) { return this.items.filter(i => (k === 'All' || i.kind === k) && i.status === 'Pending').length; }
   set(i: Item, s: 'Approved' | 'Rejected') {
-    if (!i.id) { i.status = s; return; }
-    if (i.reg) this.att.decide(i.id, s); else this.leave.decide(i.id, s);
+    try {
+      if (i.src === 'reg') this.att.decide(i.id!, s); else if (i.src === 'exp') this.exp.decide(i.id!, s);
+      else if (i.src === 'ts') { const [u, w] = i.id!.split('|'); let why = ''; if (s === 'Rejected') { why = window.prompt('Reason for rejecting this timesheet?') ?? ''; if (!why.trim()) { this.toast.err('A reason is required to reject.'); return; } } this.ts.decide(u, w, s, why); }
+      else this.leave.decide(i.id!, s);
+      this.toast.ok(`${i.kind} ${s.toLowerCase()}.`);
+    } catch (e: any) { this.toast.err(e.message); }
     this.items = this.load();
   }
   private load(): Item[] {
-    return [...this.leave.queue().filter(l => l.status !== 'Cancelled').map(l => ({
-      id: l.id, kind: 'Leave', status: l.status, name: this.tenant.user(l.userId)?.name ?? '',
-      detail: `${l.type} leave, ${l.from} to ${l.to} (${l.days} day): ${l.reason}`
-    })), ...this.att.queue().map(r => ({
-      id: r.id, reg: true, kind: 'Regularization', status: r.status, name: this.tenant.user(r.userId)?.name ?? '',
-      detail: `${r.category} on ${r.date}, ${r.in} to ${r.out}: ${r.reason}`
-    })), ...this.samples];
+    const n = (id: string) => this.tenant.user(id)?.name ?? '';
+    return [
+      ...this.leave.queue().filter(l => l.status !== 'Cancelled').map((l): Item => ({ id: l.id, src: 'leave', kind: 'Leave', status: l.status, name: n(l.userId), detail: `${l.type} leave, ${l.from} to ${l.to} (${l.days} day): ${l.reason}` })),
+      ...this.att.queue().map((r): Item => ({ id: r.id, src: 'reg', kind: 'Regularization', status: r.status, name: n(r.userId), detail: `${r.category} on ${r.date}, ${r.in} to ${r.out}: ${r.reason}` })),
+      ...this.exp.queue().filter(c => c.status !== 'Withdrawn').map((c): Item => ({ id: c.id, src: 'exp', kind: 'Expense', status: c.status === 'Reimbursed' ? 'Approved' : c.status, name: n(c.userId), detail: `${c.cat}, ₹${c.amount.toLocaleString('en-IN')} on ${c.date}: ${c.desc}` })),
+      ...this.ts.queue().map((t): Item => ({ id: `${t.uid}|${t.week}`, src: 'ts', kind: 'Timesheet', status: t.sheet.status, name: n(t.uid), detail: `Week of ${t.week}: ${total(t.sheet)} hours on ${t.sheet.lines.length} project(s)` }))
+    ];
   }
 }

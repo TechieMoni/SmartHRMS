@@ -1,0 +1,17 @@
+<div class="mx-auto space-y-5">
+  <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+    <div><p class="text-xs font-bold uppercase tracking-[0.18em] text-brand">Finance</p><h1 class="mt-1 font-display text-3xl font-extrabold">Tax declarations</h1><p class="mt-1 text-sm text-ink/50">Investment declaration for FY {{ fy }}. Payroll uses approved declarations to set your monthly tax.</p></div>
+  </div>
+  <div class="flex w-fit flex-wrap gap-1 rounded-xl bg-paper p-1 text-sm font-bold"><button *ngFor="let t of tabs" type="button" (click)="tab = t" class="rounded-lg px-4 py-1.5" [ngClass]="tab === t ? 'bg-white text-brand shadow-sm' : 'text-ink/50'">{{ t }}</button></div>
+  <section *ngIf="tab === 'My declaration'" class="rounded-[28px] border border-ink/10 bg-white p-5 shadow-[0_16px_40px_rgba(23,19,46,.05)] max-w-3xl space-y-4">
+    <div class="flex items-center gap-3"><h2 class="flex-1 font-display text-lg font-extrabold">My declaration</h2><span class="rounded-full bg-paper px-3 py-1 text-xs font-bold">{{ f.status }}</span></div>
+    <p *ngIf="f.status === 'Returned' && f.note" class="rounded-xl bg-sun/30 px-3 py-2 text-sm font-bold">Returned: {{ f.note }}</p>
+    <div class="flex gap-2"><button type="button" *ngFor="let r of ['New', 'Old']" [disabled]="!editable" (click)="f.regime = $any(r)" class="rounded-xl border px-4 py-2 text-sm font-bold" [ngClass]="f.regime === r ? 'border-brand bg-brand-soft text-brand' : 'border-ink/10'">{{ r }} tax regime</button></div>
+    <p *ngIf="f.regime === 'New'" class="text-xs text-ink/50">Most deductions do not apply under the new regime. You only need to declare rent paid.</p>
+    <div class="grid gap-3 sm:grid-cols-2"><label class="text-sm font-bold">Annual rent paid (₹)<input type="number" min="0" class="input mt-1" name="rent" [(ngModel)]="f.rent" [disabled]="!editable" /><span *ngIf="fe['rent']" class="text-xs font-bold text-rose">{{ fe['rent'] }}</span></label>
+      <ng-container *ngIf="f.regime === 'Old'"><label *ngFor="let k of keys" class="text-sm font-bold">{{ caps[k][1] }} (max ₹{{ caps[k][0] | number }})<input type="number" min="0" class="input mt-1" [name]="k" [(ngModel)]="$any(f)[k]" [disabled]="!editable" /><span *ngIf="fe[k]" class="text-xs font-bold text-rose" role="alert">{{ fe[k] }}</span></label></ng-container></div>
+    <button *ngIf="editable" class="btn-brand" (click)="submit()">Submit for review</button></section>
+  <section *ngIf="tab === 'Review'" class="rounded-[28px] border border-ink/10 bg-white p-5 shadow-[0_16px_40px_rgba(23,19,46,.05)] space-y-2"><article *ngFor="let d of queue" class="rounded-2xl border border-ink/5 p-3"><div class="flex flex-wrap items-center gap-3"><div class="flex-1"><b>{{ who(d.uid) }}</b><p class="text-xs text-ink/50">{{ d.regime }} regime, deductions ₹{{ total(d) | number }}, rent ₹{{ d.rent | number }}</p></div>
+    <input class="input !w-56" [(ngModel)]="note[d.uid]" placeholder="Note (required to return)" [attr.aria-label]="'Note for ' + who(d.uid)" /><button class="btn-brand" (click)="decide(d, 'Approved')">Approve</button><button class="btn-ghost" (click)="decide(d, 'Returned')">Return</button></div></article>
+    <p *ngIf="!queue.length" class="py-10 text-center text-sm text-ink/50">No declarations waiting for review.</p></section>
+</div>

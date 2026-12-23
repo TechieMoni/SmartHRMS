@@ -2,6 +2,8 @@ import { Injectable, inject } from '@angular/core';
 import { AuthService } from './auth.service';
 import { TenantService } from './tenant.service';
 import { NotificationService } from './notification.service';
+import { SettingsService } from './settings.service';
+import { AuditService } from './audit.service';
 
 export interface Leave { id: string; companyId: string; userId: string; type: string; from: string; to: string; days: number; halfDay?: string; reason: string; status: 'Pending' | 'Approved' | 'Rejected' | 'Cancelled'; decidedBy?: string; }
 export const QUOTA: Record<string, number> = { Casual: 12, Sick: 10, Earned: 18, 'Comp-off': 2 };
@@ -9,7 +11,8 @@ export const QUOTA: Record<string, number> = { Casual: 12, Sick: 10, Earned: 18,
 /** All leave rules live here, not in the screens. The API must repeat them. */
 @Injectable({ providedIn: 'root' })
 export class LeaveService {
-  private auth = inject(AuthService); private tenant = inject(TenantService); private notes = inject(NotificationService);
+  private auth = inject(AuthService); private tenant = inject(TenantService); private notes = inject(NotificationService); private settings = inject(SettingsService); private audit = inject(AuditService);
+  quotas() { return this.settings.get().quotas; }
   private key = 'smart_hrms_leaves';
   private all(): Leave[] { try { return JSON.parse(localStorage.getItem(this.key) ?? '[]'); } catch { return []; } }
   private save(list: Leave[]) { localStorage.setItem(this.key, JSON.stringify(list)); }
@@ -24,11 +27,11 @@ export class LeaveService {
       (this.auth.can('employees.all') || this.tenant.user(l.userId)?.managerId === this.me));
   }
   balance(type: string, year = new Date().getFullYear()) {
-    return QUOTA[type] - this.mine().filter(l => l.type === type && l.from.startsWith(String(year)) && (l.status === 'Approved' || l.status === 'Pending')).reduce((n, l) => n + l.days, 0);
+    return this.quotas()[type] - this.mine().filter(l => l.type === type && l.from.startsWith(String(year)) && (l.status === 'Approved' || l.status === 'Pending')).reduce((n, l) => n + l.days, 0);
   }
   apply(type: string, from: string, to: string, reason: string, halfDay?: string) {
     if (this.auth.isSuper) throw new Error('Super Admin is not an employee of this company.');
-    if (!QUOTA[type] || !from || !to || !reason.trim()) throw new Error('Fill in the type, both dates and a reason.');
+    if (this.quotas()[type] === undefined || !from || !to || !reason.trim()) throw new Error('Fill in the type, both dates and a reason.');
     const today = new Date().toLocaleDateString('en-CA');
     if (from < today) throw new Error('Leave cannot start in the past.');
     if (to < from) throw new Error('The end date is before the start date.');

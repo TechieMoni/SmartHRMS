@@ -1,0 +1,23 @@
+<div class="mx-auto space-y-5">
+  <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+    <div><p class="text-xs font-bold uppercase tracking-[0.18em] text-brand">Administration</p><h1 class="mt-1 font-display text-3xl font-extrabold">Settings</h1><p class="mt-1 text-sm text-ink/50">Company policies used by Leave, Attendance and Payroll.</p></div>
+    <button class="btn-brand" (click)="save()">Save settings</button>
+  </div>
+  <div class="grid items-start gap-5 xl:grid-cols-3">
+    <section class="rounded-[28px] border border-ink/10 bg-white p-5 shadow-[0_16px_40px_rgba(23,19,46,.05)] space-y-3"><h2 class="font-display text-lg font-extrabold">Working time</h2>
+      <div class="grid grid-cols-2 gap-3"><label class="text-sm font-bold">Start <span class="text-rose">*</span><input type="time" class="input mt-1" [(ngModel)]="s.workStart" name="ws" /></label><label class="text-sm font-bold">End <span class="text-rose">*</span><input type="time" class="input mt-1" [(ngModel)]="s.workEnd" name="we" /></label></div>
+      <p *ngIf="fe['hours']" class="text-xs font-bold text-rose" role="alert">{{ fe['hours'] }}</p>
+      <label class="block text-sm font-bold">Late after (grace, minutes) <span class="text-rose">*</span><input type="number" min="0" class="input mt-1" [(ngModel)]="s.graceMinutes" name="gr" /></label><p *ngIf="fe['grace']" class="text-xs font-bold text-rose" role="alert">{{ fe['grace'] }}</p>
+      <fieldset><legend class="text-sm font-bold">Weekly off</legend><div class="mt-2 flex flex-wrap gap-2"><label *ngFor="let d of days; let i = index" class="flex items-center gap-2 rounded-xl border border-ink/10 px-3 py-2 text-sm font-bold"><input type="checkbox" class="accent-brand" [checked]="s.weeklyOff.includes(i)" (change)="toggleOff(i)" />{{ d }}</label></div><p *ngIf="fe['off']" class="mt-1 text-xs font-bold text-rose" role="alert">{{ fe['off'] }}</p></fieldset>
+    </section>
+    <section class="rounded-[28px] border border-ink/10 bg-white p-5 shadow-[0_16px_40px_rgba(23,19,46,.05)] space-y-3"><h2 class="font-display text-lg font-extrabold">Leave policy (days per year)</h2>
+      <label *ngFor="let t of types" class="block text-sm font-bold">{{ t }} leave<input type="number" min="0" class="input mt-1" [(ngModel)]="s.quotas[t]" [name]="'q' + t" /><span *ngIf="fe['q' + t]" class="text-xs font-bold text-rose" role="alert">{{ fe['q' + t] }}</span></label>
+    </section>
+    <section class="rounded-[28px] border border-ink/10 bg-white p-5 shadow-[0_16px_40px_rgba(23,19,46,.05)] space-y-3"><h2 class="font-display text-lg font-extrabold">Payroll statutory</h2>
+      <label class="block text-sm font-bold">PF wage ceiling (₹)<input type="number" class="input mt-1" [(ngModel)]="s.pfCeiling" name="pf" /><span *ngIf="fe['pf']" class="text-xs font-bold text-rose">{{ fe['pf'] }}</span></label>
+      <label class="block text-sm font-bold">ESI gross limit (₹)<input type="number" class="input mt-1" [(ngModel)]="s.esiLimit" name="esi" /><span *ngIf="fe['esi']" class="text-xs font-bold text-rose">{{ fe['esi'] }}</span></label>
+      <label class="block text-sm font-bold">Professional tax per month (₹)<input type="number" class="input mt-1" [(ngModel)]="s.ptMonthly" name="pt" /><span *ngIf="fe['pt']" class="text-xs font-bold text-rose">{{ fe['pt'] }}</span></label>
+      <p class="text-xs text-ink/50">Confirm these with your accountant. Changes apply to payroll drafts you prepare from now on, not to locked runs.</p>
+    </section>
+  </div>
+</div>

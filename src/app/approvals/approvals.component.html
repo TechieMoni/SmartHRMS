@@ -1,7 +1,7 @@
 <div class="mx-auto space-y-5">
   <h1 class="font-display text-2xl font-extrabold">Approvals</h1>
   <div class="flex gap-1 overflow-x-auto rounded-xl bg-white p-1 text-sm font-bold border border-ink/10 w-fit">
-    <button *ngFor="let k of kinds" (click)="kind = k" class="rounded-lg px-4 py-1.5" [ngClass]="kind === k ? 'bg-brand text-white' : 'text-ink/60'">{{ k }}</button>
+    <button *ngFor="let k of kinds" (click)="kind = k" class="rounded-lg px-4 py-1.5" [ngClass]="kind === k ? 'bg-brand text-white' : 'text-ink/60'">{{ k }}<span *ngIf="count(k)" class="ml-1 rounded-full bg-rose px-1.5 text-xs text-white">{{ count(k) }}</span></button>
   </div>
   <ul class="space-y-3">
     <li *ngFor="let i of list" class="panel flex flex-col gap-3 sm:flex-row sm:items-center">

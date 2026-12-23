@@ -4,6 +4,7 @@ import { CompanyStore } from './company-store';
 import { LeaveService } from './leave.service';
 import { NotificationService } from './notification.service';
 import { TenantService } from './tenant.service';
+import { SettingsService } from './settings.service';
 
 export interface Rec { in?: string; out?: string; }
 export interface Reg { id: string; userId: string; date: string; category: string; in: string; out: string; reason: string; status: 'Pending' | 'Approved' | 'Rejected'; decidedBy?: string; }
@@ -17,7 +18,7 @@ export const dur = (m: number) => `${Math.floor(m / 60)}h ${String(m % 60).padSt
 @Injectable({ providedIn: 'root' })
 export class AttendanceService {
   private store = inject(CompanyStore); private auth = inject(AuthService); private tenant = inject(TenantService);
-  private leave = inject(LeaveService); private notes = inject(NotificationService);
+  private leave = inject(LeaveService); private settings = inject(SettingsService); private notes = inject(NotificationService);
   private get me() { return this.auth.currentUser!.id; }
   private recs() { return this.store.read<Record<string, Rec>>('att', {}); }
   private regs() { return this.store.read<Reg[]>('regs', []); }
@@ -32,7 +33,7 @@ export class AttendanceService {
   }
   shiftStart(uid: string, date: string) {
     const id = this.store.read<Record<string, string>>('roster2', {})[uid + ':' + date];
-    return this.store.read<{ id: string; start: string }[]>('shifts', []).find(s => s.id === id)?.start ?? '09:00';
+    return this.store.read<{ id: string; start: string }[]>('shifts', []).find(s => s.id === id)?.start ?? this.settings.get().workStart;
   }
   rostered(uid: string, date: string) { return !!this.store.read<Record<string, string>>('roster2', {})[uid + ':' + date]; }
   onLeave(uid: string, date: string) { return this.leave.company().some(l => l.userId === uid && l.status === 'Approved' && l.from <= date && date <= l.to); }
@@ -41,9 +42,9 @@ export class AttendanceService {
   status(uid: string, date: string): string {
     const today = isoDate(new Date()), r = this.rec(uid, date), dow = new Date(date + 'T00:00').getDay();
     if (date < this.start(uid)) return '';
-    if (r.in && (r.out || date === today)) return mins(r.in) > mins(this.shiftStart(uid, date)) + GRACE ? 'Late' : 'Present';
+    if (r.in && (r.out || date === today)) return mins(r.in) > mins(this.shiftStart(uid, date)) + this.settings.get().graceMinutes ? 'Late' : 'Present';
     if (this.onLeave(uid, date)) return 'Leave';
-    if ((dow === 0 || dow === 6) && !this.rostered(uid, date)) return 'Weekend';
+    if (this.settings.get().weeklyOff.includes(dow) && !this.rostered(uid, date)) return 'Weekend';
     return date > today ? 'Scheduled' : date === today ? 'Scheduled' : 'Absent';
   }
 

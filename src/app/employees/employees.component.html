@@ -2,7 +2,7 @@
   <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
     <div><p class="text-xs font-bold uppercase tracking-[0.18em] text-brand">People</p>
       <h1 class="mt-1 font-display text-3xl font-extrabold">{{ auth.can('employees.all') ? 'Employees' : 'My team' }}</h1></div>
-    <button *ngIf="canAdd" class="btn-brand" (click)="adding = true; error = ''">Add employee</button>
+    <div *ngIf="canAdd" class="flex gap-2"><button class="btn-ghost" (click)="importOpen = true; error = ''">Import CSV</button><button class="btn-brand" (click)="adding = true; error = ''">Add employee</button></div>
   </div>
 
   <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -36,7 +36,7 @@
       </div>
       <p *ngIf="pending(u)" class="rounded-xl bg-sun/30 px-3 py-2 text-sm font-bold">{{ pending(u) }} leave request(s) waiting. Review them in Approvals.</p>
       <div class="flex w-fit gap-1 rounded-xl bg-paper p-1 text-sm font-bold">
-        <button *ngFor="let t of ['Profile', 'Onboarding']" (click)="tab = t" class="rounded-lg px-4 py-1.5" [ngClass]="tab === t ? 'bg-white text-brand shadow-sm' : 'text-ink/50'">{{ t }}</button>
+        <button *ngFor="let t of ['Profile', 'Onboarding', 'Offboarding']" (click)="tab = t" class="rounded-lg px-4 py-1.5" [ngClass]="tab === t ? 'bg-white text-brand shadow-sm' : 'text-ink/50'">{{ t }}</button>
       </div>
       <p *ngIf="error" class="rounded-xl bg-rose/10 px-3 py-2 text-sm font-bold text-rose" role="alert">{{ error }}</p>
       <p *ngIf="saved" class="rounded-xl bg-mint/20 px-3 py-2 text-sm font-bold" role="status">{{ saved }}</p>
@@ -44,8 +44,8 @@
       <form *ngIf="tab === 'Profile'" (ngSubmit)="saveProfile()">
         <fieldset [disabled]="!editable(u)" class="grid gap-3 sm:grid-cols-2">
           <label class="text-sm font-bold">Full name<input class="input mt-1" name="name" [(ngModel)]="edit.name" /></label>
-          <label class="text-sm font-bold">Job title<input class="input mt-1" name="title" [(ngModel)]="edit.title" /></label>
-          <label class="text-sm font-bold">Department<input class="input mt-1" name="dept" [(ngModel)]="edit.dept" /></label>
+          <label class="text-sm font-bold">Job title<input class="input mt-1" name="title" [(ngModel)]="edit.title" list="titleList" /></label>
+          <label class="text-sm font-bold">Department<select class="input mt-1" name="dept" [(ngModel)]="edit.dept"><option value="">No department</option><option *ngFor="let d of deptNames" [value]="d">{{ d }}</option><option *ngIf="edit.dept && !deptNames.includes(edit.dept)" [value]="edit.dept">{{ edit.dept }}</option></select></label>
           <label class="text-sm font-bold">Phone<input class="input mt-1" name="phone" [(ngModel)]="edit.phone" /></label>
           <label class="text-sm font-bold">Joining date<input type="date" class="input mt-1" name="joinDate" [(ngModel)]="edit.joinDate" /></label>
           <label class="text-sm font-bold">Reports to<select class="input mt-1" name="managerId" [(ngModel)]="edit.managerId"><option value="">No manager</option><ng-container *ngFor="let m of managers"><option *ngIf="m.id !== u.id" [value]="m.id">{{ m.name }}</option></ng-container></select></label>
@@ -61,7 +61,20 @@
         </label>
       </div>
 
-      <div *ngIf="editable(u) && other(u)" class="flex flex-wrap gap-2 border-t border-ink/10 pt-4">
+      <div *ngIf="tab === 'Offboarding'" class="space-y-3">
+        <ng-container *ngIf="u.exit; else noExit">
+          <p class="rounded-xl bg-sun/25 px-3 py-2 text-sm font-bold">{{ u.exit.reason }}, last working day {{ u.exit.lastDay | date }}</p>
+          <label *ngFor="let t of exitTasks; let i = index" class="flex items-center gap-3 rounded-xl bg-paper p-3 text-sm"><input type="checkbox" class="h-4 w-4 accent-brand" [checked]="u.exit.tasks[i]" [disabled]="!editable(u) || !other(u)" (change)="toggleExit(u, i)" />{{ t }}</label>
+          <div *ngIf="editable(u) && other(u)" class="flex gap-2"><button class="btn-brand" (click)="finishExit(u)">Complete exit</button><button class="btn-ghost" (click)="cancelExit(u)">Cancel offboarding</button></div>
+        </ng-container>
+        <ng-template #noExit>
+          <p class="text-sm text-ink/60">Not offboarding. Start the exit process to track the checklist.</p>
+          <fieldset *ngIf="editable(u) && other(u)" class="grid gap-3 sm:grid-cols-2"><label class="text-sm font-bold">Reason<select class="input mt-1" name="xr" [(ngModel)]="xf.reason"><option *ngFor="let r of exitReasons">{{ r }}</option></select></label>
+            <label class="text-sm font-bold">Last working day <span class="text-rose" aria-hidden="true">*</span><input type="date" class="input mt-1" name="xd" [(ngModel)]="xf.lastDay" /></label><button class="btn-brand w-fit" (click)="startExit(u)">Start offboarding</button></fieldset>
+        </ng-template>
+      </div>
+
+      <div *ngIf="editable(u) && other(u) && state(u) !== 'Exited'" class="flex flex-wrap gap-2 border-t border-ink/10 pt-4">
         <button *ngIf="state(u) === 'Onboarding'" class="btn-brand disabled:opacity-40" [disabled]="progress(u) < 100" (click)="advance(u)">Start probation</button>
         <button *ngIf="state(u) === 'Probation'" class="btn-brand" (click)="advance(u)">Confirm employee</button>
         <ng-container *ngIf="auth.can('users')">
@@ -76,16 +89,24 @@
   <div *ngIf="adding" class="fixed inset-0 z-50 grid place-items-center bg-ink/60 p-4 backdrop-blur-md">
     <form (ngSubmit)="add()" class="grid max-h-[90dvh] w-full max-w-xl gap-3 overflow-y-auto rounded-[28px] bg-white p-6 sm:grid-cols-2">
       <h2 class="font-display text-2xl font-extrabold sm:col-span-2">Add employee</h2>
-      <label class="text-sm font-bold">Full name<input class="input mt-1" name="name" [(ngModel)]="form.name" /></label>
-      <label class="text-sm font-bold">Work email<input type="email" class="input mt-1" name="email" [(ngModel)]="form.email" autocomplete="off" /></label>
-      <label class="text-sm font-bold">Temporary password<input type="password" class="input mt-1" name="password" [(ngModel)]="form.password" autocomplete="new-password" /></label>
-      <label class="text-sm font-bold">Role<select class="input mt-1" name="roleId" [(ngModel)]="form.roleId"><option *ngFor="let r of roles" [value]="r.id">{{ r.name }}</option></select></label>
-      <label class="text-sm font-bold">Job title<input class="input mt-1" name="title" [(ngModel)]="form.title" /></label>
-      <label class="text-sm font-bold">Department<input class="input mt-1" name="dept" [(ngModel)]="form.dept" /></label>
-      <label class="text-sm font-bold">Joining date<input type="date" class="input mt-1" name="joinDate" [(ngModel)]="form.joinDate" /></label>
-      <label class="text-sm font-bold">Reports to<select class="input mt-1" name="managerId" [(ngModel)]="form.managerId"><option value="">No manager</option><option *ngFor="let m of managers" [value]="m.id">{{ m.name }}</option></select></label>
+      <p class="text-xs text-ink/50 sm:col-span-2"><span class="text-rose">*</span> marks required fields.</p>
+      <label class="text-sm font-bold">Full name <span class="text-rose" aria-hidden="true">*</span><input class="input mt-1" name="name" [(ngModel)]="form.name" [class.border-rose]="fe['name']" /><p *ngIf="fe['name']" class="mt-1 text-xs font-bold text-rose" role="alert">{{ fe['name'] }}</p></label>
+      <label class="text-sm font-bold">Work email <span class="text-rose" aria-hidden="true">*</span><input type="email" class="input mt-1" name="email" [(ngModel)]="form.email" autocomplete="off" [class.border-rose]="fe['email']" /><p *ngIf="fe['email']" class="mt-1 text-xs font-bold text-rose" role="alert">{{ fe['email'] }}</p></label>
+      <label class="text-sm font-bold">Temporary password <span class="text-rose" aria-hidden="true">*</span><input type="password" class="input mt-1" name="password" [(ngModel)]="form.password" autocomplete="new-password" [class.border-rose]="fe['password']" /><p *ngIf="fe['password']" class="mt-1 text-xs font-bold text-rose" role="alert">{{ fe['password'] }}</p></label>
+      <label class="text-sm font-bold">Role <span class="text-rose" aria-hidden="true">*</span><select class="input mt-1" name="roleId" [(ngModel)]="form.roleId"><option *ngFor="let r of roles" [value]="r.id">{{ r.name }}</option></select><p *ngIf="fe['roleId']" class="mt-1 text-xs font-bold text-rose" role="alert">{{ fe['roleId'] }}</p></label>
+      <label class="text-sm font-bold">Job title<input class="input mt-1" name="title" [(ngModel)]="form.title" list="titleList" /><p *ngIf="fe['title']" class="mt-1 text-xs font-bold text-rose" role="alert">{{ fe['title'] }}</p></label>
+      <label class="text-sm font-bold">Department<select class="input mt-1" name="dept" [(ngModel)]="form.dept"><option value="">No department</option><option *ngFor="let d of deptNames" [value]="d">{{ d }}</option></select><span *ngIf="!deptNames.length" class="mt-1 block text-xs font-normal text-ink/50">No departments yet. Add them in <a routerLink="/organization" class="font-bold text-brand underline">Organization</a>.</span><p *ngIf="fe['dept']" class="mt-1 text-xs font-bold text-rose" role="alert">{{ fe['dept'] }}</p></label>
+      <label class="text-sm font-bold">Joining date<input type="date" class="input mt-1" name="joinDate" [(ngModel)]="form.joinDate" /><p *ngIf="fe['joinDate']" class="mt-1 text-xs font-bold text-rose" role="alert">{{ fe['joinDate'] }}</p></label>
+      <label class="text-sm font-bold">Reports to<select class="input mt-1" name="managerId" [(ngModel)]="form.managerId"><option value="">No manager</option><option *ngFor="let m of managers" [value]="m.id">{{ m.name }}</option></select><p *ngIf="fe['managerId']" class="mt-1 text-xs font-bold text-rose" role="alert">{{ fe['managerId'] }}</p></label>
       <p *ngIf="error" class="rounded-xl bg-rose/10 px-3 py-2 text-sm font-bold text-rose sm:col-span-2" role="alert">{{ error }}</p>
-      <div class="flex justify-end gap-2 sm:col-span-2"><button type="button" class="btn-ghost" (click)="adding = false">Cancel</button><button class="btn-brand">Add employee</button></div>
+      <div class="flex justify-end gap-2 sm:col-span-2"><button type="button" class="btn-ghost" (click)="adding = false; fe = {}; error = ''">Cancel</button><button class="btn-brand">Add employee</button></div>
     </form>
   </div>
+  <div *ngIf="importOpen" class="fixed inset-0 z-50 grid place-items-center bg-ink/60 p-4 backdrop-blur-md"><section class="max-h-[90dvh] w-full max-w-3xl space-y-3 overflow-y-auto rounded-[28px] bg-white p-6"><h2 class="font-display text-2xl font-extrabold">Import employees from CSV</h2>
+    <p class="text-sm text-ink/60">Columns: name, email, password, role, title, dept, joinDate (YYYY-MM-DD), managerEmail. Managers must appear before their reports.</p>
+    <div class="flex flex-wrap items-center gap-2"><button class="btn-ghost" (click)="template()">Download template</button><input type="file" accept=".csv,text/csv" class="text-sm" (change)="onFile($event)" aria-label="Choose CSV file" /></div>
+    <p *ngIf="error" class="rounded-xl bg-rose/10 px-3 py-2 text-sm font-bold text-rose" role="alert">{{ error }}</p>
+    <div *ngIf="csvRows.length" class="overflow-x-auto rounded-2xl bg-paper p-3 text-xs"><p class="mb-2 font-bold">{{ validRows.length }} ready, {{ csvRows.length - validRows.length }} with problems</p><table class="w-full min-w-[520px] text-left"><tbody><tr *ngFor="let r of csvRows" class="border-t border-ink/5"><td class="py-1.5 pr-2">Row {{ r.line }}</td><td class="pr-2 font-bold">{{ r.d['name'] }}</td><td class="pr-2">{{ r.d['email'] }}</td><td [class.text-rose]="r.errors.length">{{ r.errors.length ? r.errors.join(' ') : 'OK' }}</td></tr></tbody></table></div>
+    <div class="flex justify-end gap-2"><button class="btn-ghost" (click)="importOpen = false">Close</button><button class="btn-brand disabled:opacity-40" [disabled]="!validRows.length" (click)="confirmImport()">Import {{ validRows.length }} employees</button></div></section></div>
+  <datalist id="deptList"><option *ngFor="let d of deptNames" [value]="d"></option></datalist><datalist id="titleList"><option *ngFor="let d of desigs" [value]="d"></option></datalist>
 </div>

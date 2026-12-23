@@ -2,13 +2,14 @@ import { Component, inject } from '@angular/core';
 import { AuthService } from '../core/auth.service';
 import { CompanyStore } from '../core/company-store';
 import { LeaveService } from '../core/leave.service';
+import { MetricsService } from '../core/metrics.service';
 import { TenantService } from '../core/tenant.service';
 
 interface Group { title: string; rows: { label: string; value: number; pct: number }[]; }
 
 @Component({ selector: 'app-analytics', templateUrl: './analytics.component.html' })
 export class AnalyticsComponent {
-  private auth = inject(AuthService); private tenant = inject(TenantService); private store = inject(CompanyStore); private leave = inject(LeaveService);
+  private auth = inject(AuthService); private tenant = inject(TenantService); private store = inject(CompanyStore); private leave = inject(LeaveService); private metrics = inject(MetricsService);
   private users = this.tenant.users(this.auth.companyId);
   private cands = this.store.read<{ stage: number }[]>('cands', []);
   private goals = this.store.read<{ progress: number }[]>('goals', []);
@@ -23,8 +24,8 @@ export class AnalyticsComponent {
   private buildStats() {
     const avg = (a: number[]) => a.length ? Math.round(a.reduce((x, y) => x + y, 0) / a.length * 10) / 10 : 0;
     return [
-      ['Headcount', this.users.filter(u => u.active).length, 'bg-brand text-white'],
-      ['Pending leave', this.leaves.filter(l => l.status === 'Pending').length, 'bg-sun text-ink'],
+      ['Headcount', this.metrics.headcount(), 'bg-brand text-white'],
+      ['Pending leave requests', this.metrics.pendingLeave(), 'bg-sun text-ink'],
       ['Avg goal progress', avg(this.goals.map(g => g.progress)) + '%', 'bg-mint text-ink'],
       ['Avg review rating', avg(this.reviews.map(r => r.rating)) || '-', 'bg-white text-ink border border-ink/10']
     ];

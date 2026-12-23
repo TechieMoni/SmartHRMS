@@ -1,4 +1,6 @@
-import { Component, ElementRef, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import { Component, ElementRef, OnDestroy, OnInit, ViewChild, inject } from '@angular/core';
+import { AuthService } from '../core/auth.service';
+import { TenantService } from '../core/tenant.service';
 import { Subscription } from 'rxjs';
 import { SignalRService } from '../core/signalr.service';
 import { Router } from '@angular/router';
@@ -9,6 +11,10 @@ interface Conversation { id: number; name: string; group: boolean; online?: bool
 
 @Component({ selector: 'app-chat', templateUrl: './chat.component.html' })
 export class ChatComponent implements OnInit, OnDestroy {
+  private auth = inject(AuthService); private tenant = inject(TenantService);
+  myName = this.auth.currentUser?.name ?? '';
+  others = this.tenant.users(this.auth.companyId).filter(u => u.id !== this.auth.currentUser?.id && u.active).map((u, i) => ({
+    name: u.name, role: u.title || this.tenant.role(u.roleId)?.name || '', department: u.dept || '', online: false, color: ['bg-rose', 'bg-brand', 'bg-mint', 'bg-sun'][i % 4] }));
   @ViewChild('scroller') scroller!: ElementRef<HTMLElement>;
   filter: 'all' | 'groups' | 'direct' = 'all';
   draft = '';
@@ -24,27 +30,10 @@ export class ChatComponent implements OnInit, OnDestroy {
   selectedRecipients: string[] = [];
   private subscriptions = new Subscription();
 
-  conversations: Conversation[] = [
-    { id: 1, name: 'Engineering', group: true, last: 'Deploy is done', unread: 3, color: 'bg-brand', participantNames: ['Vimal Dhanajeyan', 'Rahul Menon', 'Divya R'], messages: [
-      { me: false, sender: 'Rahul', text: 'Build passed on staging.', time: '10:02' },
-      { me: true, sender: 'You', text: 'Great, release at 5?', time: '10:04' },
-      { me: false, sender: 'Divya', file: { name: 'release-notes.pdf', size: '240 KB' }, time: '10:06' } ] },
-    { id: 2, name: 'Priya S', group: false, online: true, last: 'Sent the leave form', unread: 1, color: 'bg-rose', participantNames: ['Vimal Dhanajeyan', 'Priya S'], messages: [
-      { me: false, sender: 'Priya', text: 'Sent the leave form for approval.', time: '09:40' } ] },
-    { id: 3, name: 'All Company', group: true, last: 'Holiday on 25 Dec', unread: 0, color: 'bg-mint', participantNames: ['Vimal Dhanajeyan', 'Priya Sharma', 'Rahul Menon', 'Sneha Iyer', 'Karthik V', 'Divya R', 'Meera Nair'], messages: [
-      { me: false, sender: 'HR', text: 'Reminder: office is closed on 25 Dec.', time: 'Yesterday' } ] },
-    { id: 4, name: 'Karthik V', group: false, online: false, last: 'Thanks!', unread: 0, color: 'bg-sun', participantNames: ['Vimal Dhanajeyan', 'Karthik V'], messages: [
-      { me: true, sender: 'You', text: 'Payslip is ready.', time: 'Mon' }, { me: false, sender: 'Karthik', text: 'Thanks!', time: 'Mon' } ] }
-  ];
+  conversations: Conversation[] = [{ id: 1, name: 'All Company', group: true, last: 'No messages yet', unread: 0, color: 'bg-mint', participantNames: [this.myName, ...this.others.map(o => o.name)], messages: [] }];
   active = this.conversations[0];
 
-  people = [
-    { name: 'Priya Sharma', role: 'UI Designer', department: 'Design', online: true, color: 'bg-rose' },
-    { name: 'Rahul Menon', role: 'Backend Developer', department: 'Engineering', online: true, color: 'bg-brand' },
-    { name: 'Sneha Iyer', role: 'HR Executive', department: 'People', online: false, color: 'bg-mint' },
-    { name: 'Karthik V', role: 'Accountant', department: 'Finance', online: false, color: 'bg-sun' },
-    { name: 'Divya R', role: 'QA Engineer', department: 'Engineering', online: true, color: 'bg-mint' }
-  ];
+  people = this.others;
 
   constructor(private signalR: SignalRService, private meetingService: MeetingService, private router: Router) {}
 
@@ -133,7 +122,7 @@ export class ChatComponent implements OnInit, OnDestroy {
     let conversation = this.conversations.find(c => !c.group && c.name === personName);
     if (!conversation) {
       const person = this.people.find(p => p.name === personName);
-      conversation = { id: Date.now(), name: personName, group: false, online: person?.online, last: 'New conversation', unread: 0, color: person?.color || 'bg-brand', participantNames: ['Vimal Dhanajeyan', personName], messages: [] };
+      conversation = { id: Date.now(), name: personName, group: false, online: person?.online, last: 'New conversation', unread: 0, color: person?.color || 'bg-brand', participantNames: [this.myName, personName], messages: [] };
       this.conversations.unshift(conversation);
     }
     this.active = conversation;
@@ -150,7 +139,7 @@ export class ChatComponent implements OnInit, OnDestroy {
     const conversation: Conversation = {
       id: Date.now(), name, group: true,
       last: `${this.selectedRecipients.length} members added`, unread: 0,
-      color: 'bg-brand', participantNames: ['Vimal Dhanajeyan', ...this.selectedRecipients], messages: []
+      color: 'bg-brand', participantNames: [this.myName, ...this.selectedRecipients], messages: []
     };
     this.conversations.unshift(conversation);
     this.active = conversation;
@@ -161,7 +150,7 @@ export class ChatComponent implements OnInit, OnDestroy {
   }
 
   startMeeting(): void {
-    const participantNames = ['Vimal Dhanajeyan', ...this.active.participantNames]
+    const participantNames = [this.myName, ...this.active.participantNames]
       .filter((name, index, all) => all.indexOf(name) === index);
 
     const meeting = this.meetingService.add({
