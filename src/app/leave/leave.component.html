@@ -47,12 +47,12 @@
       </label>
 
       <div class="mt-4 grid grid-cols-2 gap-3">
-        <label class="block text-sm font-bold">From
+        <label class="block text-sm font-bold">From <span class="text-rose" aria-hidden="true">*</span>
           <input type="date" class="input mt-1.5" name="from" [(ngModel)]="form.from" [min]="today" required />
-        </label>
+        <p *ngIf="errors['from']" class="mt-1 text-xs font-bold text-rose" role="alert">{{ errors['from'] }}</p></label>
         <label class="block text-sm font-bold">To
           <input type="date" class="input mt-1.5" name="to" [(ngModel)]="form.to" [min]="form.from || today" />
-        </label>
+        <p *ngIf="errors['to']" class="mt-1 text-xs font-bold text-rose" role="alert">{{ errors['to'] }}</p></label>
       </div>
 
       <div class="mt-4 rounded-2xl border border-ink/10 bg-paper p-3">
@@ -77,10 +77,10 @@
         <span class="font-display text-lg font-extrabold text-brand">{{ leaveDays }} {{ leaveDays === 1 || leaveDays === 0.5 ? 'day' : 'days' }}</span>
       </div>
 
-      <label class="mt-4 block text-sm font-bold">Reason
+      <label class="mt-4 block text-sm font-bold">Reason <span class="text-rose" aria-hidden="true">*</span>
         <textarea rows="3" class="input mt-1.5 resize-none" name="reason" [(ngModel)]="form.reason" maxlength="300" placeholder="Briefly describe why you need leave..."></textarea>
         <span class="mt-1 block text-right text-[10px] font-bold text-ink/35">{{ form.reason.length }}/300</span>
-      </label>
+      <p *ngIf="errors['reason']" class="mt-1 text-xs font-bold text-rose" role="alert">{{ errors['reason'] }}</p></label>
 
       <button type="submit" class="btn-brand mt-2 w-full py-3">
         <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>

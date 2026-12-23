@@ -39,7 +39,7 @@ export class ProfileComponent {
   }
   get initials() { return this.profile.name.split(/\s+/).map(p => p[0]).join('').slice(0, 2).toUpperCase(); }
 
-  startEdit() { this.editProfile = { ...this.profile }; this.error = this.success = ''; this.editing = true; }
+  startEdit() { this.tab = 'Overview'; this.editProfile = { ...this.profile }; this.error = this.success = ''; this.editing = true; }
   cancelEdit() { this.editProfile = { ...this.profile }; this.error = ''; this.editing = false; }
   saveEdit() {
     this.error = this.success = '';
