@@ -42,7 +42,7 @@ export class OrganizationComponent {
   none() { return this.people.filter(p => !p.dept); }
   head(id?: string) { return this.tenant.user(id ?? '')?.name ?? ''; }
   match(u: User) { return !!this.q && u.name.toLowerCase().includes(this.q.toLowerCase()); }
-  private act(fn: () => void, ok: string) { this.error = ''; try { fn(); this.toast.ok(ok); } catch (e: any) { this.error = e.message; this.toast.err(e.message); } this.depts = this.org.depts(); this.desigs = this.org.desigs(); }
+  private async act(fn: () => void | Promise<void>, ok: string) { this.error = ''; try { await fn(); this.toast.ok(ok); } catch (e: any) { this.error = e.message; this.toast.err(e.message); } this.depts = this.org.depts(); this.desigs = this.org.desigs(); }
   addDept() { this.act(() => { this.org.addDept(this.nd); this.nd = ''; }, 'Department added.'); }
   addDesig() { this.act(() => { this.org.addDesig(this.ng); this.ng = ''; }, 'Designation added.'); }
   setHead(n: string, id: string) { this.act(() => this.org.setHead(n, id), 'Department head updated.'); }

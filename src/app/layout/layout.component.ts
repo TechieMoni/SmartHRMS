@@ -31,6 +31,6 @@ export class LayoutComponent implements OnDestroy {
   private onInstall = (e: Event) => { e.preventDefault(); this.installEvt = e; };
   private hook = window.addEventListener('beforeinstallprompt', this.onInstall);
   async install() { if (!this.installEvt) return; await this.installEvt.prompt(); this.installEvt = null; }
-  switchCompany(id: string) { this.auth.switchCompany(id); location.reload(); }
+  async switchCompany(id: string) { await this.auth.switchCompany(id); location.reload(); }
   logout() { this.auth.logout(); void this.router.navigate(['/auth']); }
 }

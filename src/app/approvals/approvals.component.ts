@@ -16,11 +16,11 @@ export class ApprovalsComponent {
   items: Item[] = this.load();
   get list() { return this.items.filter(i => this.kind === 'All' || i.kind === this.kind); }
   count(k: string) { return this.items.filter(i => (k === 'All' || i.kind === k) && i.status === 'Pending').length; }
-  set(i: Item, s: 'Approved' | 'Rejected') {
+  async set(i: Item, s: 'Approved' | 'Rejected') {
     try {
-      if (i.src === 'reg') this.att.decide(i.id!, s); else if (i.src === 'exp') this.exp.decide(i.id!, s);
-      else if (i.src === 'ts') { const [u, w] = i.id!.split('|'); let why = ''; if (s === 'Rejected') { why = window.prompt('Reason for rejecting this timesheet?') ?? ''; if (!why.trim()) { this.toast.err('A reason is required to reject.'); return; } } this.ts.decide(u, w, s, why); }
-      else this.leave.decide(i.id!, s);
+      if (i.src === 'reg') await this.att.decide(i.id!, s); else if (i.src === 'exp') await this.exp.decide(i.id!, s);
+      else if (i.src === 'ts') { const [u, w] = i.id!.split('|'); let why = ''; if (s === 'Rejected') { why = window.prompt('Reason for rejecting this timesheet?') ?? ''; if (!why.trim()) { this.toast.err('A reason is required to reject.'); return; } } await this.ts.decide(u, w, s, why); }
+      else await this.leave.decide(i.id!, s);
       this.toast.ok(`${i.kind} ${s.toLowerCase()}.`);
     } catch (e: any) { this.toast.err(e.message); }
     this.items = this.load();

@@ -44,11 +44,11 @@ export class EmployeesComponent {
   toggleExit(u: User, i: number) { const t = this.exitTasks.map((_, n) => n === i ? !u.exit?.tasks[n] : !!u.exit?.tasks[n]); this.run(() => this.tenant.updateEmployee(u.id, { exit: { ...u.exit!, tasks: t } }), 'Checklist updated.'); }
   cancelExit(u: User) { this.run(() => this.tenant.updateEmployee(u.id, { exit: undefined }), 'Offboarding cancelled.'); }
   finishExit(u: User) {
-    this.run(() => {
+    this.run(async () => {
       if (!u.exit || u.exit.tasks.some(t => !t)) throw new Error('Complete every checklist item first.');
       if (u.exit.lastDay > new Date().toLocaleDateString('en-CA')) throw new Error(`The last working day is ${u.exit.lastDay}. You can complete the exit on or after that date.`);
       if (this.assets.assignedTo(u.id)) throw new Error('This person still holds company assets. Mark them returned in Assets.');
-      this.tenant.updateEmployee(u.id, { status: 'Exited' }); this.tenant.updateUser(u, { active: false });
+      await this.tenant.updateEmployee(u.id, { status: 'Exited' }); await this.tenant.updateUser(u, { active: false });
     }, 'Exit completed. The login is disabled.');
   }
 
@@ -79,12 +79,12 @@ export class EmployeesComponent {
     });
   }
   get validRows() { return this.csvRows.filter(r => !r.errors.length); }
-  confirmImport() {
+  async confirmImport() {
     let n = 0;
     for (const r of this.validRows) { try {
       const role = this.roles.find(x => x.name.toLowerCase() === (r.d['role'] || 'Employee').toLowerCase())?.id ?? 'employee';
       const boss = this.tenant.users(this.auth.companyId).find(u => u.email === r.d['managerEmail'].toLowerCase())?.id;
-      this.tenant.addUser(this.auth.companyId, { name: r.d['name'], email: r.d['email'], password: r.d['password'], roleId: role, title: r.d['title'], dept: r.d['dept'], joinDate: r.d['joinDate'], managerId: boss }); n++;
+      await this.tenant.addUser(this.auth.companyId, { name: r.d['name'], email: r.d['email'], password: r.d['password'], roleId: role, title: r.d['title'], dept: r.d['dept'], joinDate: r.d['joinDate'], managerId: boss }); n++;
     } catch (e: any) { r.errors.push(e.message); } }
     this.toast.ok(`${n} employee${n === 1 ? '' : 's'} imported.`); if (!this.csvRows.some(r => r.errors.length)) { this.importOpen = false; this.csvText = ''; this.csvRows = []; }
   }
@@ -96,9 +96,9 @@ export class EmployeesComponent {
   pending(u: User) { return this.leave.queue().filter(l => l.userId === u.id && l.status === 'Pending').length; }
 
   open(u: User) { this.id = u.id; this.tab = 'Profile'; this.edit = { ...u }; this.error = this.saved = ''; this.confirming = false; }
-  private run(action: () => void, message: string) {
+  private async run(action: () => void | Promise<void>, message: string) {
     this.error = this.saved = '';
-    try { action(); this.saved = message; this.toast.ok(message); } catch (e: any) { this.error = e.message; this.toast.err(e.message); }
+    try { await action(); this.saved = message; this.toast.ok(message); } catch (e: any) { this.error = e.message; this.toast.err(e.message); }
   }
   saveProfile() {
     const { name, title, dept, phone, joinDate, managerId } = this.edit;
@@ -116,7 +116,7 @@ export class EmployeesComponent {
     this.confirming = false;
     this.run(() => this.tenant.updateUser(u, { active: !u.active }), u.active ? 'Account disabled.' : 'Account enabled.');
   }
-  add() {
+  async add() {
     this.error = ''; this.fe = {}; const f = this.form;
     if (!f.name.trim()) this.fe['name'] = 'Enter the employee’s full name.';
     if (!f.email.trim()) this.fe['email'] = 'Enter a work email.'; else if (!/^\S+@\S+\.\S+$/.test(f.email.trim())) this.fe['email'] = 'Enter a valid email, like name@company.com.';
@@ -124,7 +124,7 @@ export class EmployeesComponent {
     if (!this.roles.some(r => r.id === f.roleId)) this.fe['roleId'] = 'Choose a role.';
     if (Object.keys(this.fe).length) { this.error = 'Please fix the highlighted fields.'; return; }
     try {
-      this.tenant.addUser(this.auth.companyId, f);
+      await this.tenant.addUser(this.auth.companyId, f);
       this.adding = false; this.form = blank(); this.status = 'Onboarding'; this.toast.ok(`${f.name.trim()} was added. Complete their onboarding next.`);
     } catch (e: any) { if (/email/i.test(e.message)) this.fe['email'] = e.message; else this.error = e.message; this.toast.err(e.message); }
   }

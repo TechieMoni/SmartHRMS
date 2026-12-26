@@ -71,9 +71,9 @@ export class DashboardComponent implements OnInit, OnDestroy {
     const r = this.att.rec(this.auth.currentUser?.id ?? '', isoDate(new Date()));
     return dur(Math.max(0, r.out ? this.att.minutes(r) : Math.floor((this.now.getTime() - this.checkInTime.getTime()) / 60000)));
   }
-  toggleCheckIn() {
+  async toggleCheckIn() {
     this.msg = '';
-    try { const out = this.checkedIn; out ? this.att.checkOut() : this.att.checkIn(); this.toast.ok(out ? 'Checked out. Have a good evening.' : 'Checked in. Have a productive day.'); } catch (e: any) { this.msg = e.message; this.toast.err(e.message); }
+    try { const out = this.checkedIn; out ? await this.att.checkOut() : await this.att.checkIn(); this.toast.ok(out ? 'Checked out. Have a good evening.' : 'Checked in. Have a productive day.'); } catch (e: any) { this.msg = e.message; this.toast.err(e.message); }
     this.loadAttendance(); this.loadStats();
   }
 
@@ -95,8 +95,8 @@ export class DashboardComponent implements OnInit, OnDestroy {
     this.requests = q.map((l, i) => { const n = this.tenant.user(l.userId)?.name ?? '';
       return { name: n, type: `${l.type} leave`, dates: l.from === l.to ? l.from : `${l.from} to ${l.to}`, initials: n.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase(), color: colors[i % 3] }; });
   }
-  approveRequest(index: number) { this.leave.decide(this.ids[index], 'Approved'); this.loadRequests(); this.loadStats(); }
-  rejectRequest(index: number) { this.leave.decide(this.ids[index], 'Rejected'); this.loadRequests(); this.loadStats(); }
+  async approveRequest(index: number) { await this.leave.decide(this.ids[index], 'Approved'); this.loadRequests(); this.loadStats(); }
+  async rejectRequest(index: number) { await this.leave.decide(this.ids[index], 'Rejected'); this.loadRequests(); this.loadStats(); }
 
   newMeeting() {
     void this.router.navigate(['/meetings'], { queryParams: { schedule: 'today' } });

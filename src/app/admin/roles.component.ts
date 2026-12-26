@@ -22,11 +22,11 @@ export class RolesComponent {
     this.selected = new Set((r?.permissions ?? ALWAYS).filter(k => this.auth.can(k)));
   }
   toggle(k: string) { this.selected.has(k) ? this.selected.delete(k) : this.selected.add(k); }
-  save() {
-    try { this.tenant.saveRole(this.auth.companyId, this.id, this.name, [...this.selected]); this.pick(); }
+  async save() {
+    try { await this.tenant.saveRole(this.auth.companyId, this.id, this.name, [...this.selected]); this.pick(); }
     catch (e: any) { this.error = e.message; }
   }
-  remove(r: Role) {
-    try { this.tenant.deleteRole(r); this.pick(); } catch (e: any) { this.error = e.message; }
+  async remove(r: Role) {
+    try { await this.tenant.deleteRole(r); this.pick(); } catch (e: any) { this.error = e.message; }
   }
 }

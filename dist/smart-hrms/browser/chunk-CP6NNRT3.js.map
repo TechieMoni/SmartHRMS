@@ -1,0 +1,7 @@
+{
+  "version": 3,
+  "sources": ["src/app/core/toast.service.ts"],
+  "sourcesContent": ["import { Injectable } from '@angular/core';\r\n\r\nexport interface Toast { id: number; text: string; kind: 'ok' | 'err'; }\r\n\r\n@Injectable({ providedIn: 'root' })\r\nexport class ToastService {\r\n  items: Toast[] = []; private n = 0;\r\n  ok(text: string) { this.push(text, 'ok'); }\r\n  err(text: string) { this.push(text, 'err'); }\r\n  dismiss(id: number) { this.items = this.items.filter(t => t.id !== id); }\r\n  private push(text: string, kind: Toast['kind']) {\r\n    const id = ++this.n; this.items = [...this.items, { id, text, kind }];\r\n    setTimeout(() => this.dismiss(id), kind === 'err' ? 6000 : 4000);\r\n  }\r\n}\r\n"],
+  "mappings": ";;;;;AAKM,IAAO,eAAP,MAAO,cAAY;EADzB,cAAA;AAEE,SAAA,QAAiB,CAAA;AAAY,SAAA,IAAI;;EACjC,GAAG,MAAY;AAAI,SAAK,KAAK,MAAM,IAAI;EAAG;EAC1C,IAAI,MAAY;AAAI,SAAK,KAAK,MAAM,KAAK;EAAG;EAC5C,QAAQ,IAAU;AAAI,SAAK,QAAQ,KAAK,MAAM,OAAO,OAAK,EAAE,OAAO,EAAE;EAAG;EAChE,KAAK,MAAc,MAAmB;AAC5C,UAAM,KAAK,EAAE,KAAK;AAAG,SAAK,QAAQ,CAAC,GAAG,KAAK,OAAO,EAAE,IAAI,MAAM,KAAI,CAAE;AACpE,eAAW,MAAM,KAAK,QAAQ,EAAE,GAAG,SAAS,QAAQ,MAAO,GAAI;EACjE;;;uBARW,eAAY;IAAA;EAAA;;4EAAZ,eAAY,SAAZ,cAAY,WAAA,YADC,OAAM,CAAA;EAAA;;",
+  "names": []
+}

@@ -1,6 +1,6 @@
 export const environment = {
   production: false,
-  apiUrl: 'https://localhost:5001/api',
-  hubUrl: 'https://localhost:5001/hubs/chat',
+  apiUrl: 'http://localhost:8080/api',
+  hubUrl: 'http://localhost:8080/ws',
   features: { signalR: false }
 };

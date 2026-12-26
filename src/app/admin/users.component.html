@@ -18,14 +18,14 @@
       <article *ngFor="let u of shown" class="flex flex-col gap-3 rounded-2xl border border-ink/5 p-3 hover:bg-brand-soft/20 lg:flex-row lg:items-center">
         <span class="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-brand-soft font-bold text-brand">{{ u.name[0] }}</span>
         <div class="min-w-0 flex-1"><p class="truncate font-extrabold">{{ u.name }}</p><p class="truncate text-xs text-ink/55">{{ u.email }}</p></div>
-        <select *ngIf="editable(u); else fixed" class="input lg:!w-44" [ngModel]="u.roleId" (ngModelChange)="tenant.updateUser(u, { roleId: $event })" aria-label="Role"><option *ngFor="let r of roles" [value]="r.id">{{ r.name }}</option></select>
+        <select *ngIf="editable(u); else fixed" class="input lg:!w-44" [ngModel]="u.roleId" (ngModelChange)="change(u, { roleId: $event })" aria-label="Role"><option *ngFor="let r of roles" [value]="r.id">{{ r.name }}</option></select>
         <ng-template #fixed><span class="text-sm font-bold lg:w-44">{{ roleName(u) }}</span></ng-template>
-        <select class="input lg:!w-52" [disabled]="!editable(u)" [ngModel]="u.managerId || ''" (ngModelChange)="tenant.updateUser(u, { managerId: $event })" aria-label="Reports to">
+        <select class="input lg:!w-52" [disabled]="!editable(u)" [ngModel]="u.managerId || ''" (ngModelChange)="change(u, { managerId: $event })" aria-label="Reports to">
           <option value="">No manager</option>
           <ng-container *ngFor="let m of users"><option *ngIf="m.id !== u.id" [value]="m.id">Reports to {{ m.name }}</option></ng-container>
         </select>
         <span class="w-20 rounded-full py-1 text-center text-xs font-bold" [ngClass]="u.active ? 'bg-mint/25' : 'bg-rose/20 text-rose'">{{ u.active ? 'Active' : 'Disabled' }}</span>
-        <button class="btn-ghost w-24 disabled:opacity-40" [disabled]="!editable(u)" (click)="tenant.updateUser(u, { active: !u.active })">{{ u.active ? 'Disable' : 'Enable' }}</button>
+        <button class="btn-ghost w-24 disabled:opacity-40" [disabled]="!editable(u)" (click)="change(u, { active: !u.active })">{{ u.active ? 'Disable' : 'Enable' }}</button>
       </article>
       <p *ngIf="!shown.length" class="py-8 text-center text-sm text-ink/50">No users match.</p>
     </div>

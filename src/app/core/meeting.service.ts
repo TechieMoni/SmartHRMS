@@ -1,51 +1,50 @@
-import { Injectable } from '@angular/core';
-import { myName } from './me';
+import { Injectable, inject } from '@angular/core';
 import { BehaviorSubject, Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
+import { myName } from './me';
+import { ApiService } from './api.service';
+import { TenantService } from './tenant.service';
 
 export type MeetingStatus = 'Upcoming' | 'Live' | 'Completed' | 'Cancelled';
 export type MeetingLocation = 'Online' | 'Conference room';
 export type MeetingRepeat = 'Does not repeat' | 'Daily' | 'Weekly' | 'Monthly';
 
-/** Full meeting model shared by the Dashboard and the Meetings page. */
 export interface Meeting {
-  id: number;
+  id: string;
   title: string;
-  date: string;      // YYYY-MM-DD (local date)
-  time: string;      // HH:mm (24h)
-  endTime: string;   // HH:mm (24h)
+  date: string;
+  time: string;
+  endTime: string;
   when: string;
   record: boolean;
   attendees: number;
   participantNames: string[];
+  participantIds?: string[];
   link?: string;
   status: MeetingStatus;
   agenda?: string;
   description?: string;
   location: MeetingLocation;
   recurring: MeetingRepeat;
-  who?: string;       // team label shown on the dashboard
-  accent?: string;    // colour bar shown on the dashboard
-  timeLabel?: string; // set when the dashboard meeting had no usable time (e.g. "TBD")
+  who?: string;
+  accent?: string;
+  timeLabel?: string;
 }
 
-/** Shape the dashboard renders (unchanged). */
 export interface DashboardMeeting {
-  id: number;
+  id: string;
   title: string;
   time: string;
   who: string;
   accent: string;
 }
 
-/** Local (not UTC) date as YYYY-MM-DD, so "today" is correct in every time zone. */
 export function todayString(): string {
   const d = new Date();
   const p = (n: number) => String(n).padStart(2, '0');
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 }
 
-/** Accepts "10:30 AM", "2 pm", "14:00". Returns HH:mm or null. */
 function parseTime(text: string): string | null {
   const m = /^(\d{1,2})(?::(\d{2}))?\s*(am|pm)?$/i.exec((text || '').trim());
   if (!m) return null;
@@ -84,15 +83,28 @@ function toDashboard(m: Meeting): DashboardMeeting {
   };
 }
 
+function statusOf(raw: string): MeetingStatus {
+  if (raw === 'In progress' || raw === 'Live') return 'Live';
+  if (raw === 'Completed') return 'Completed';
+  if (raw === 'Cancelled') return 'Cancelled';
+  return 'Upcoming';
+}
+
+function localParts(iso: string | undefined, fallbackTime: string) {
+  if (!iso) return { date: todayString(), time: fallbackTime };
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return { date: todayString(), time: fallbackTime };
+  const p = (n: number) => String(n).padStart(2, '0');
+  return { date: `${d.getUTCFullYear()}-${p(d.getUTCMonth() + 1)}-${p(d.getUTCDate())}`, time: `${p(d.getUTCHours())}:${p(d.getUTCMinutes())}` };
+}
+
 @Injectable({ providedIn: 'root' })
 export class MeetingService {
-  private readonly storageKey = 'smart_hrms_meetings_' + (() => { try { return JSON.parse(localStorage.getItem('smart_hrms_session') ?? '{}').companyId; } catch { return ''; } })();
-  private readonly meetingsSubject = new BehaviorSubject<Meeting[]>(this.readMeetings());
+  private api = inject(ApiService);
+  private tenant = inject(TenantService);
+  private readonly meetingsSubject = new BehaviorSubject<Meeting[]>([]);
 
-  /** Every active meeting (full model). Used by the Meetings page. */
   readonly meetings$: Observable<Meeting[]> = this.meetingsSubject.asObservable();
-
-  /** Today's active meetings, sorted by time, in the dashboard's shape. */
   readonly todaysMeetings$: Observable<DashboardMeeting[]> = this.meetings$.pipe(
     map(list => list
       .filter(m => m.date === todayString() && m.status !== 'Cancelled' && m.status !== 'Completed')
@@ -102,35 +114,81 @@ export class MeetingService {
 
   get meetings(): Meeting[] { return this.meetingsSubject.value; }
 
-  /** Quick-add used by the dashboard (today, 1 hour). */
+  async hydrate() {
+    const rows = await this.api.get<any[]>('/meetings').catch(() => []);
+    this.meetingsSubject.next((rows ?? []).map(r => this.fromApi(r)));
+  }
+
   add(meeting: Omit<DashboardMeeting, 'id' | 'accent'>): Meeting {
     const created = this.normalize({
-      id: Date.now(),
+      id: '',
       title: meeting.title,
       time: meeting.time || 'TBD',
       who: meeting.who || 'Team',
       accent: 'bg-brand'
     });
-    this.setMeetings([created, ...this.meetings]);
+    void this.save(created);
     return created;
   }
 
   setMeetings(meetings: Meeting[]): void {
     this.meetingsSubject.next(meetings);
-    try {
-      localStorage.setItem(this.storageKey, JSON.stringify(meetings));
-    } catch { /* storage unavailable – keep in-memory state */ }
+    for (const m of meetings) void this.save(m);
   }
+
+  async save(meeting: Meeting) {
+    const ids = (meeting.participantIds?.length ? meeting.participantIds : meeting.participantNames
+      .map(name => this.tenant.users(this.tenant.companies[0]?.id ?? '').find(u => u.name === name)?.id
+        ?? this.tenant.user('')?.id)
+      .filter(Boolean)) as string[];
+    const people = this.tenant.users(JSON.parse(localStorage.getItem('smart_hrms_session') ?? '{}').companyId);
+    const participantIds = meeting.participantNames.map(n => people.find(u => u.name === n)?.id).filter(Boolean);
+    const body = {
+      title: meeting.title,
+      date: meeting.date,
+      time: meeting.time,
+      endTime: meeting.endTime,
+      startsAt: `${meeting.date}T${meeting.time}:00Z`,
+      endsAt: `${meeting.date}T${meeting.endTime}:00Z`,
+      location: meeting.location,
+      agenda: meeting.agenda ?? '',
+      participantIds: participantIds.length ? participantIds : ids
+    };
+    if (meeting.id) await this.api.put(`/meetings/${meeting.id}`, body);
+    else await this.api.post('/meetings', body);
+    await this.hydrate();
+  }
+
+  async join(id: string) { await this.api.post(`/meetings/${id}/join`); await this.hydrate(); }
+  async complete(id: string) { await this.api.post(`/meetings/${id}/complete`); await this.hydrate(); }
+  async cancel(id: string) { await this.api.post(`/meetings/${id}/cancel`); await this.hydrate(); }
 
   findByTitle(title: string): Meeting | undefined {
     return this.meetings.find(meeting => meeting.title === title);
   }
 
-  findById(id: number): Meeting | undefined {
-    return this.meetings.find(meeting => meeting.id === id);
+  findById(id: string | number): Meeting | undefined {
+    return this.meetings.find(meeting => String(meeting.id) === String(id));
   }
 
-  /** Fills in any missing field, so meetings saved by the old dashboard-only format still load. */
+  private fromApi(raw: any): Meeting {
+    const start = localParts(raw.startsAt, '09:00');
+    const end = localParts(raw.endsAt, addMinutes(start.time, 60));
+    const names = (raw.participantIds ?? []).map((id: string) => this.tenant.user(id)?.name).filter(Boolean);
+    return this.normalize({
+      id: raw.id,
+      title: raw.title,
+      date: start.date,
+      time: start.time,
+      endTime: end.time,
+      status: statusOf(raw.status),
+      agenda: raw.agenda,
+      location: raw.location === 'Conference room' ? 'Conference room' : 'Online',
+      participantIds: raw.participantIds ?? [],
+      participantNames: names.length ? names : [myName()]
+    });
+  }
+
   private normalize(raw: any): Meeting {
     const parsed = parseTime(raw.time ?? '');
     const time = parsed ?? '09:00';
@@ -149,7 +207,7 @@ export class MeetingService {
     }
 
     return {
-      id: raw.id,
+      id: String(raw.id ?? ''),
       title: raw.title,
       date,
       time,
@@ -158,6 +216,7 @@ export class MeetingService {
       record: raw.record ?? true,
       attendees: raw.attendees ?? participantNames.length,
       participantNames,
+      participantIds: raw.participantIds,
       link: raw.link || `https://meet.smarthrms.local/${slug(raw.title || 'meeting')}`,
       status: raw.status || 'Upcoming',
       agenda: raw.agenda ?? '',
@@ -168,18 +227,5 @@ export class MeetingService {
       accent: raw.accent || 'bg-brand',
       timeLabel
     };
-  }
-
-  private readMeetings(): Meeting[] {
-    const today = todayString();
-    const defaults: Meeting[] = [];
-
-    try {
-      const stored = localStorage.getItem(this.storageKey);
-      const parsed = stored ? JSON.parse(stored) : null;
-      return Array.isArray(parsed) ? parsed.map(item => this.normalize(item)) : defaults;
-    } catch {
-      return defaults;
-    }
   }
 }

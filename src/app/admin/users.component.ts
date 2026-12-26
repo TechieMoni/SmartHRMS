@@ -16,11 +16,14 @@ export class UsersComponent {
   get roles() { return this.tenant.roles(this.auth.companyId).filter(r => r.id !== 'super' && this.auth.covers(r.permissions)); }
   roleName(u: User) { return this.tenant.role(u.roleId)?.name; }
   editable(u: User) { return u.id !== this.auth.currentUser?.id && this.auth.covers(this.tenant.role(u.roleId)?.permissions); }
-  add() {
+  async add() {
     if (!this.roles.some(r => r.id === this.form.roleId)) { this.error = 'Choose a role.'; return; }
     try {
-      this.tenant.addUser(this.auth.companyId, this.form);
+      await this.tenant.addUser(this.auth.companyId, this.form);
       this.form = { name: '', email: '', password: '', roleId: 'employee' }; this.error = ''; this.open = false;
     } catch (e: any) { this.error = e.message; }
+  }
+  async change(u: User, patch: Partial<Pick<User, 'roleId' | 'active' | 'managerId'>>) {
+    try { await this.tenant.updateUser(u, patch); } catch (e: any) { this.error = e.message; }
   }
 }

@@ -1,0 +1,7 @@
+{
+  "version": 3,
+  "sources": ["src/app/core/auth.guard.ts"],
+  "sourcesContent": ["import { inject } from '@angular/core';\r\nimport { CanActivateFn, Router } from '@angular/router';\r\nimport { AuthService } from './auth.service';\r\n\r\nexport const authGuard: CanActivateFn = () => {\r\n  const auth = inject(AuthService);\r\n  const router = inject(Router);\r\n  return auth.isAuthenticated ? true : router.createUrlTree(['/auth']);\r\n};\r\n\r\nexport const loginGuard: CanActivateFn = () => {\r\n  const auth = inject(AuthService);\r\n  const router = inject(Router);\r\n  return auth.isAuthenticated ? router.createUrlTree(['/dashboard']) : true;\r\n};\r\n\nexport const permissionGuard = (key: string): CanActivateFn => () => {\n  const auth = inject(AuthService);\n  return auth.can(key) ? true : inject(Router).createUrlTree([auth.isAuthenticated ? '/dashboard' : '/auth']);\n};\n"],
+  "mappings": ";;;;;;;;;AAIO,IAAM,YAA2B,MAAK;AAC3C,QAAM,OAAO,OAAO,WAAW;AAC/B,QAAM,SAAS,OAAO,MAAM;AAC5B,SAAO,KAAK,kBAAkB,OAAO,OAAO,cAAc,CAAC,OAAO,CAAC;AACrE;AAEO,IAAM,aAA4B,MAAK;AAC5C,QAAM,OAAO,OAAO,WAAW;AAC/B,QAAM,SAAS,OAAO,MAAM;AAC5B,SAAO,KAAK,kBAAkB,OAAO,cAAc,CAAC,YAAY,CAAC,IAAI;AACvE;AAEO,IAAM,kBAAkB,CAAC,QAA+B,MAAK;AAClE,QAAM,OAAO,OAAO,WAAW;AAC/B,SAAO,KAAK,IAAI,GAAG,IAAI,OAAO,OAAO,MAAM,EAAE,cAAc,CAAC,KAAK,kBAAkB,eAAe,OAAO,CAAC;AAC5G;",
+  "names": []
+}

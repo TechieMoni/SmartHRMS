@@ -27,12 +27,12 @@ export class AssetsComponent {
   }
   who(id?: string) { return this.tenant.user(id ?? '')?.name ?? ''; }
   private refresh() { this.mine = this.svc.mine(); this.all = this.manage ? this.svc.all() : []; this.build(); }
-  private act(fn: () => void, ok: string) { try { fn(); this.toast.ok(ok); } catch (e: any) { this.toast.err(e.message); } this.refresh(); }
-  add() {
+  private async act(fn: () => void | Promise<void>, ok: string) { try { await fn(); this.toast.ok(ok); } catch (e: any) { this.toast.err(e.message); } this.refresh(); }
+  async add() {
     this.fe = {}; this.error = '';
     if (!this.f.tag.trim()) this.fe['tag'] = 'Enter the asset tag.'; if (!this.f.name.trim()) this.fe['name'] = 'Enter the asset name.';
     if (Object.keys(this.fe).length) { this.error = 'Please fix the highlighted fields.'; return; }
-    try { this.svc.add(this.f.tag, this.f.type, this.f.name, this.f.serial); this.open = false; this.f = { tag: '', type: 'Laptop', name: '', serial: '' }; this.toast.ok('Asset added.'); this.refresh(); }
+    try { await this.svc.add(this.f.tag, this.f.type, this.f.name, this.f.serial); this.open = false; this.f = { tag: '', type: 'Laptop', name: '', serial: '' }; this.toast.ok('Asset added.'); this.refresh(); }
     catch (e: any) { if (/tag/i.test(e.message)) this.fe['tag'] = e.message; else this.error = e.message; }
   }
   assign(a: Asset) { if (!this.pick[a.id]) { this.toast.err('Choose an employee first.'); return; } this.act(() => this.svc.assign(a.id, this.pick[a.id]), 'Asset assigned.'); }

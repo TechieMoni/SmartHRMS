@@ -16,7 +16,7 @@
         <div class="min-w-0 flex-1"><h2 class="truncate font-display text-lg font-extrabold">{{ c.name }}</h2><p class="text-xs text-ink/50">Code: {{ c.code }}</p></div>
         <span class="rounded-full px-3 py-1 text-xs font-bold" [ngClass]="c.active ? 'bg-mint/25' : 'bg-rose/20 text-rose'">{{ c.active ? 'Active' : 'Disabled' }}</span>
       </div>
-      <div class="mt-4 flex items-center justify-between border-t border-ink/10 pt-4"><span class="text-sm text-ink/55">{{ tenant.users(c.id).length }} users</span><button class="btn-ghost" (click)="tenant.toggleCompany(c)">{{ c.active ? 'Disable' : 'Enable' }}</button></div>
+      <div class="mt-4 flex items-center justify-between border-t border-ink/10 pt-4"><span class="text-sm text-ink/55">{{ tenant.companyUsers(c.id) }} users</span><button class="btn-ghost" (click)="toggle(c)">{{ c.active ? 'Disable' : 'Enable' }}</button></div>
     </article>
   </div>
   <div *ngIf="open" class="fixed inset-0 z-50 grid place-items-center bg-ink/60 p-4 backdrop-blur-md">

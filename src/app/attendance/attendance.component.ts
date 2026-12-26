@@ -100,10 +100,10 @@ export class AttendanceComponent {
     this.regularizationError = ''; this.regularizationModal = true;
   }
   closeRegularization() { this.regularizationModal = false; }
-  submitRegularization() {
+  async submitRegularization() {
     if (!this.selectedDay) return;
     try {
-      this.att.request(this.selectedDay.date, this.regularizationCategory, this.regularizationPunchIn, this.regularizationPunchOut, this.regularizationReason);
+      await this.att.request(this.selectedDay.date, this.regularizationCategory, this.regularizationPunchIn, this.regularizationPunchOut, this.regularizationReason);
       this.regularizationModal = false; this.buildMonth();
     } catch (e: any) { this.regularizationError = e.message; }
   }

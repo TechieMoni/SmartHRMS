@@ -35,11 +35,11 @@ export class TimesheetsComponent {
   day(i: number) { return this.lines.reduce((n, l) => n + (+l.hours[i] || 0), 0); }
   get week$() { return this.lines.reduce((n, l) => n + this.row(l), 0); }
   get billable() { return this.lines.filter(l => this.projects.find(p => p.id === l.projectId)?.billable).reduce((n, l) => n + this.row(l), 0); }
-  private run(fn: () => void, ok: string) { this.error = ''; try { fn(); this.toast.ok(ok); this.load(); } catch (e: any) { this.error = e.message; this.toast.err(e.message); } }
+  private async run(fn: () => void | Promise<void>, ok: string) { this.error = ''; try { await fn(); this.toast.ok(ok); this.load(); } catch (e: any) { this.error = e.message; this.toast.err(e.message); } }
   saveDraft() { this.run(() => this.svc.save(this.week, this.lines), 'Draft saved.'); }
   submit() { this.run(() => this.svc.submit(this.week, this.lines), 'Timesheet submitted for approval.'); }
-  addProject() {
-    this.pe = ''; try { this.svc.addProject(this.pf.code, this.pf.name, this.pf.billable); this.pf = { code: '', name: '', billable: true }; this.projects = this.svc.projects(); this.toast.ok('Project added.'); } catch (e: any) { this.pe = e.message; }
+  async addProject() {
+    this.pe = ''; try { await this.svc.addProject(this.pf.code, this.pf.name, this.pf.billable); this.pf = { code: '', name: '', billable: true }; this.projects = this.svc.projects(); this.toast.ok('Project added.'); } catch (e: any) { this.pe = e.message; }
   }
-  toggle(p: Project) { try { this.svc.toggleProject(p.id); this.projects = this.svc.projects(); } catch (e: any) { this.toast.err(e.message); } }
+  async toggle(p: Project) { try { await this.svc.toggleProject(p.id); this.projects = this.svc.projects(); } catch (e: any) { this.toast.err(e.message); } }
 }

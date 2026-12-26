@@ -1,21 +1,24 @@
 import { Injectable, inject } from '@angular/core';
 import { AuthService } from './auth.service';
-import { CompanyStore } from './company-store';
+import { ApiService } from './api.service';
 
 export interface Note { id: string; userId: string; text: string; link: string; at: number; read: boolean; }
 
 @Injectable({ providedIn: 'root' })
 export class NotificationService {
-  private store = inject(CompanyStore); private auth = inject(AuthService);
-  private all() { return this.store.read<Note[]>('notes', []); }
-  push(userId: string, text: string, link: string) {
-    this.store.write('notes', [{ id: this.store.id(), userId, text, link, at: Date.now(), read: false }, ...this.all()].slice(0, 500));
+  private auth = inject(AuthService); private api = inject(ApiService);
+  private cache: Note[] = [];
+  async hydrate() {
+    const rows = await this.api.get<any[]>('/notifications').catch(() => []);
+    this.cache = (rows ?? []).map(n => ({ id: n.id, userId: n.userId, text: n.title || n.body, link: n.body || '/notifications', at: Date.parse(n.at), read: n.readFlag }));
   }
-  mine() { return this.all().filter(n => n.userId === this.auth.currentUser?.id); }
+  push(_userId: string, _text: string, _link: string) { /* server creates notifications */ }
+  mine() { return this.cache.filter(n => n.userId === this.auth.currentUser?.id); }
   unread() { return this.mine().filter(n => !n.read).length; }
-  markRead(id?: string) {
-    const me = this.auth.currentUser?.id;
-    this.store.write('notes', this.all().map(n => n.userId === me && (!id || n.id === id) ? { ...n, read: true } : n));
+  async markRead(id?: string) {
+    if (id) await this.api.post(`/notifications/${id}/read`);
+    else await this.api.post('/notifications/read-all');
+    await this.hydrate();
   }
-  clear() { this.store.write('notes', this.all().filter(n => n.userId !== this.auth.currentUser?.id)); }
+  async clear() { await this.api.delete('/notifications'); await this.hydrate(); }
 }

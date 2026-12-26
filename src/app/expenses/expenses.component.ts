@@ -17,14 +17,14 @@ export class ExpensesComponent {
   sum(list: Claim[], s: string) { return list.filter(c => c.status === s).reduce((n, c) => n + c.amount, 0); }
   who(id: string) { return this.tenant.user(id)?.name ?? ''; }
   private refresh() { this.mine = this.svc.mine(); this.all = this.auth.can('employees.all') ? this.svc.all() : []; }
-  submit() {
+  async submit() {
     this.fe = {}; this.error = ''; const f = this.f;
     if (!(f.amount && f.amount > 0)) this.fe['amount'] = 'Enter the amount spent.';
     if (!f.date) this.fe['date'] = 'Choose the expense date.'; else if (f.date > this.today) this.fe['date'] = 'The date cannot be in the future.';
     if (f.desc.trim().length < 5) this.fe['desc'] = 'Describe what this was for (5+ characters).';
     if (Object.keys(this.fe).length) { this.error = 'Please fix the highlighted fields.'; return; }
-    try { this.svc.submit(f.cat, f.amount!, f.date, f.desc); this.open = false; this.f = { ...this.f, amount: null, desc: '' }; this.toast.ok('Claim submitted for approval.'); this.refresh(); }
+    try { await this.svc.submit(f.cat, f.amount!, f.date, f.desc); this.open = false; this.f = { ...this.f, amount: null, desc: '' }; this.toast.ok('Claim submitted for approval.'); this.refresh(); }
     catch (e: any) { this.error = e.message; this.toast.err(e.message); }
   }
-  withdraw(c: Claim) { this.svc.withdraw(c.id); this.toast.ok('Claim withdrawn.'); this.refresh(); }
+  async withdraw(c: Claim) { await this.svc.withdraw(c.id); this.toast.ok('Claim withdrawn.'); this.refresh(); }
 }

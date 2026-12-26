@@ -7,7 +7,7 @@ import { Subscription } from 'rxjs';
 import { Meeting as SharedMeeting, MeetingService } from '../core/meeting.service';
 
 interface Meeting {
-  id: number;
+  id: string;
   title: string;
   date: string;
   time: string;
@@ -50,7 +50,7 @@ export class MeetingsComponent implements OnInit, OnDestroy {
   activeView: 'Schedule' | 'Calendar' = 'Schedule';
   statusFilter: 'All' | 'Upcoming' | 'Live' | 'Completed' = 'All';
   search = '';
-  editingId: number | null = null;
+  editingId: string | null = null;
   cancelMeeting: Meeting | null = null;
   activeMeeting: Meeting | null = null;
   meetingModal = false;
@@ -110,7 +110,7 @@ export class MeetingsComponent implements OnInit, OnDestroy {
       const meetingTitle = params['title'];
       let meeting: Meeting | undefined;
 
-      if (meetingId) meeting = this.upcoming.find(item => item.id === +meetingId);
+      if (meetingId) meeting = this.upcoming.find(item => item.id === String(meetingId));
       if (!meeting && meetingTitle) meeting = this.upcoming.find(item => item.title.toLowerCase() === String(meetingTitle).toLowerCase());
 
       if (meeting) this.join(meeting);
@@ -200,7 +200,7 @@ export class MeetingsComponent implements OnInit, OnDestroy {
     const endLabel = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit' }).format(end);
 
     const meeting: Meeting = {
-      id: this.editingId || Date.now(),
+      id: this.editingId || '',
       title: this.form.title.trim(),
       date: this.form.date,
       time: this.form.time,
@@ -226,9 +226,7 @@ export class MeetingsComponent implements OnInit, OnDestroy {
       this.success = 'Meeting scheduled and a join link was created.';
     }
 
-    this.meetingService.setMeetings([...this.upcoming]);
-
-    this.resetForm();
+    void this.meetingService.save(meeting).then(() => this.resetForm()).catch((e: any) => this.error = e.message);
   }
 
   edit(meeting: Meeting): void {
@@ -271,7 +269,7 @@ export class MeetingsComponent implements OnInit, OnDestroy {
     this.recordingOn = false;
     this.recordingSeconds = 0;
     meeting.status = 'Live';
-    this.meetingService.setMeetings([...this.upcoming]);
+    void this.meetingService.join(meeting.id);
     this.micOn = true;
     this.cameraOn = true;
     this.sharingScreen = false;
@@ -301,7 +299,7 @@ export class MeetingsComponent implements OnInit, OnDestroy {
 
       meeting.status = 'Completed';
       this.upcoming = this.upcoming.filter(item => item.id !== meeting.id);
-      this.meetingService.setMeetings([...this.upcoming]);
+      await this.meetingService.complete(meeting.id);
     } finally {
       this.stopScreenShare();
       this.stopLocalPreview();
@@ -328,7 +326,7 @@ export class MeetingsComponent implements OnInit, OnDestroy {
     if (!this.cancelMeeting) return;
     this.cancelMeeting.status = 'Cancelled';
     this.upcoming = this.upcoming.filter(meeting => meeting.id !== this.cancelMeeting?.id);
-    this.meetingService.setMeetings([...this.upcoming]);
+    void this.meetingService.cancel(this.cancelMeeting.id);
     this.success = `${this.cancelMeeting.title} was cancelled.`;
     this.cancelMeeting = null;
   }

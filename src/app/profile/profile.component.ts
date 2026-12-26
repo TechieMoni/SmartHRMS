@@ -41,19 +41,19 @@ export class ProfileComponent {
 
   startEdit() { this.tab = 'Overview'; this.editProfile = { ...this.profile }; this.error = this.success = ''; this.editing = true; }
   cancelEdit() { this.editProfile = { ...this.profile }; this.error = ''; this.editing = false; }
-  saveEdit() {
+  async saveEdit() {
     this.error = this.success = '';
     try {
       const { phone, location, bio } = this.editProfile;
-      this.tenant.updateSelf({ phone: phone.trim(), location: location.trim(), bio: bio.trim() });
+      await this.tenant.updateSelf({ phone: phone.trim(), location: location.trim(), bio: bio.trim() });
       this.profile = this.load(); this.editing = false; this.success = 'Profile updated successfully.';
     } catch (e: any) { this.error = e.message; }
   }
-  changePassword() {
+  async changePassword() {
     this.error = this.success = '';
     try {
       if (this.pw.next !== this.pw.confirm) throw new Error('The new passwords do not match.');
-      this.tenant.changePassword(this.pw.current, this.pw.next);
+      await this.tenant.changePassword(this.pw.current, this.pw.next);
       this.pw = { current: '', next: '', confirm: '' }; this.success = 'Password changed.';
     } catch (e: any) { this.error = e.message; }
   }
