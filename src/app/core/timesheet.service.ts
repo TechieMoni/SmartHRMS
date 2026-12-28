@@ -1,4 +1,5 @@
 import { Injectable, inject } from '@angular/core';
+import { ActivityService } from './activity.service';
 import { AuditService } from './audit.service';
 import { AuthService } from './auth.service';
 import { NotificationService } from './notification.service';
@@ -6,7 +7,10 @@ import { TenantService } from './tenant.service';
 import { ApiService } from './api.service';
 
 export interface Project { id: string; code: string; name: string; billable: boolean; active: boolean; }
-export interface TLine { projectId: string; hours: number[]; note: string; }
+/** `other` is the typed project name, used only when projectId is OTHER. */
+export interface TLine { projectId: string; other?: string; hours: number[]; note: string; }
+export const OTHER = 'other';
+export const lineName = (l: TLine, projects: Project[]) => l.projectId === OTHER ? `${l.other || 'Not named'} (other project)` : projects.find(p => p.id === l.projectId)?.name ?? 'Other project';
 export interface Sheet { lines: TLine[]; status: 'Draft' | 'Submitted' | 'Approved' | 'Rejected'; reason?: string; decidedBy?: string; }
 export const iso = (d: Date) => d.toLocaleDateString('en-CA');
 export const mondayOf = (offset = 0) => { const d = new Date(); d.setDate(d.getDate() - ((d.getDay() + 6) % 7) + offset * 7); return iso(d); };

@@ -4,6 +4,8 @@
 @tailwind utilities;
 
 @layer base {
+  :root { --c-ink: 23 19 46; --c-paper: 245 243 251; --c-brand: 91 61 245; --c-brand-soft: 233 228 255; --c-brand-dark: 63 37 201; --surface: 255 255 255; }
+  html.dark { --c-ink: 244 242 255; --c-paper: 13 12 25; --c-brand: 91 61 245; --c-brand-text: 198 187 255; --c-brand-soft: 52 45 102; --c-brand-dark: 106 82 245; --surface: 34 31 56; color-scheme: dark; }
   body { @apply bg-paper text-ink font-sans antialiased; }
   :focus-visible { @apply outline-2 outline-offset-2 outline-brand; }
 }
@@ -15,3 +17,88 @@
   .input { @apply w-full rounded-xl border border-ink/15 bg-white px-4 py-2.5 text-sm placeholder:text-ink/40 focus:border-brand focus:ring-2 focus:ring-brand/20 outline-none; }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+/* Dark mode: white cards become the dark surface, and bright solid backgrounds keep dark text. */
+html.dark .bg-white, html.dark .panel, html.dark .input { background-color: rgb(var(--surface)); }
+/* Feature cards and toasts sit slightly above the page; the sidebar stays darkest. */
+html.dark .bg-ink { background-color: #1b1836; }
+html.dark aside.bg-ink { background-color: #0a0914; }
+html.dark .bg-ink\/50, html.dark .bg-ink\/60, html.dark .bg-ink\/70 { background-color: rgb(0 0 0 / .65); }
+html.dark .bg-mint, html.dark .bg-sun { --c-ink: 23 19 46; color: rgb(23 19 46); }
+/* Brand as a text colour needs a lighter shade on dark surfaces; brand as a background stays the same as light mode. */
+html.dark .text-brand, html.dark [class*="text-brand/"] { color: rgb(var(--c-brand-text)); }
+html.dark .bg-white\/95 { background-color: rgb(var(--surface) / .95); }
+html.dark [class*="text-ink/3"] { color: rgb(var(--c-ink) / .5); }
+html.dark [class*="radial-gradient(circle_at_top_right"] { background-image: radial-gradient(circle at top right, rgba(129,104,255,.14), transparent 28%), linear-gradient(145deg, rgb(24 22 40), rgb(29 26 48)); }
+html.dark .btn-brand { color: #fff; }
+/* The page does not scroll behind an open popup window */
+html:has(dialog[open]) { overflow: hidden; }
+html.dark ::selection { background: rgb(var(--c-brand) / .4); }
+
+/* ---- Dark mode legibility: clearer secondary text, edges and badges. Light mode is not touched. ---- */
+html.dark .text-ink\/30 { color: rgb(var(--c-ink) / 0.62); }
+html.dark .placeholder\:text-ink\/30::placeholder { color: rgb(var(--c-ink) / .6); }
+html.dark .text-ink\/35 { color: rgb(var(--c-ink) / 0.62); }
+html.dark .placeholder\:text-ink\/35::placeholder { color: rgb(var(--c-ink) / .6); }
+html.dark .text-ink\/40 { color: rgb(var(--c-ink) / 0.66); }
+html.dark .placeholder\:text-ink\/40::placeholder { color: rgb(var(--c-ink) / .6); }
+html.dark .text-ink\/45 { color: rgb(var(--c-ink) / 0.72); }
+html.dark .placeholder\:text-ink\/45::placeholder { color: rgb(var(--c-ink) / .6); }
+html.dark .text-ink\/50 { color: rgb(var(--c-ink) / 0.76); }
+html.dark .placeholder\:text-ink\/50::placeholder { color: rgb(var(--c-ink) / .6); }
+html.dark .text-ink\/55 { color: rgb(var(--c-ink) / 0.8); }
+html.dark .placeholder\:text-ink\/55::placeholder { color: rgb(var(--c-ink) / .6); }
+html.dark .text-ink\/60 { color: rgb(var(--c-ink) / 0.84); }
+html.dark .placeholder\:text-ink\/60::placeholder { color: rgb(var(--c-ink) / .6); }
+html.dark .text-ink\/65 { color: rgb(var(--c-ink) / 0.86); }
+html.dark .placeholder\:text-ink\/65::placeholder { color: rgb(var(--c-ink) / .6); }
+html.dark .text-ink\/70 { color: rgb(var(--c-ink) / 0.9); }
+html.dark .placeholder\:text-ink\/70::placeholder { color: rgb(var(--c-ink) / .6); }
+html.dark .text-ink\/75 { color: rgb(var(--c-ink) / 0.92); }
+html.dark .placeholder\:text-ink\/75::placeholder { color: rgb(var(--c-ink) / .6); }
+html.dark .text-white\/30 { color: rgba(255,255,255,0.62); }
+html.dark .text-white\/35 { color: rgba(255,255,255,0.66); }
+html.dark .text-white\/40 { color: rgba(255,255,255,0.7); }
+html.dark .text-white\/45 { color: rgba(255,255,255,0.74); }
+html.dark .text-white\/50 { color: rgba(255,255,255,0.78); }
+html.dark .text-white\/55 { color: rgba(255,255,255,0.82); }
+html.dark .text-white\/60 { color: rgba(255,255,255,0.86); }
+html.dark .text-white\/65 { color: rgba(255,255,255,0.88); }
+html.dark .text-white\/70 { color: rgba(255,255,255,0.92); }
+html.dark .border-ink\/5 { border-color: rgb(var(--c-ink) / 0.14); }
+html.dark .ring-ink\/5 { --tw-ring-color: rgb(var(--c-ink) / 0.14); }
+html.dark .border-ink\/10 { border-color: rgb(var(--c-ink) / 0.2); }
+html.dark .ring-ink\/10 { --tw-ring-color: rgb(var(--c-ink) / 0.2); }
+html.dark .border-ink\/15 { border-color: rgb(var(--c-ink) / 0.26); }
+html.dark .ring-ink\/15 { --tw-ring-color: rgb(var(--c-ink) / 0.26); }
+html.dark .border-ink\/20 { border-color: rgb(var(--c-ink) / 0.3); }
+html.dark .ring-ink\/20 { --tw-ring-color: rgb(var(--c-ink) / 0.3); }
+html.dark .border-white\/10 { border-color: rgba(255,255,255,0.2); }
+html.dark .border-white\/30 { border-color: rgba(255,255,255,0.4); }
+html.dark .border-white\/40 { border-color: rgba(255,255,255,0.5); }
+html.dark .divide-ink\/10 > :not([hidden]) ~ :not([hidden]) { border-color: rgb(var(--c-ink) / .2); }
+html.dark .divide-ink\/5 > :not([hidden]) ~ :not([hidden]) { border-color: rgb(var(--c-ink) / .14); }
+html.dark .bg-ink\/5 { background-color: rgb(var(--c-ink) / .1); }
+html.dark .bg-ink\/10 { background-color: rgb(var(--c-ink) / .16); }
+html.dark .bg-ink\/15 { background-color: rgb(var(--c-ink) / .2); }
+html.dark .input, html.dark select, html.dark textarea { border-color: rgb(var(--c-ink) / .3); color: rgb(var(--c-ink)); }
+html.dark ::placeholder { color: rgb(var(--c-ink) / .6); opacity: 1; }
+html.dark .panel, html.dark .bg-white { border-color: rgb(var(--c-ink) / .2); }
+html.dark .bg-rose { background-color: #C92F69; color: #fff; }
+html.dark .text-rose { color: #FF93B2; }
+html.dark .btn-ghost { border-color: rgb(var(--c-ink) / .3); }
+html.dark .bg-white\/25, html.dark .bg-white\/35, html.dark .bg-white\/45 { background-color: rgb(255 255 255 / .16); }
+html.dark .opacity-80 { opacity: .95; }
+html.dark .opacity-70, html.dark .opacity-65 { opacity: .9; }
+html.dark .opacity-60 { opacity: .85; }
+html.dark .opacity-50 { opacity: .85; }
+html.dark table thead { color: rgb(var(--c-ink) / .8); }
+/* Chart bars and legend dots (empty elements) need a stronger tint than text badges do. */
+html.dark .bg-brand-soft:empty { background-color: #8f80e0; }
+html.dark .text-mint\/70 { color: rgb(39 211 162 / .85); }
+html.dark { --tree-line: rgb(143 128 224 / .6); }
+
+/* ---- Chart colours, checked for colour-blind readers on the light and dark cards. "-on" is the text colour on top. ---- */
+:root { --viz-main: #5b3df5; --viz-good: #16a07a; --viz-warn: #eda100; --viz-bad: #c2255c; --viz-away: #5b3df5; --viz-none: #a5a2b3; --viz-good-on: #17132e; --viz-warn-on: #17132e; --viz-bad-on: #fff; --viz-away-on: #fff; --viz-none-on: #17132e; }
+html.dark { --viz-main: #8f80e0; --viz-good: #1baf7a; --viz-warn: #c98500; --viz-bad: #d6457a; --viz-away: #7f8cf5; --viz-none: #8d89a3; --viz-bad-on: #17132e; --viz-away-on: #17132e; }
+.viz-hit:hover .viz-mark, .viz-hit:focus-visible .viz-mark, .viz-mark.viz-hit:hover { filter: brightness(1.12); }

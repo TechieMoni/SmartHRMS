@@ -1,11 +1,12 @@
 import { Injectable, inject } from '@angular/core';
+import { ActivityService } from './activity.service';
 import { AuditService } from './audit.service';
 import { AuthService } from './auth.service';
 import { NotificationService } from './notification.service';
 import { TenantService } from './tenant.service';
 import { ApiService } from './api.service';
 
-export interface Claim { id: string; userId: string; cat: string; amount: number; date: string; desc: string; status: 'Pending' | 'Approved' | 'Rejected' | 'Reimbursed' | 'Withdrawn'; at: number; decidedBy?: string; paidMonth?: string; }
+export interface Claim { id: string; userId: string; cat: string; amount: number; date: string; desc: string; status: 'Pending' | 'Approved' | 'Rejected' | 'Reimbursed' | 'Withdrawn'; at: number; decidedBy?: string; note?: string; paidMonth?: string; }
 export const EXPENSE_CATS = ['Travel', 'Meals', 'Accommodation', 'Internet and phone', 'Training', 'Office supplies', 'Other'];
 
 @Injectable({ providedIn: 'root' })
@@ -29,8 +30,9 @@ export class ExpenseService {
     if (!this.auth.can('leave.approve')) return [];
     const ids = this.tenant.scope().map(u => u.id); return this.cache.filter(c => ids.includes(c.userId));
   }
-  async decide(id: string, status: 'Approved' | 'Rejected') {
-    await this.api.post(`/expenses/${id}/${status === 'Approved' ? 'approve' : 'reject'}`);
+  async decide(id: string, status: 'Approved' | 'Rejected', note = '') {
+    if (status === 'Rejected' && !note.trim()) throw new Error('Give a reason for rejecting.');
+    await this.api.post(`/expenses/${id}/${status === 'Approved' ? 'approve' : 'reject'}`, note.trim() ? { note: note.trim() } : {});
     await this.hydrate();
   }
   pending(uid: string) { return this.cache.filter(c => c.userId === uid && c.status === 'Approved').reduce((n, c) => n + c.amount, 0); }

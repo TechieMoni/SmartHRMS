@@ -107,12 +107,16 @@ export class MeetingService {
   readonly meetings$: Observable<Meeting[]> = this.meetingsSubject.asObservable();
   readonly todaysMeetings$: Observable<DashboardMeeting[]> = this.meetings$.pipe(
     map(list => list
-      .filter(m => m.date === todayString() && m.status !== 'Cancelled' && m.status !== 'Completed')
+      .filter(m => m.date === todayString() && m.status !== 'Cancelled' && m.status !== 'Completed' && m.participantNames.includes(myName()))
       .sort((a, b) => a.time.localeCompare(b.time))
       .map(toDashboard))
   );
 
-  get meetings(): Meeting[] { return this.meetingsSubject.value; }
+  private get storageKey() { return 'smart_hrms_meetings_' + (() => { try { return JSON.parse(localStorage.getItem('smart_hrms_session') ?? '{}').companyId; } catch { return ''; } })(); }
+  private loadedKey = '';
+  private sync() { this.loadedKey = this.storageKey; }
+
+  get meetings(): Meeting[] { this.sync(); return this.meetingsSubject.value; }
 
   async hydrate() {
     const rows = await this.api.get<any[]>('/meetings').catch(() => []);
@@ -132,6 +136,7 @@ export class MeetingService {
   }
 
   setMeetings(meetings: Meeting[]): void {
+    this.loadedKey = this.storageKey;
     this.meetingsSubject.next(meetings);
     for (const m of meetings) void this.save(m);
   }

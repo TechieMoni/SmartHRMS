@@ -1,5 +1,7 @@
+import { ActivatedRoute } from '@angular/router';
 import { Component, inject } from '@angular/core';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
+import { ActivityService } from '../core/activity.service';
 import { AuthService } from '../core/auth.service';
 import { ToastService } from '../core/toast.service';
 import { WorkplaceApi, DocFile } from '../core/workplace.service';
@@ -17,6 +19,9 @@ export class DocumentsComponent {
     return this.files.filter(f => (this.folder === 'All' || f.folder === this.folder) && (!term || (f.name + f.folder + f.type).toLowerCase().includes(term)))
       .sort((a, b) => this.sort === 'Name' ? a.name.localeCompare(b.name) : this.sort === 'Largest' ? b.bytes - a.bytes : this.sort === 'Oldest' ? a.date.localeCompare(b.date) : b.date.localeCompare(a.date));
   }
+  starredOnly = false;
+  get starredCount() { return this.files.filter(f => f.starred).length; }
+  get foldersUsed() { return new Set(this.files.map(f => f.folder)).size; }
   get totalSize() { const b = this.files.reduce((n, f) => n + f.bytes, 0); return b >= 1048576 ? `${(b / 1048576).toFixed(1)} MB` : `${Math.round(b / 1024)} KB`; }
 
   async upload(event: Event) {

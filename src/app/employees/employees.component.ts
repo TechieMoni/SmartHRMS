@@ -1,3 +1,4 @@
+import { ActivatedRoute } from '@angular/router';
 import { Component, inject } from '@angular/core';
 import { AuthService } from '../core/auth.service';
 import { AssetService } from '../core/asset.service';
@@ -5,9 +6,10 @@ import { LeaveService } from '../core/leave.service';
 import { OrgService } from '../core/org.service';
 import { TenantService } from '../core/tenant.service';
 import { User } from '../core/rbac';
+import { validBirthday } from '../core/birthday';
 import { ToastService } from '../core/toast.service';
 
-const blank = () => ({ name: '', email: '', password: '', roleId: 'employee', title: '', dept: '', joinDate: '', managerId: '' });
+const blank = () => ({ name: '', email: '', password: '', roleId: 'employee', title: '', dept: '', joinDate: '', birthday: '', managerId: '' });
 
 @Component({ selector: 'app-employees', templateUrl: './employees.component.html' })
 export class EmployeesComponent {
@@ -15,7 +17,8 @@ export class EmployeesComponent {
   fe: Record<string, string> = {};
   statuses = ['All', 'Onboarding', 'Probation', 'Active', 'Disabled'];
   checklist = ['Upload ID and address proof', 'Sign offer letter', 'Bank and PF details', 'Laptop and access card', 'Policy acknowledgement'];
-  q = ''; status = 'All'; dept = '';
+  private route = inject(ActivatedRoute);
+  q = this.route.snapshot.queryParamMap.get('q') ?? ''; status = 'All'; dept = '';
   adding = false; form = blank(); error = ''; saved = '';
   id = ''; tab = 'Profile'; edit: Partial<User> = {}; confirming = false;
 
@@ -44,17 +47,17 @@ export class EmployeesComponent {
   toggleExit(u: User, i: number) { const t = this.exitTasks.map((_, n) => n === i ? !u.exit?.tasks[n] : !!u.exit?.tasks[n]); this.run(() => this.tenant.updateEmployee(u.id, { exit: { ...u.exit!, tasks: t } }), 'Checklist updated.'); }
   cancelExit(u: User) { this.run(() => this.tenant.updateEmployee(u.id, { exit: undefined }), 'Offboarding cancelled.'); }
   finishExit(u: User) {
-    this.run(async () => {
+    this.run(() => {
       if (!u.exit || u.exit.tasks.some(t => !t)) throw new Error('Complete every checklist item first.');
       if (u.exit.lastDay > new Date().toLocaleDateString('en-CA')) throw new Error(`The last working day is ${u.exit.lastDay}. You can complete the exit on or after that date.`);
       if (this.assets.assignedTo(u.id)) throw new Error('This person still holds company assets. Mark them returned in Assets.');
-      await this.tenant.updateEmployee(u.id, { status: 'Exited' }); await this.tenant.updateUser(u, { active: false });
+      this.tenant.updateEmployee(u.id, { status: 'Exited' }); this.tenant.updateUser(u, { active: false });
     }, 'Exit completed. The login is disabled.');
   }
 
   importOpen = false; csvText = ''; csvRows: { line: number; d: Record<string, string>; errors: string[] }[] = [];
-  private cols = ['name', 'email', 'password', 'role', 'title', 'dept', 'joinDate', 'managerEmail'];
-  template() { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([this.cols.join(',') + '\r\nAsha Rao,asha@example.com,Welcome@123,Employee,Developer,Engineering,2027-01-05,manager@acme.com'], { type: 'text/csv' })); a.download = 'employee-import-template.csv'; a.click(); URL.revokeObjectURL(a.href); }
+  private cols = ['name', 'email', 'password', 'role', 'title', 'dept', 'joinDate', 'birthday', 'managerEmail'];
+  template() { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([this.cols.join(',') + '\r\nAsha Rao,asha@example.com,Welcome@123,Employee,Developer,Engineering,2027-01-05,03-14,manager@acme.com'], { type: 'text/csv' })); a.download = 'employee-import-template.csv'; a.click(); URL.revokeObjectURL(a.href); }
   onFile(e: Event) { const f = (e.target as HTMLInputElement).files?.[0]; if (!f) return; const r = new FileReader(); r.onload = () => { this.csvText = String(r.result); this.parse(); }; r.readAsText(f); }
   private parseCsv(t: string) {
     const out: string[][] = []; let row: string[] = [], cur = '', q = false;
@@ -74,17 +77,18 @@ export class EmployeesComponent {
       if (d['password'].length < 8) e.push('Password needs 8+ characters.');
       if (d['role'] && !this.roles.some(x => x.name.toLowerCase() === d['role'].toLowerCase())) e.push(`Unknown or not allowed role "${d['role']}".`);
       if (d['joinDate'] && !/^\d{4}-\d{2}-\d{2}$/.test(d['joinDate'])) e.push('Joining date must be YYYY-MM-DD.');
+      d['birthday'] = d['birthday'].replace(/^\d{4}-(?=\d\d-\d\d$)/, ''); if (d['birthday'] && !validBirthday(d['birthday'])) e.push('Birthday must be MM-DD, like 03-14.');
       if (d['managerEmail'] && !known.has(d['managerEmail'].toLowerCase())) e.push('Manager email not found (list managers first).');
       if (!e.length) { seen.add(em); known.add(em); } return { line: i + 2, d, errors: e };
     });
   }
   get validRows() { return this.csvRows.filter(r => !r.errors.length); }
-  async confirmImport() {
+  confirmImport() {
     let n = 0;
     for (const r of this.validRows) { try {
       const role = this.roles.find(x => x.name.toLowerCase() === (r.d['role'] || 'Employee').toLowerCase())?.id ?? 'employee';
       const boss = this.tenant.users(this.auth.companyId).find(u => u.email === r.d['managerEmail'].toLowerCase())?.id;
-      await this.tenant.addUser(this.auth.companyId, { name: r.d['name'], email: r.d['email'], password: r.d['password'], roleId: role, title: r.d['title'], dept: r.d['dept'], joinDate: r.d['joinDate'], managerId: boss }); n++;
+      this.tenant.addUser(this.auth.companyId, { name: r.d['name'], email: r.d['email'], password: r.d['password'], roleId: role, title: r.d['title'], dept: r.d['dept'], joinDate: r.d['joinDate'], birthday: r.d['birthday'], managerId: boss }); n++;
     } catch (e: any) { r.errors.push(e.message); } }
     this.toast.ok(`${n} employee${n === 1 ? '' : 's'} imported.`); if (!this.csvRows.some(r => r.errors.length)) { this.importOpen = false; this.csvText = ''; this.csvRows = []; }
   }
@@ -96,13 +100,13 @@ export class EmployeesComponent {
   pending(u: User) { return this.leave.queue().filter(l => l.userId === u.id && l.status === 'Pending').length; }
 
   open(u: User) { this.id = u.id; this.tab = 'Profile'; this.edit = { ...u }; this.error = this.saved = ''; this.confirming = false; }
-  private async run(action: () => void | Promise<void>, message: string) {
+  private run(action: () => void, message: string) {
     this.error = this.saved = '';
-    try { await action(); this.saved = message; this.toast.ok(message); } catch (e: any) { this.error = e.message; this.toast.err(e.message); }
+    try { action(); this.saved = message; this.toast.ok(message); } catch (e: any) { this.error = e.message; this.toast.err(e.message); }
   }
   saveProfile() {
-    const { name, title, dept, phone, joinDate, managerId } = this.edit;
-    this.run(() => this.tenant.updateEmployee(this.id, { name: name?.trim(), title, dept: dept?.trim(), phone, joinDate, managerId }), 'Profile saved.');
+    const { name, title, dept, phone, joinDate, birthday, managerId } = this.edit;
+    this.run(() => this.tenant.updateEmployee(this.id, { name: name?.trim(), title, dept: dept?.trim(), phone, joinDate, birthday, managerId }), 'Profile saved.');
   }
   toggleTask(u: User, i: number) {
     const tasks = this.checklist.map((_, n) => n === i ? !u.tasks?.[n] : !!u.tasks?.[n]);
@@ -116,7 +120,7 @@ export class EmployeesComponent {
     this.confirming = false;
     this.run(() => this.tenant.updateUser(u, { active: !u.active }), u.active ? 'Account disabled.' : 'Account enabled.');
   }
-  async add() {
+  add() {
     this.error = ''; this.fe = {}; const f = this.form;
     if (!f.name.trim()) this.fe['name'] = 'Enter the employee’s full name.';
     if (!f.email.trim()) this.fe['email'] = 'Enter a work email.'; else if (!/^\S+@\S+\.\S+$/.test(f.email.trim())) this.fe['email'] = 'Enter a valid email, like name@company.com.';
@@ -124,7 +128,7 @@ export class EmployeesComponent {
     if (!this.roles.some(r => r.id === f.roleId)) this.fe['roleId'] = 'Choose a role.';
     if (Object.keys(this.fe).length) { this.error = 'Please fix the highlighted fields.'; return; }
     try {
-      await this.tenant.addUser(this.auth.companyId, f);
+      this.tenant.addUser(this.auth.companyId, f);
       this.adding = false; this.form = blank(); this.status = 'Onboarding'; this.toast.ok(`${f.name.trim()} was added. Complete their onboarding next.`);
     } catch (e: any) { if (/email/i.test(e.message)) this.fe['email'] = e.message; else this.error = e.message; this.toast.err(e.message); }
   }

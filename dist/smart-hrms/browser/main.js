@@ -1,16 +1,18 @@
 import {
+  ThemeService,
   authGuard,
   loginGuard
-} from "./chunk-TNBM7TD5.js";
+} from "./chunk-7SVBKVRM.js";
 import {
   BrowserModule,
   RouterModule,
   RouterOutlet,
   platformBrowser
-} from "./chunk-WUANADL7.js";
+} from "./chunk-KPR6GTHU.js";
 import {
   APP_INITIALIZER,
   AuthService,
+  inject,
   provideHttpClient,
   withInterceptors,
   ɵsetClassDebugInfo,
@@ -18,13 +20,13 @@ import {
   ɵɵdefineInjector,
   ɵɵdefineNgModule,
   ɵɵelement
-} from "./chunk-MGKAZ666.js";
-import "./chunk-67KAOBVB.js";
+} from "./chunk-DA2YMM3E.js";
+import "./chunk-4AQOLD66.js";
 
 // src/app/app-routing.module.ts
 var routes = [
-  { path: "auth", canActivate: [loginGuard], loadChildren: () => import("./chunk-EGU7EBA6.js").then((m) => m.LoginModule) },
-  { path: "", canActivate: [authGuard], loadChildren: () => import("./chunk-KXZLKRXC.js").then((m) => m.LayoutModule) },
+  { path: "auth", canActivate: [loginGuard], loadChildren: () => import("./chunk-X5JAEYYZ.js").then((m) => m.LoginModule) },
+  { path: "", canActivate: [authGuard], loadChildren: () => import("./chunk-XBWUWE2D.js").then((m) => m.LayoutModule) },
   { path: "**", redirectTo: "" }
 ];
 var AppRoutingModule = class _AppRoutingModule {
@@ -43,6 +45,9 @@ var AppRoutingModule = class _AppRoutingModule {
 
 // src/app/app.component.ts
 var AppComponent = class _AppComponent {
+  constructor() {
+    this.theme = inject(ThemeService);
+  }
   static {
     this.\u0275fac = function AppComponent_Factory(t) {
       return new (t || _AppComponent)();
@@ -57,7 +62,7 @@ var AppComponent = class _AppComponent {
   }
 };
 (() => {
-  (typeof ngDevMode === "undefined" || ngDevMode) && \u0275setClassDebugInfo(AppComponent, { className: "AppComponent", filePath: "src\\app\\app.component.ts", lineNumber: 3 });
+  (typeof ngDevMode === "undefined" || ngDevMode) && \u0275setClassDebugInfo(AppComponent, { className: "AppComponent", filePath: "src\\app\\app.component.ts", lineNumber: 4 });
 })();
 
 // src/app/core/auth.interceptor.ts
