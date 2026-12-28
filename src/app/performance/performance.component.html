@@ -1,36 +1,60 @@
 <div class="mx-auto space-y-5">
   <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-    <div><p class="text-xs font-bold uppercase tracking-[0.18em] text-brand">My work</p><h1 class="mt-1 font-display text-3xl font-extrabold">Performance</h1><p class="mt-1 text-sm text-ink/50">Set goals, track progress and receive reviews.</p></div>
+    <div><p class="text-xs font-bold uppercase tracking-[0.18em] text-brand">My work</p><h1 class="mt-1 font-display text-3xl font-extrabold">Performance</h1><p class="mt-1 text-sm text-ink/50">Set goals, track progress and complete your review for the cycle.</p></div>
+    <div class="flex items-center gap-2"><button class="btn-ghost" (click)="move(-1)" aria-label="Previous cycle">‹</button><span class="min-w-44 text-center font-display text-lg font-extrabold">{{ cycle.label }}</span><button class="btn-ghost" (click)="move(1)" aria-label="Next cycle" [disabled]="current">›</button></div>
   </div>
-  <div *ngIf="team.length" class="flex w-fit gap-1 rounded-xl bg-paper p-1 text-sm font-bold"><button *ngFor="let t of ['My goals', 'Team reviews']" (click)="tab = t" class="rounded-lg px-4 py-1.5" [ngClass]="tab === t ? 'bg-white text-brand shadow-sm' : 'text-ink/50'">{{ t }}</button></div>
-  <div *ngIf="tab === 'My goals'" class="grid items-start gap-5 xl:grid-cols-3">
-    <section class="rounded-[28px] border border-ink/10 bg-white p-5 shadow-[0_16px_40px_rgba(23,19,46,.05)] space-y-4 xl:col-span-2">
-      <div class="flex items-center"><h2 class="font-display text-lg font-extrabold">My goals</h2><span class="ml-auto font-display text-2xl font-extrabold text-brand">{{ avg(me) }}%</span></div>
-      <div *ngFor="let g of mine" class="rounded-2xl bg-paper p-4">
-        <div class="flex items-center gap-2 text-sm font-bold"><span class="flex-1">{{ g.title }}</span><span class="text-xs font-normal text-ink/50">Due {{ g.due | date }}</span><span>{{ g.progress }}%</span><button class="text-xs text-rose" (click)="remove(g)">Remove</button></div>
-        <input type="range" min="0" max="100" step="5" class="mt-2 w-full accent-brand" [value]="g.progress" (change)="setProgress(g, $any($event.target).value)" [attr.aria-label]="'Progress for ' + g.title" />
-      </div>
-      <p *ngIf="!mine.length" class="py-6 text-center text-sm text-ink/50">No goals yet. Add your first one.</p>
-    </section>
-    <div class="space-y-5">
-      <section class="rounded-[28px] border border-ink/10 bg-white p-5 shadow-[0_16px_40px_rgba(23,19,46,.05)] space-y-3"><h2 class="font-display text-lg font-extrabold">Add a goal</h2>
-        <input class="input" [(ngModel)]="title" placeholder="Goal" /><input type="date" class="input" [(ngModel)]="due" aria-label="Due date" />
-        <p *ngIf="error" class="text-sm font-bold text-rose" role="alert">{{ error }}</p><button class="btn-brand w-full" (click)="add()">Add goal</button></section>
-      <section class="rounded-[28px] border border-ink/10 bg-white p-5 shadow-[0_16px_40px_rgba(23,19,46,.05)]"><h2 class="font-display text-lg font-extrabold">My review</h2>
-        <ng-container *ngIf="review(me) as r; else none"><p class="mt-2 font-display text-3xl font-extrabold text-brand">{{ r.rating }} / 5</p><p class="mt-2 text-sm">{{ r.comment }}</p><p class="mt-1 text-xs text-ink/50">By {{ r.by }}</p></ng-container>
-        <ng-template #none><p class="mt-2 text-sm text-ink/50">No review yet.</p></ng-template></section>
-    </div>
-  </div>
-  <div *ngIf="tab === 'Team reviews'" class="grid items-start gap-5 xl:grid-cols-3">
-    <section class="rounded-[28px] border border-ink/10 bg-white p-5 shadow-[0_16px_40px_rgba(23,19,46,.05)] space-y-2"><h2 class="font-display text-lg font-extrabold">Team</h2>
-      <button *ngFor="let u of team" (click)="pick(u.id)" class="flex w-full items-center gap-3 rounded-2xl border p-3 text-left" [ngClass]="person === u.id ? 'border-brand bg-brand-soft/30' : 'border-ink/5'">
-        <span class="flex-1 text-sm font-bold">{{ u.name }}</span><span class="text-xs text-ink/50">{{ avg(u.id) }}% goals</span><span class="text-xs font-bold text-brand">{{ review(u.id)?.rating || '-' }}</span></button></section>
-    <section *ngIf="person" class="rounded-[28px] border border-ink/10 bg-white p-5 shadow-[0_16px_40px_rgba(23,19,46,.05)] space-y-3 xl:col-span-2"><h2 class="font-display text-lg font-extrabold">{{ tenant.user(person)?.name }}</h2>
-      <div *ngFor="let g of of(person)" class="rounded-xl bg-paper p-3 text-sm"><div class="flex justify-between font-bold"><span>{{ g.title }}</span><span>{{ g.progress }}%</span></div><div class="mt-2 h-2 rounded-full bg-white"><div class="h-full rounded-full bg-mint" [style.width.%]="g.progress"></div></div></div>
-      <p *ngIf="!of(person).length" class="text-sm text-ink/50">No goals set yet.</p>
-      <label class="block text-sm font-bold">Rating<select class="input mt-1" [(ngModel)]="rating"><option *ngFor="let n of [1, 2, 3, 4, 5]" [ngValue]="n">{{ n }}</option></select></label>
-      <textarea class="input" rows="3" [(ngModel)]="comment" placeholder="Feedback"></textarea>
-      <p *ngIf="error" class="text-sm font-bold text-rose" role="alert">{{ error }}</p><p *ngIf="saved" class="text-sm font-bold" role="status">{{ saved }}</p>
-      <button class="btn-brand" (click)="submit()">Save review</button></section>
+  <div class="flex w-fit flex-wrap gap-1 rounded-xl bg-paper p-1 text-sm font-bold"><button *ngFor="let t of tabs" type="button" (click)="tab = t" class="rounded-lg px-4 py-1.5" [ngClass]="tab === t ? 'bg-white text-brand shadow-sm' : 'text-ink/50'">{{ t }}</button></div>
+
+  <ng-container *ngIf="tab === 'My performance'">
+    <ol class="grid gap-2 text-xs font-bold sm:grid-cols-5"><li *ngFor="let s of steps; let i = index" class="rounded-xl px-3 py-2 text-center" [ngClass]="step >= i ? 'bg-brand text-white' : 'bg-paper text-ink/40'">{{ i + 1 }}. {{ s }}</li></ol>
+    <div class="grid grid-cols-2 gap-3 lg:grid-cols-4"><div class="rounded-[24px] bg-brand p-5 text-white"><p class="text-sm font-bold opacity-70">Goal progress</p><p class="mt-2 font-display text-3xl font-extrabold">{{ pct }}%</p><p class="text-xs opacity-70">Weighted by importance</p></div>
+      <div class="rounded-[24px] bg-mint p-5"><p class="text-sm font-bold opacity-70">Weight used</p><p class="mt-2 font-display text-3xl font-extrabold">{{ used }} / 100</p><p class="text-xs opacity-60">{{ goals.length }} goals</p></div>
+      <div class="rounded-[24px] bg-sun p-5"><p class="text-sm font-bold opacity-70">Self review</p><p class="mt-2 font-display text-2xl font-extrabold">{{ mine.selfRating ? mine.selfRating + ' / 5' : 'Pending' }}</p></div>
+      <div class="rounded-[24px] border border-ink/10 bg-white p-5"><p class="text-sm font-bold opacity-70">Final rating</p><p class="mt-2 font-display text-3xl font-extrabold">{{ locked ? mine.rating + ' / 5' : 'Not yet' }}</p></div></div>
+    <div class="grid items-start gap-5 xl:grid-cols-3">
+      <section class="rounded-[28px] border border-ink/10 bg-white p-5 shadow-[0_16px_40px_rgba(23,19,46,.05)] space-y-3 xl:col-span-2"><div class="flex items-center gap-2"><h2 class="flex-1 font-display text-lg font-extrabold">My goals</h2><button *ngIf="current && !locked" class="btn-brand" (click)="open = true; error = ''; gf.weight = used >= 100 ? null : 100 - used">Add a goal</button></div>
+        <article *ngFor="let g of goals" class="rounded-2xl border border-ink/5 p-4"><div class="flex flex-wrap items-center gap-2"><div class="min-w-0 flex-1"><b>{{ g.title }}</b><p class="text-xs text-ink/50">{{ g.weight ? 'Weight ' + g.weight + '%, ' : '' }}due {{ g.due | date }}{{ g.desc ? ': ' + g.desc : '' }}</p></div><span class="rounded-full px-3 py-1 text-xs font-bold" [ngClass]="tone(gstate(g))">{{ gstate(g) }}</span><b>{{ g.progress }}%</b>
+          <button *ngIf="current && mine.status === 'Draft'" class="text-xs font-bold text-rose" (click)="remove(g)">Remove</button></div>
+          <input type="range" min="0" max="100" step="5" class="mt-2 w-full accent-brand" [value]="g.progress" [disabled]="!current || locked" (change)="setP(g, $any($event.target).value)" [attr.aria-label]="'Progress for ' + g.title" /></article>
+        <p *ngIf="!goals.length" class="py-8 text-center text-sm text-ink/50">{{ current ? 'No goals yet. Add your first goal to start this cycle. Weights should add up to 100.' : 'No goals were set in this cycle.' }}</p></section>
+      <div class="space-y-5">
+        <section class="rounded-[28px] border border-ink/10 bg-white p-5 shadow-[0_16px_40px_rgba(23,19,46,.05)] space-y-3"><h2 class="font-display text-lg font-extrabold">Self review</h2>
+          <ng-container *ngIf="mine.status === 'Draft' && current; else doneSelf"><p class="text-xs text-ink/50">Rate how the cycle went, then explain. After you submit, goals are locked.</p>
+            <div class="flex gap-2"><button type="button" *ngFor="let n of [1, 2, 3, 4, 5]" (click)="sr.rating = n" class="h-10 w-10 rounded-xl border font-bold" [ngClass]="sr.rating === n ? 'border-brand bg-brand text-white' : 'border-ink/10'" [attr.aria-label]="n + ' out of 5'">{{ n }}</button></div>
+            <textarea class="input" rows="3" [(ngModel)]="sr.comment" name="sc" placeholder="What went well? What was hard?" aria-label="Self review comment"></textarea><p *ngIf="srError" class="text-xs font-bold text-rose" role="alert">{{ srError }}</p><button class="btn-brand w-full" (click)="submitSelf()">Submit self review</button></ng-container>
+          <ng-template #doneSelf><p *ngIf="mine.selfRating" class="text-sm"><b>You rated {{ mine.selfRating }} / 5.</b><br />{{ mine.selfComment }}</p><p *ngIf="!mine.selfRating" class="text-sm text-ink/50">No self review was submitted in this cycle.</p></ng-template></section>
+        <section class="rounded-[28px] border border-ink/10 bg-white p-5 shadow-[0_16px_40px_rgba(23,19,46,.05)]"><h2 class="font-display text-lg font-extrabold">Manager's review</h2>
+          <ng-container *ngIf="locked; else waiting"><p class="mt-2 font-display text-3xl font-extrabold text-brand">{{ mine.rating }} / 5</p><p class="mt-1 text-sm">{{ mine.comment }}</p><p class="mt-1 text-xs text-ink/50">By {{ mine.by }}</p></ng-container>
+          <ng-template #waiting><p class="mt-2 text-sm text-ink/60">{{ mine.status === 'Draft' ? 'Your manager reviews you after you submit your self review.' : 'Your manager is reviewing. You will see the result here once it is final.' }}</p></ng-template></section></div></div>
+  </ng-container>
+
+  <ng-container *ngIf="tab === 'Team'">
+    <div class="grid grid-cols-2 gap-3 lg:grid-cols-4"><button type="button" *ngFor="let s of ['Draft', 'Self submitted', 'Reviewed', 'Final']; let i = index" (click)="filter = filter === s ? 'All' : s" class="rounded-[24px] p-5 text-left" [ngClass]="['bg-sun text-ink', 'bg-brand text-white', 'bg-mint text-ink', 'border border-ink/10 bg-white'][i]" [class.ring-4]="filter === s"><span class="text-sm font-bold opacity-70">{{ label($any(s)) }}</span><span class="mt-2 block font-display text-3xl font-extrabold">{{ n(s) }}</span></button></div>
+    <div class="grid items-start gap-5 xl:grid-cols-5">
+      <section class="rounded-[28px] border border-ink/10 bg-white p-5 shadow-[0_16px_40px_rgba(23,19,46,.05)] space-y-2 xl:col-span-2"><input class="input" [(ngModel)]="q" placeholder="Search people" aria-label="Search people" />
+        <button *ngFor="let r of list" type="button" (click)="openPerson(r.user.id)" class="w-full rounded-2xl border p-3 text-left" [ngClass]="pid === r.user.id ? 'border-brand bg-brand-soft/40' : 'border-ink/5 hover:bg-paper'"><span class="flex items-center gap-2"><b class="flex-1 truncate">{{ r.user.name }}</b><span class="rounded-full px-2 py-0.5 text-[11px] font-bold" [ngClass]="tone(r.status)">{{ label(r.status) }}</span></span>
+          <span class="mt-1 block text-xs text-ink/50">{{ r.goals }} goals, {{ r.progress }}% progress{{ r.rating ? ', rated ' + r.rating : '' }}</span><span class="mt-1 block h-1.5 rounded-full bg-paper"><span class="block h-full rounded-full bg-brand" [style.width.%]="r.progress"></span></span></button>
+        <p *ngIf="!list.length" class="py-8 text-center text-sm text-ink/50">No one matches.</p></section>
+      <section class="rounded-[28px] border border-ink/10 bg-white p-5 shadow-[0_16px_40px_rgba(23,19,46,.05)] space-y-4 xl:col-span-3"><ng-container *ngIf="pid; else pick">
+        <div class="flex items-start gap-2"><div class="flex-1"><h2 class="font-display text-xl font-extrabold">{{ who(pid) }}</h2><p class="text-xs text-ink/50">{{ pGoals.length }} goals, {{ pAvg() }}% weighted progress</p></div><span class="rounded-full px-3 py-1 text-xs font-bold" [ngClass]="tone(pRev.status)">{{ label(pRev.status) }}</span></div>
+        <div *ngFor="let g of pGoals" class="rounded-xl bg-paper p-3 text-sm"><div class="flex justify-between font-bold"><span>{{ g.title }}<span class="ml-1 text-xs font-normal text-ink/50">{{ g.weight ? g.weight + '%' : '' }}</span></span><span>{{ g.progress }}%</span></div><div class="mt-2 h-2 rounded-full bg-white"><div class="h-full rounded-full bg-brand" [style.width.%]="g.progress"></div></div></div>
+        <p *ngIf="!pGoals.length" class="text-sm text-ink/50">No goals set yet.</p>
+        <div class="rounded-2xl bg-paper p-4 text-sm"><p class="text-xs font-bold text-ink/50">Self review</p><p *ngIf="pRev.selfRating"><b>{{ pRev.selfRating }} / 5.</b> {{ pRev.selfComment }}</p><p *ngIf="!pRev.selfRating" class="text-ink/50">Not submitted yet. <button class="font-bold text-brand underline" (click)="nudge(pid)">Send a reminder</button></p></div>
+        <div *ngIf="current && pRev.status !== 'Final'" class="space-y-2"><p class="text-sm font-bold">Your review</p><div class="flex gap-2"><button type="button" *ngFor="let n of [1, 2, 3, 4, 5]" (click)="mr.rating = n" class="h-10 w-10 rounded-xl border font-bold" [ngClass]="mr.rating === n ? 'border-brand bg-brand text-white' : 'border-ink/10'" [attr.aria-label]="n + ' out of 5'">{{ n }}</button></div>
+          <textarea class="input" rows="3" [(ngModel)]="mr.comment" name="mc" placeholder="Feedback the employee will read once final" aria-label="Manager feedback"></textarea><p *ngIf="mError" class="text-xs font-bold text-rose" role="alert">{{ mError }}</p>
+          <div class="flex gap-2"><button class="btn-ghost" (click)="saveReview()">Save review</button><button class="btn-brand disabled:opacity-40" [disabled]="pRev.status !== 'Reviewed'" (click)="finalise()" title="Save your review first">Finalise</button></div></div>
+        <p *ngIf="pRev.status === 'Final'" class="rounded-2xl bg-mint/20 px-4 py-3 text-sm"><b>Final: {{ pRev.rating }} / 5.</b> {{ pRev.comment }}</p></ng-container>
+        <ng-template #pick><div class="py-16 text-center"><p class="font-display text-xl font-extrabold">Select a person</p><p class="mt-1 text-sm text-ink/50">See their goals and self review, then write your review and finalise it.</p></div></ng-template></section></div>
+  </ng-container>
+  <div *ngIf="open" class="fixed inset-0 z-50 grid place-items-center bg-ink/60 p-4 backdrop-blur-md">
+    <form (ngSubmit)="addGoal()" class="max-h-[90dvh] w-full max-w-md space-y-3 overflow-y-auto rounded-[28px] bg-white p-6 shadow-2xl">
+      <h2 class="font-display text-2xl font-extrabold">Add a goal</h2><p class="text-xs text-ink/50"><span class="text-rose">*</span> marks required fields.</p>
+      <label class="block text-sm font-bold">Goal <span class="text-rose" aria-hidden="true">*</span><input class="input mt-1" name="gt" [(ngModel)]="gf.title" placeholder="e.g. Cut report time by 30%" autocomplete="off" /><p *ngIf="fe['title']" class="mt-1 text-xs font-bold text-rose" role="alert">{{ fe['title'] }}</p></label>
+      <label class="block text-sm font-bold">Details<textarea class="input mt-1" rows="2" name="gd" [(ngModel)]="gf.desc"></textarea></label>
+      <label class="block text-sm font-bold">Weight (%) <span class="text-rose" aria-hidden="true">*</span><input type="number" min="1" max="100" class="input mt-1" name="gw" [(ngModel)]="gf.weight" /><span class="block text-xs font-normal text-ink/50">How much this goal counts. All weights should add up to 100. You have {{ 100 - used }}% left.</span><p *ngIf="fe['weight']" class="mt-1 text-xs font-bold text-rose" role="alert">{{ fe['weight'] }}</p></label>
+      <label class="block text-sm font-bold">Due date <span class="text-rose" aria-hidden="true">*</span><input type="date" class="input mt-1" name="gdue" [(ngModel)]="gf.due" [min]="today" [max]="cycle.end" /><p *ngIf="fe['due']" class="mt-1 text-xs font-bold text-rose" role="alert">{{ fe['due'] }}</p></label>
+      <p *ngIf="error" class="rounded-xl bg-rose/10 px-3 py-2 text-sm font-bold text-rose" role="alert">{{ error }}</p>
+      <div class="flex justify-end gap-2"><button type="button" class="btn-ghost" (click)="open = false; error = ''; fe = {}">Cancel</button><button class="btn-brand">Add goal</button></div>
+    </form>
   </div>
 </div>

@@ -26,13 +26,12 @@ export class LeaveComponent implements OnInit {
     if (!this.form.from) return 0;
     const to = this.form.to || this.form.from;
     if (to < this.form.from) return 0;
-    let n = 0;
-    for (let d = new Date(this.form.from + 'T00:00Z'); d <= new Date(to + 'T00:00Z'); d.setUTCDate(d.getUTCDate() + 1)) if (d.getUTCDay() % 6) n++;
+    const n = this.leave.workingDays(this.form.from, to);
     return this.form.halfDay && n ? 0.5 : n;
   }
   tone(s: string) { return s === 'Approved' ? 'bg-mint/25 text-ink' : s === 'Pending' ? 'bg-sun/40 text-ink' : 'bg-rose/25 text-rose'; }
 
-  async apply() {
+  apply() {
     this.error = this.success = ''; this.errors = {};
     const f = this.form;
     if (!f.from) this.errors['from'] = 'Choose a start date.';
@@ -41,14 +40,14 @@ export class LeaveComponent implements OnInit {
     if (!f.reason.trim()) this.errors['reason'] = 'Tell your manager why you need leave.';
     if (Object.keys(this.errors).length) { this.error = 'Please fix the highlighted fields.'; this.toast.err(this.error); return; }
     try {
-      await this.leave.apply(f.type, f.from, f.to || f.from, f.reason, f.halfDay ? f.halfPeriod : undefined);
+      this.leave.apply(f.type, f.from, f.to || f.from, f.reason, f.halfDay ? f.halfPeriod : undefined);
       this.form = { type: 'Casual', from: '', to: '', reason: '', halfDay: false, halfPeriod: 'First half' };
       this.success = 'Leave request submitted successfully.'; this.toast.ok(this.success);
       this.refresh();
     } catch (e: any) { this.error = e.message; this.toast.err(e.message); }
   }
-  async cancel(item: Leave) {
-    await this.leave.cancel(item.id);
+  cancel(item: Leave) {
+    this.leave.cancel(item.id);
     this.success = 'Pending leave request cancelled. Balance restored.';
     this.refresh();
   }

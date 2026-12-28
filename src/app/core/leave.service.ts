@@ -1,4 +1,5 @@
 import { Injectable, inject } from '@angular/core';
+import { ActivityService } from './activity.service';
 import { AuthService } from './auth.service';
 import { TenantService } from './tenant.service';
 import { NotificationService } from './notification.service';
@@ -6,7 +7,7 @@ import { SettingsService } from './settings.service';
 import { AuditService } from './audit.service';
 import { ApiService } from './api.service';
 
-export interface Leave { id: string; companyId: string; userId: string; type: string; from: string; to: string; days: number; halfDay?: string; reason: string; status: 'Pending' | 'Approved' | 'Rejected' | 'Cancelled'; decidedBy?: string; }
+export interface Leave { id: string; companyId: string; userId: string; type: string; from: string; to: string; days: number; halfDay?: string; reason: string; status: 'Pending' | 'Approved' | 'Rejected' | 'Cancelled'; decidedBy?: string; note?: string; }
 export const QUOTA: Record<string, number> = { Casual: 12, Sick: 10, Earned: 18, 'Comp-off': 2 };
 
 @Injectable({ providedIn: 'root' })
@@ -15,6 +16,11 @@ export class LeaveService {
   private cache: Leave[] = [];
   private bals: Record<string, number> = {};
   quotas() { return this.settings.get().quotas; }
+  workingDays(from: string, to: string) {
+    const c = this.settings.get(); let n = 0;
+    for (let d = new Date(from + 'T00:00Z'); d <= new Date(to + 'T00:00Z'); d.setUTCDate(d.getUTCDate() + 1)) if (!c.weeklyOff.includes(d.getUTCDay()) && !c.holidays.some(h => h.date === d.toISOString().slice(0, 10))) n++;
+    return n;
+  }
   private get me() { return this.auth.currentUser?.id ?? ''; }
 
   async hydrate() {
@@ -46,8 +52,9 @@ export class LeaveService {
     await this.hydrate();
   }
   async cancel(id: string) { await this.api.post(`/leave/${id}/cancel`); await this.hydrate(); }
-  async decide(id: string, status: 'Approved' | 'Rejected') {
-    await this.api.post(`/leave/${id}/${status === 'Approved' ? 'approve' : 'reject'}`);
+  async decide(id: string, status: 'Approved' | 'Rejected', note = '') {
+    if (status === 'Rejected' && !note.trim()) throw new Error('Give a reason for rejecting.');
+    await this.api.post(`/leave/${id}/${status === 'Approved' ? 'approve' : 'reject'}`, note.trim() ? { note: note.trim() } : {});
     await this.hydrate();
   }
   private map(l: any): Leave {

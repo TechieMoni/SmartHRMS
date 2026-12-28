@@ -3,7 +3,7 @@ import { AuditService } from './audit.service';
 import { AuthService } from './auth.service';
 import { ApiService } from './api.service';
 
-export interface Dept { id?: string; name: string; headId?: string; }
+export interface Dept { id?: string; name: string; headId?: string; desc?: string; }
 
 @Injectable({ providedIn: 'root' })
 export class OrgService {

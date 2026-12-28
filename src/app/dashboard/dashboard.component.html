@@ -2,10 +2,10 @@
   <!-- Welcome row -->
   <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
     <div>
-      <p class="text-sm font-bold uppercase tracking-[0.18em] text-brand">People workspace</p>
-      <h1 class="mt-1 font-display text-3xl font-extrabold sm:text-4xl">Good day, {{ firstName }} <span aria-hidden="true">👋</span></h1>
+      <p class="text-sm font-bold uppercase tracking-[0.18em] text-brand">{{ heading }}</p>
+      <h1 class="mt-1 font-display text-3xl font-extrabold sm:text-4xl">{{ greeting }}, {{ firstName }} <span aria-hidden="true">👋</span></h1>
     </div>
-    <p class="rounded-full border border-ink/10 bg-white px-4 py-2 text-sm font-bold text-ink/60 shadow-sm">
+    <p class="self-start rounded-full border border-ink/10 bg-white px-4 py-2 text-sm font-bold text-ink/60 shadow-sm sm:self-auto">
       {{ now | date:'EEEE, d MMMM yyyy' }}
     </p>
   </div>
@@ -19,27 +19,30 @@
       <div class="relative flex h-full flex-col justify-between gap-8 sm:flex-row sm:items-center">
         <div class="max-w-md">
           <div class="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/10 px-3 py-1.5 text-xs font-bold backdrop-blur">
-            <span class="h-2 w-2 rounded-full" [ngClass]="checkedIn ? 'bg-mint' : 'bg-sun'"></span>
-            {{ checkedIn ? 'You are at work' : done ? 'Day complete' : 'Attendance is open' }}
+            <span class="h-2 w-2 rounded-full" [ngClass]="checkedIn || done ? 'bg-mint' : 'bg-sun'"></span>
+            {{ isSuper ? 'Super Admin' : checkedIn ? 'You are at work' : done ? 'Day complete' : 'Attendance is open' }}
           </div>
           <h2 class="mt-6 font-display text-3xl font-extrabold leading-tight sm:text-5xl">
-            {{ checkedIn ? 'Have a productive day.' : 'Ready to start?' }}
+            {{ isSuper ? companyName : checkedIn ? 'Have a productive day.' : done ? 'Good work today.' : 'Ready to start?' }}
           </h2>
           <p class="mt-3 text-sm leading-6 text-white/65">
-            {{ checkedIn ? 'Checked in at ' + (checkInTime | date:'h:mm a') + ', worked ' + worked : done ? 'Checked out. You worked ' + worked + ' today.' : 'Check in now to begin tracking today’s workday.' }}
+            {{ isSuper ? 'You are viewing this company. Super Admin does not check in.' : checkedIn ? 'Checked in at ' + (checkInTime | date:'h:mm a') + ', worked ' + worked + ' of ' + dayLength : done ? 'Checked out. You worked ' + worked + ' today.' : 'Check in now to begin tracking today’s workday.' }}
           </p>
-          <button (click)="toggleCheckIn()" class="mt-7 inline-flex items-center gap-3 rounded-2xl px-5 py-3.5 text-sm font-extrabold shadow-lg transition hover:-translate-y-0.5 active:translate-y-0"
+          <button *ngIf="!done && !isSuper" (click)="toggleCheckIn()" class="mt-7 inline-flex items-center gap-3 rounded-2xl px-5 py-3.5 text-sm font-extrabold shadow-lg transition hover:-translate-y-0.5 active:translate-y-0"
                   [ngClass]="checkedIn ? 'bg-rose text-white' : 'bg-sun text-ink'">
             <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6l4 2M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
             </svg>
             {{ checkedIn ? 'Check out now' : 'Check in now' }}
           </button>
+          <a *ngIf="done && can('attendance')" routerLink="/attendance" class="mt-7 inline-flex items-center rounded-2xl border border-white/20 bg-white/10 px-5 py-3.5 text-sm font-extrabold text-white transition hover:bg-white/20">View my attendance</a>
           <p *ngIf="msg" class="mt-3 text-sm font-bold text-sun" role="alert">{{ msg }}</p>
         </div>
 
         <div class="relative grid h-44 w-44 shrink-0 place-items-center self-center rounded-full border border-white/10 bg-white/[0.06] backdrop-blur sm:h-52 sm:w-52">
-          <div class="absolute inset-3 rounded-full border-[8px]" [ngClass]="checkedIn ? 'border-mint/70' : 'border-white/10'"></div>
+          <div class="absolute inset-3 rounded-full border-[8px] border-white/10"></div>
+          <!-- Fills up through the workday -->
+          <svg *ngIf="dayPct" class="absolute inset-3 -rotate-90 text-mint" viewBox="0 0 100 100" role="img" [attr.aria-label]="dayPct + '% of the workday done'"><circle cx="50" cy="50" r="47.6" fill="none" stroke="currentColor" stroke-width="4.8" pathLength="100" [attr.stroke-dasharray]="dayPct + ' 100'"/></svg>
           <div class="relative text-center">
             <p class="font-display text-4xl font-extrabold tabular-nums sm:text-5xl">{{ now | date:'hh:mm' }}</p>
             <p class="mt-1 text-xs font-bold uppercase tracking-widest text-white/50">{{ now | date:'ss' }} sec · {{ now | date:'a' }}</p>
@@ -69,22 +72,27 @@
           </div>
           <button (click)="joinMeeting(m.title)" class="rounded-xl bg-white px-3 py-2 text-xs font-extrabold text-brand shadow-sm ring-1 ring-ink/5 transition group-hover:bg-brand group-hover:text-white">Join</button>
         </article>
+        <div *ngIf="!meetings.length" class="grid place-items-center rounded-2xl bg-paper px-4 py-9 text-center">
+          <svg class="h-9 w-9 text-brand" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7V3m8 4V3M4 11h16M5 5h14v16H5z"/></svg>
+          <p class="mt-3 text-sm font-extrabold">No meetings today</p>
+          <p class="mt-1 text-xs text-ink/60">Use the plus button to schedule one.</p>
+        </div>
       </div>
     </section>
   </div>
 
   <!-- KPI cards -->
   <div class="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-5">
-    <article *ngFor="let s of stats" class="relative min-h-36 overflow-hidden rounded-[24px] p-4 sm:p-5" [ngClass]="s.tone">
+    <a *ngFor="let s of stats" [routerLink]="can(s.link) ? '/' + s.link : null" class="relative block min-h-36 overflow-hidden rounded-[24px] p-4 transition sm:p-5" [ngClass]="[s.tone, can(s.link) ? 'hover:-translate-y-0.5 hover:shadow-lg' : '']">
       <div class="flex items-start justify-between">
         <p class="text-sm font-bold opacity-70">{{ s.label }}</p>
-        <span class="grid h-9 w-9 place-items-center rounded-xl bg-white/20">
+        <span class="grid h-9 w-9 place-items-center rounded-xl" [ngClass]="s.link === 'payroll' ? 'bg-brand-soft text-brand' : 'bg-white/20'">
           <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path [attr.d]="s.icon"/></svg>
         </span>
       </div>
       <p class="mt-4 font-display text-3xl font-extrabold sm:text-4xl">{{ s.value }}</p>
-      <p class="mt-1 text-xs font-bold opacity-65">{{ s.note }}</p>
-    </article>
+      <p class="mt-1 text-xs font-bold opacity-80">{{ s.note }}</p>
+    </a>
   </div>
 
   <!-- Lower bento grid -->
@@ -93,58 +101,101 @@
     <section class="rounded-[28px] border border-ink/10 bg-white p-5 shadow-[0_16px_40px_rgba(23,19,46,.05)] sm:p-6 lg:col-span-7">
       <div class="flex items-start justify-between">
         <div>
-          <p class="text-xs font-bold uppercase tracking-[0.16em] text-brand">Weekly pulse</p>
-          <h2 class="mt-1 font-display text-xl font-extrabold">Attendance overview</h2>
+          <p class="text-xs font-bold uppercase tracking-[0.16em] text-brand">{{ view === 'self' ? 'This week' : 'Weekly pulse' }}</p>
+          <h2 class="mt-1 font-display text-xl font-extrabold">{{ view === 'self' ? 'My working hours' : view === 'team' ? 'Team attendance' : 'Attendance overview' }}</h2>
         </div>
-        <span class="rounded-full bg-mint/15 px-3 py-1.5 text-xs font-extrabold text-ink">85% average</span>
+        <span class="rounded-full bg-mint/15 px-3 py-1.5 text-xs font-extrabold text-ink" *ngIf="badge">{{ badge }}</span>
       </div>
 
       <div class="mt-7 flex h-52 items-end gap-2 sm:gap-4">
         <div *ngFor="let w of week" class="flex h-full flex-1 flex-col items-center justify-end gap-2">
-          <span class="text-xs font-extrabold">{{ w.v }}%</span>
+          <span class="text-xs font-extrabold" [ngClass]="w.off || w.later ? 'text-ink/60' : ''">{{ w.label }}</span>
           <div class="relative flex w-full max-w-12 flex-1 items-end overflow-hidden rounded-t-xl bg-paper">
             <div class="w-full rounded-t-xl transition-all duration-700" [ngClass]="w.v < 50 ? 'bg-sun' : 'bg-brand'" [style.height.%]="w.v"></div>
           </div>
-          <span class="text-xs font-bold text-ink/45">{{ w.d }}</span>
+          <span class="rounded-full px-2 py-0.5 text-xs font-bold" [ngClass]="w.today ? 'bg-brand text-white' : 'text-ink/60'">{{ w.d }}</span>
         </div>
       </div>
     </section>
 
+    <!-- Own requests, for people who do not approve -->
+    <section *ngIf="!can('leave.approve')" class="rounded-[28px] border border-ink/10 bg-white p-5 shadow-[0_16px_40px_rgba(23,19,46,.05)] sm:p-6 lg:col-span-5">
+      <div class="flex items-center justify-between">
+        <div>
+          <p class="text-xs font-bold uppercase tracking-[0.16em] text-brand">Leave, claims and corrections</p>
+          <h2 class="mt-1 font-display text-xl font-extrabold">My requests</h2>
+        </div>
+        <span *ngIf="minePending" class="rounded-full bg-sun/45 px-3 py-1.5 text-xs font-extrabold text-ink">{{ minePending }} waiting</span>
+      </div>
+      <p *ngIf="!mine.length" class="mt-6 rounded-2xl bg-paper p-5 text-center text-sm text-ink/60">You have not sent any requests yet.</p>
+      <div class="mt-4 space-y-2">
+        <a *ngFor="let r of mine" [routerLink]="'/' + r.link" class="flex items-center gap-3 rounded-2xl border border-ink/5 p-3 transition hover:bg-paper">
+          <div class="min-w-0 flex-1"><p class="truncate text-sm font-extrabold">{{ r.title }}</p><p class="truncate text-xs text-ink/60">{{ r.detail }}</p></div>
+          <span class="shrink-0 rounded-full px-2.5 py-1 text-xs font-bold text-ink" [ngClass]="r.tone">{{ r.status }}</span>
+        </a>
+      </div>
+    </section>
+
     <!-- Approval queue -->
-    <section class="rounded-[28px] border border-ink/10 bg-white p-5 shadow-[0_16px_40px_rgba(23,19,46,.05)] sm:p-6 lg:col-span-5">
+    <section *ngIf="can('leave.approve')" class="rounded-[28px] border border-ink/10 bg-white p-5 shadow-[0_16px_40px_rgba(23,19,46,.05)] sm:p-6 lg:col-span-5">
       <div class="flex items-center justify-between">
         <div>
           <p class="text-xs font-bold uppercase tracking-[0.16em] text-rose">Needs attention</p>
           <h2 class="mt-1 font-display text-xl font-extrabold">Approval queue</h2>
         </div>
-        <span class="grid h-9 min-w-9 place-items-center rounded-full bg-rose/10 px-2 text-sm font-extrabold text-rose">{{ requests.length }}</span>
+        <span class="grid h-9 min-w-9 place-items-center rounded-full px-2 text-sm font-extrabold" [ngClass]="requests.length ? 'bg-rose/10 text-rose' : 'bg-mint/15 text-ink'">{{ requests.length }}</span>
       </div>
 
       <p *ngIf="!requests.length" class="mt-6 rounded-2xl bg-mint/15 p-5 text-center text-sm font-bold text-ink">You are all caught up.</p>
 
       <div class="mt-4 space-y-2">
-        <article *ngFor="let r of requests; let i = index" class="flex items-center gap-3 rounded-2xl border border-ink/5 p-3">
+        <article *ngFor="let r of requests.slice(0, 4); let i = index" class="flex items-center gap-3 rounded-2xl border border-ink/5 p-3">
           <span class="grid h-11 w-11 shrink-0 place-items-center rounded-2xl text-sm font-extrabold text-white" [ngClass]="r.color">{{ r.initials }}</span>
           <div class="min-w-0 flex-1">
             <p class="truncate text-sm font-extrabold">{{ r.name }}</p>
-            <p class="truncate text-xs text-ink/55">{{ r.type }} · {{ r.dates }}</p>
+            <p class="truncate text-xs text-ink/60">{{ r.type }} · {{ r.dates }}</p>
           </div>
-          <button (click)="rejectRequest(i)" class="grid h-9 w-9 place-items-center rounded-xl bg-rose/10 text-rose transition hover:bg-rose hover:text-white" aria-label="Reject request">×</button>
-          <button (click)="approveRequest(i)" class="grid h-9 w-9 place-items-center rounded-xl bg-mint/20 text-ink transition hover:bg-mint" aria-label="Approve request">✓</button>
+          <button (click)="reviewRequest(i)" class="btn-ghost shrink-0 !px-3 !py-2" [attr.aria-label]="'Review leave request from ' + r.name">Review</button>
         </article>
       </div>
+      <a *ngIf="requests.length > 4 && can('approvals')" routerLink="/approvals" class="mt-3 inline-block text-sm font-bold text-brand hover:underline">See all {{ requests.length }} requests</a>
+    </section>
+  </div>
+
+  <!-- Shortcuts and upcoming dates -->
+  <div class="grid gap-5 lg:grid-cols-12">
+    <section *ngIf="shortcuts.length" class="rounded-[28px] border border-ink/10 bg-white p-5 sm:p-6 lg:col-span-5">
+      <h2 class="font-display text-xl font-extrabold">Quick actions</h2>
+      <div class="mt-4 grid grid-cols-2 gap-3">
+        <a *ngFor="let q of shortcuts" [routerLink]="'/' + q.link" class="flex items-center gap-3 rounded-2xl bg-paper p-3 text-sm font-bold transition hover:bg-brand-soft">
+          <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand-soft text-brand"><svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="q.icon"/></svg></span>
+          {{ q.label }}
+        </a>
+      </div>
+    </section>
+    <section class="rounded-[28px] border border-ink/10 bg-white p-5 sm:p-6" [ngClass]="shortcuts.length ? 'lg:col-span-7' : 'lg:col-span-12'">
+      <h2 class="font-display text-xl font-extrabold">Coming up</h2>
+      <p class="mt-0.5 text-xs text-ink/60">Holidays, birthdays and your leave in the next 30 days</p>
+      <ul *ngIf="upcoming.length" class="mt-3 grid gap-x-6 sm:grid-cols-2">
+        <li *ngFor="let u of upcoming" class="flex items-center gap-3 py-2">
+          <span class="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-paper text-center leading-none"><span><b class="block text-base leading-none">{{ u.date | date:'d' }}</b><span class="text-xs text-ink/60">{{ u.date | date:'MMM' }}</span></span></span>
+          <div class="min-w-0"><p class="truncate text-sm font-bold">{{ u.title }}</p><p class="mt-0.5 text-xs text-ink/60">{{ u.kind }}, {{ u.when }}</p></div>
+        </li>
+      </ul>
+      <p *ngIf="!upcoming.length" class="mt-4 rounded-2xl bg-paper p-5 text-center text-sm text-ink/60">Nothing in the next 30 days.</p>
     </section>
   </div>
 
   <!-- Recent activity -->
   <section class="rounded-[28px] border border-ink/10 bg-white p-5 sm:p-6">
-    <h2 class="font-display text-xl font-extrabold">Recent activity</h2>
+    <div class="flex items-center justify-between gap-3"><h2 class="font-display text-xl font-extrabold">Recent activity</h2><a *ngIf="activities.length" routerLink="/notifications" class="text-sm font-bold text-brand hover:underline">See all</a></div>
+    <p *ngIf="!activities.length" class="mt-4 rounded-2xl bg-paper p-5 text-center text-sm text-ink/60">Nothing new yet. Your updates will show here.</p>
     <div class="mt-4 grid gap-3 md:grid-cols-3">
       <article *ngFor="let item of activities" class="flex items-center gap-3 rounded-2xl bg-paper p-4">
         <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl" [ngClass]="item.tone">
           <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14M13 6l6 6-6 6"/></svg>
         </span>
-        <div class="min-w-0"><p class="truncate text-sm font-bold">{{ item.title }}</p><p class="mt-0.5 text-xs text-ink/45">{{ item.time }}</p></div>
+        <div class="min-w-0"><p class="truncate text-sm font-bold">{{ item.title }}</p><p class="mt-0.5 text-xs text-ink/60">{{ item.time }}</p></div>
       </article>
     </div>
   </section>
