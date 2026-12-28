@@ -1,7 +1,9 @@
 import { Injectable, Injector, inject } from '@angular/core';
 import { AuthService } from './auth.service';
 import { AuditService } from './audit.service';
+import { ActivityService } from './activity.service';
 import { OrgService } from './org.service';
+import { validBirthday } from './birthday';
 import { Company, Role, SYSTEM_ROLES, User } from './rbac';
 
 interface Db { companies: Company[]; users: User[]; roles: Role[]; }
@@ -51,6 +53,7 @@ export class TenantService {
   addUser(companyId: string, u: { name: string; email: string; password: string; roleId: string } & Partial<User>) {
     this.allow(this.auth.can('users') && (companyId === this.auth.companyId || this.auth.can('companies')) && u.roleId !== 'super' && this.auth.covers(this.role(u.roleId)?.permissions));
     this.check(companyId, u);
+    if (u.birthday && !validBirthday(u.birthday)) throw new Error('Choose a valid day and month for the birthday.');
     this.injector.get(OrgService).ensure(u.dept, u.title); this.log('User created', `${u.name.trim()} (${this.role(u.roleId)?.name})`);
     this.db.users.push({ ...u, name: u.name.trim(), email: u.email.trim().toLowerCase(), id: this.id(), companyId, active: true, status: 'Onboarding' });
     this.save();
@@ -60,22 +63,47 @@ export class TenantService {
     for (let m = change.managerId; m; m = this.user(m)?.managerId) if (m === u.id) throw new Error('That reporting line would loop back to this person.');
     Object.assign(u, change); this.save(); this.log('User updated', `${u.name}: ${Object.keys(change).join(', ')}`); }
 
-  updateEmployee(id: string, change: Partial<Pick<User, 'name' | 'title' | 'dept' | 'phone' | 'joinDate' | 'managerId' | 'status' | 'tasks' | 'exit'>>) {
+  updateEmployee(id: string, change: Partial<Pick<User, 'name' | 'title' | 'dept' | 'phone' | 'joinDate' | 'birthday' | 'managerId' | 'status' | 'tasks' | 'exit'>>) {
     const u = this.user(id);
     this.allow(!!u && this.auth.can('employees.manage') && this.manages(u));
     if (change.name !== undefined && !change.name.trim()) throw new Error('Name is required.');
     if (change.phone && !/^\+?[0-9 -]{7,15}$/.test(change.phone)) throw new Error('Enter a valid phone number.');
+    if (change.birthday && !validBirthday(change.birthday)) throw new Error('Choose a valid day and month for the birthday.');
     for (let m = change.managerId; m; m = this.user(m)?.managerId)
       if (m === id) throw new Error('That reporting line would loop back to this person.');
     this.injector.get(OrgService).ensure(change.dept, change.title);
     Object.assign(u!, change); this.save(); this.log('Employee updated', `${u!.name}: ${Object.keys(change).join(', ')}`);
   }
 
-  updateSelf(change: Pick<User, 'phone' | 'location' | 'bio'>) {
+  /** Rename or edit a department. Everyone in it moves to the new name. */
+  saveDept(old: string, v: { name: string; headId?: string; desc?: string }) {
+    this.allow(this.auth.can('employees.manage')); const name = v.name.trim(), org = this.injector.get(OrgService);
+    if (name.length < 2) throw new Error('Enter a department name (2+ characters).');
+    if (org.depts().some(d => d.name !== old && d.name.toLowerCase() === name.toLowerCase())) throw new Error('Another department already has that name.');
+    org.replaceDept(old, { name, headId: v.headId || undefined, desc: v.desc?.trim() || undefined });
+    this.db.users.forEach(u => { if (u.companyId === this.auth.companyId && u.dept === old) u.dept = name; });
+    this.save(); this.log('Department edited', old === name ? name : `${old} renamed to ${name}`);
+  }
+  /** Rename a designation. Everyone holding it gets the new name. */
+  saveDesig(old: string, next: string) {
+    this.allow(this.auth.can('employees.manage')); const name = next.trim(), org = this.injector.get(OrgService);
+    if (name.length < 2) throw new Error('Enter a designation (2+ characters).');
+    if (org.desigs().some(d => d !== old && d.toLowerCase() === name.toLowerCase())) throw new Error('Another designation already has that name.');
+    org.replaceDesig(old, name);
+    this.db.users.forEach(u => { if (u.companyId === this.auth.companyId && u.title === old) u.title = name; });
+    this.save(); this.log('Designation edited', old === name ? name : `${old} renamed to ${name}`);
+  }
+  renameCompany(name: string) {
+    this.allow(this.auth.can('settings')); const c = this.db.companies.find(x => x.id === this.auth.companyId), n = name.trim();
+    if (!c) throw new Error('No company selected.'); if (n.length < 2) throw new Error('Enter a company name.');
+    if (n !== c.name) { c.name = n; this.save(); this.log('Company renamed', n); }
+  }
+  updateSelf(change: Pick<User, 'phone' | 'location' | 'bio' | 'birthday'>) {
     const u = this.user(this.auth.currentUser?.id ?? '');
     this.allow(!!u);
     if (change.phone && !/^\+?[0-9 ()-]{8,20}$/.test(change.phone)) throw new Error('Enter a valid phone number.');
-    Object.assign(u!, change); this.save();
+    if (change.birthday && !validBirthday(change.birthday)) throw new Error('Choose a valid day and month for the birthday.');
+    Object.assign(u!, change); this.save(); this.injector.get(ActivityService).log(u!.id, 'profile', 'Profile updated', Object.keys(change).join(', '));
   }
   changePassword(current: string, next: string) {
     const u = this.user(this.auth.currentUser?.id ?? '');
@@ -83,7 +111,7 @@ export class TenantService {
     if (u!.password !== current) throw new Error('Current password is incorrect.');
     if (next.length < 8) throw new Error('New password needs at least 8 characters.');
     if (next === current) throw new Error('Choose a password you have not used.');
-    u!.password = next; this.save(); this.log('Password changed');
+    u!.password = next; this.save(); this.log('Password changed'); this.injector.get(ActivityService).log(u!.id, 'profile', 'Password changed');
   }
 
   saveRole(companyId: string, id: string | null, name: string, permissions: string[]) {
@@ -118,7 +146,7 @@ export class TenantService {
     ];
     const users: User[] = [{ id: 'u0', companyId: null, name: 'Platform Owner', email: 'super@smarthrms.com', password: 'Super@123', roleId: 'super', active: true }];
     for (const [companyId, domain] of [['c1', 'acme.com'], ['c2', 'globex.com']])
-      for (const [roleId, name, login, password] of [['admin', 'Anita Admin', 'admin', 'Admin@123'], ['hr', 'Hari HR', 'hr', 'Hr@12345'], ['manager', 'Meena Manager', 'manager', 'Manager@123'], ['employee', 'Esha Employee', 'employee', 'Employee@123']])
+      for (const [roleId, name, login, password] of [['admin', 'Anita Admin', 'admin', 'Admin@123'], ['hr', 'Hari HR', 'hr', 'Hr@12345'], ['manager', 'Meena Manager', 'manager', 'Manager@123'], ['employee', 'Vimal Dhanajeyan', 'employee', 'Employee@123']])
         users.push({ id: `${companyId}-${roleId}`, companyId, roleId, name, email: `${login}@${domain}`, password, active: true, status: 'Active', managerId: roleId === 'employee' ? `${companyId}-manager` : undefined });
     return { companies, users, roles: [] };
   }

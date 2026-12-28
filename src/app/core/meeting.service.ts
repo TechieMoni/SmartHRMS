@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { myName } from './me';
-import { BehaviorSubject, Observable } from 'rxjs';
+import { BehaviorSubject, Observable, defer } from 'rxjs';
 import { map } from 'rxjs/operators';
 
 export type MeetingStatus = 'Upcoming' | 'Live' | 'Completed' | 'Cancelled';
@@ -86,21 +86,24 @@ function toDashboard(m: Meeting): DashboardMeeting {
 
 @Injectable({ providedIn: 'root' })
 export class MeetingService {
-  private readonly storageKey = 'smart_hrms_meetings_' + (() => { try { return JSON.parse(localStorage.getItem('smart_hrms_session') ?? '{}').companyId; } catch { return ''; } })();
-  private readonly meetingsSubject = new BehaviorSubject<Meeting[]>(this.readMeetings());
+  /** Read each time: another company can sign in without a page reload. */
+  private get storageKey() { return 'smart_hrms_meetings_' + (() => { try { return JSON.parse(localStorage.getItem('smart_hrms_session') ?? '{}').companyId; } catch { return ''; } })(); }
+  private loadedKey = '';
+  private readonly meetingsSubject = new BehaviorSubject<Meeting[]>([]);
+  private sync() { const key = this.storageKey; if (key !== this.loadedKey) { this.loadedKey = key; this.meetingsSubject.next(this.readMeetings()); } }
 
   /** Every active meeting (full model). Used by the Meetings page. */
-  readonly meetings$: Observable<Meeting[]> = this.meetingsSubject.asObservable();
+  readonly meetings$: Observable<Meeting[]> = defer(() => { this.sync(); return this.meetingsSubject; });
 
-  /** Today's active meetings, sorted by time, in the dashboard's shape. */
+  /** Today's active meetings the signed-in person is part of, sorted by time, in the dashboard's shape. */
   readonly todaysMeetings$: Observable<DashboardMeeting[]> = this.meetings$.pipe(
     map(list => list
-      .filter(m => m.date === todayString() && m.status !== 'Cancelled' && m.status !== 'Completed')
+      .filter(m => m.date === todayString() && m.status !== 'Cancelled' && m.status !== 'Completed' && m.participantNames.includes(myName()))
       .sort((a, b) => a.time.localeCompare(b.time))
       .map(toDashboard))
   );
 
-  get meetings(): Meeting[] { return this.meetingsSubject.value; }
+  get meetings(): Meeting[] { this.sync(); return this.meetingsSubject.value; }
 
   /** Quick-add used by the dashboard (today, 1 hour). */
   add(meeting: Omit<DashboardMeeting, 'id' | 'accent'>): Meeting {
@@ -116,6 +119,7 @@ export class MeetingService {
   }
 
   setMeetings(meetings: Meeting[]): void {
+    this.loadedKey = this.storageKey;
     this.meetingsSubject.next(meetings);
     try {
       localStorage.setItem(this.storageKey, JSON.stringify(meetings));

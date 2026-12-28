@@ -1,7 +1,7 @@
 export interface MenuItem { key: string; label: string; icon: string; group: string; badge?: string; }
 export interface Role { id: string; name: string; companyId: string | null; permissions: string[]; }
 export interface Company { id: string; code: string; name: string; active: boolean; }
-export interface User { managerId?: string; dept?: string; status?: string; tasks?: boolean[]; title?: string; exit?: { reason: string; lastDay: string; tasks: boolean[] }; location?: string; bio?: string; phone?: string; joinDate?: string; id: string; companyId: string | null; name: string; email: string; password: string; roleId: string; active: boolean; }
+export interface User { managerId?: string; dept?: string; status?: string; tasks?: boolean[]; title?: string; exit?: { reason: string; lastDay: string; tasks: boolean[] }; location?: string; bio?: string; phone?: string; joinDate?: string; /** "MM-DD", no year. */ birthday?: string; id: string; companyId: string | null; name: string; email: string; password: string; roleId: string; active: boolean; }
 
 const m = (group: string, key: string, label: string, icon: string, badge?: string): MenuItem => ({ group, key, label, icon, badge });
 /** key = route path = permission. Add a menu here and in layout-routing. */

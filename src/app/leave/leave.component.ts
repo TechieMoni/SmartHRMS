@@ -26,8 +26,7 @@ export class LeaveComponent implements OnInit {
     if (!this.form.from) return 0;
     const to = this.form.to || this.form.from;
     if (to < this.form.from) return 0;
-    let n = 0;
-    for (let d = new Date(this.form.from + 'T00:00Z'); d <= new Date(to + 'T00:00Z'); d.setUTCDate(d.getUTCDate() + 1)) if (d.getUTCDay() % 6) n++;
+    const n = this.leave.workingDays(this.form.from, to);
     return this.form.halfDay && n ? 0.5 : n;
   }
   tone(s: string) { return s === 'Approved' ? 'bg-mint/25 text-ink' : s === 'Pending' ? 'bg-sun/40 text-ink' : 'bg-rose/25 text-rose'; }
