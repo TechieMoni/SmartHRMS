@@ -2,6 +2,7 @@ import { Component, inject } from '@angular/core';
 import { AuthService } from '../core/auth.service';
 import { LeaveService } from '../core/leave.service';
 import { MetricsService } from '../core/metrics.service';
+import { PayrollService, monthLabel } from '../core/payroll.service';
 import { TenantService } from '../core/tenant.service';
 import { TalentApi } from '../core/talent.service';
 

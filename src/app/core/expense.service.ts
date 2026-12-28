@@ -1,11 +1,12 @@
 import { Injectable, inject } from '@angular/core';
+import { ActivityService } from './activity.service';
 import { AuditService } from './audit.service';
 import { AuthService } from './auth.service';
 import { NotificationService } from './notification.service';
 import { TenantService } from './tenant.service';
 import { ApiService } from './api.service';
 
-export interface Claim { id: string; userId: string; cat: string; amount: number; date: string; desc: string; status: 'Pending' | 'Approved' | 'Rejected' | 'Reimbursed' | 'Withdrawn'; at: number; decidedBy?: string; paidMonth?: string; }
+export interface Claim { id: string; userId: string; cat: string; amount: number; date: string; desc: string; status: 'Pending' | 'Approved' | 'Rejected' | 'Reimbursed' | 'Withdrawn'; at: number; decidedBy?: string; note?: string; paidMonth?: string; }
 export const EXPENSE_CATS = ['Travel', 'Meals', 'Accommodation', 'Internet and phone', 'Training', 'Office supplies', 'Other'];
 
 @Injectable({ providedIn: 'root' })

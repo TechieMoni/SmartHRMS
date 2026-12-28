@@ -1,3 +1,4 @@
+import { ActivatedRoute } from '@angular/router';
 import { Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -15,17 +16,17 @@ const BARS = ['bg-brand', 'bg-mint', 'bg-sun', 'bg-rose'];
   standalone: true, imports: [CommonModule, FormsModule], templateUrl: './organization.component.html',
   styles: [`.tree ul{display:flex;justify-content:center;padding-top:22px;position:relative}
     .tree li{list-style:none;text-align:center;position:relative;padding:22px 8px 0}
-    .tree li::before,.tree li::after{content:'';position:absolute;top:0;right:50%;border-top:2px solid rgba(88,61,230,.2);width:50%;height:22px}
-    .tree li::after{right:auto;left:50%;border-left:2px solid rgba(88,61,230,.2)}
+    .tree li::before,.tree li::after{content:'';position:absolute;top:0;right:50%;border-top:2px solid var(--tree-line, rgba(88,61,230,.2));width:50%;height:22px}
+    .tree li::after{right:auto;left:50%;border-left:2px solid var(--tree-line, rgba(88,61,230,.2))}
     .tree li:only-child::before,.tree li:only-child::after{display:none}.tree li:only-child{padding-top:0}
     .tree li:first-child::before,.tree li:last-child::after{border:0 none}
-    .tree li:last-child::before{border-right:2px solid rgba(88,61,230,.2);border-radius:0 12px 0 0}.tree li:first-child::after{border-radius:12px 0 0 0}
-    .tree ul ul::before{content:'';position:absolute;top:0;left:50%;border-left:2px solid rgba(88,61,230,.2);height:22px}
+    .tree li:last-child::before{border-right:2px solid var(--tree-line, rgba(88,61,230,.2));border-radius:0 12px 0 0}.tree li:first-child::after{border-radius:12px 0 0 0}
+    .tree ul ul::before{content:'';position:absolute;top:0;left:50%;border-left:2px solid var(--tree-line, rgba(88,61,230,.2));height:22px}
     .tree>ul{padding-top:0}.tree>ul>li{padding-top:0}.tree>ul>li::before,.tree>ul>li::after{display:none}`]
 })
 export class OrganizationComponent {
   private org = inject(OrgService); private tenant = inject(TenantService); private auth = inject(AuthService); private toast = inject(ToastService);
-  tab = 'Org chart'; tabs = ['Org chart', 'Departments', 'Designations']; nd = ''; ng = ''; error = ''; zoom = 1; collapsed: Record<string, boolean> = {}; opened: Record<string, boolean> = {}; q = '';
+  tab = 'Org chart'; tabs = ['Org chart', 'Departments', 'Designations']; nd = ''; ng = ''; error = ''; zoom = 1; collapsed: Record<string, boolean> = {}; opened: Record<string, boolean> = {}; q = inject(ActivatedRoute).snapshot.queryParamMap.get('q') ?? '';
   people = this.tenant.users(this.auth.companyId).filter(u => u.active);
   get canEdit() { return this.auth.can('employees.manage'); }
   depts = this.org.depts(); desigs = this.org.desigs();

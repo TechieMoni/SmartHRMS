@@ -1,16 +1,18 @@
 import { Injectable, inject } from '@angular/core';
+import { ActivityService } from './activity.service';
 import { AttendanceService, isoDate } from './attendance.service';
 import { AuditService } from './audit.service';
 import { AuthService } from './auth.service';
 import { ExpenseService } from './expense.service';
 import { NotificationService } from './notification.service';
+import { drawPayslip } from './payslip';
 import { SettingsService } from './settings.service';
 import { TenantService } from './tenant.service';
 import { ApiService } from './api.service';
 
 export interface Struct { basic: number; hra: number; other: number; tds: number; }
 export interface Adj { bonus: number; ded: number; note: string; }
-export interface Line { uid: string; name: string; title: string; dept: string; basic: number; hra: number; other: number; gross: number; bonus: number; otherDed: number; adjNote: string; reimb: number; lopDays: number; lopAmt: number; pf: number; esi: number; pt: number; tds: number; net: number; erPf: number; erEsi: number; }
+export interface Line { uid: string; name: string; title: string; dept: string; basic: number; hra: number; other: number; gross: number; bonus: number; otherDed: number; adjNote: string; reimb: number; claimIds?: string[]; lopDays: number; lopAmt: number; pf: number; esi: number; pt: number; tds: number; net: number; erPf: number; erEsi: number; }
 export interface Run { status: 'Draft' | 'Approved' | 'Paid'; preparedBy: string; approvedBy?: string; lines: Line[]; }
 
 export const PF_RATE = 0.12, ESI_EE = 0.0075, ESI_ER = 0.0325;
@@ -72,23 +74,17 @@ export class PayrollService {
     const l = this.mine().filter(p => p.month >= from);
     return { fy: `${fy}-${String(fy + 1).slice(2)}`, gross: l.reduce((n, p) => n + p.line.gross + p.line.bonus, 0), net: l.reduce((n, p) => n + p.line.net, 0), tax: l.reduce((n, p) => n + p.line.tds, 0), months: l.length };
   }
+  /** This payslip plus the person's paid ones before it in the same financial year, which starts in April. */
+  private yearLines(month: string, l: Line) {
+    const runs = this.runs(), [yr, mo] = month.split('-').map(Number), from = `${mo >= 4 ? yr : yr - 1}-04`;
+    return [...Object.keys(runs).filter(m => m >= from && m < month && runs[m].status === 'Paid').flatMap(m => runs[m].lines.filter(x => x.uid === l.uid)), l];
+  }
   async pdf(month: string, l: Line) {
     if (l.uid !== this.auth.currentUser?.id) this.need(this.manager);
-    const { jsPDF } = await import('jspdf'), doc = new jsPDF(), co = this.tenant.companies.find(c => c.id === this.auth.companyId)?.name ?? '', u = this.tenant.user(l.uid);
-    const f = (n: number) => 'Rs. ' + n.toLocaleString('en-IN'), W = 190;
-    doc.setFillColor(88, 61, 230); doc.rect(0, 0, 210, 32, 'F'); doc.setTextColor(255); doc.setFont('helvetica', 'bold'); doc.setFontSize(16); doc.text(co, 20, 15);
-    doc.setFontSize(10); doc.setFont('helvetica', 'normal'); doc.text(`Payslip for ${monthLabel(month)}`, 20, 23); doc.setTextColor(30);
-    let y = 44; const info: [string, string][] = [['Employee', l.name], ['Designation', l.title || '-'], ['Department', l.dept || '-'], ['Joining date', u?.joinDate || '-'], ['Email', u?.email ?? '-'], ['LOP days', String(l.lopDays)]];
-    info.forEach(([k, v], i) => { const x = i % 2 ? 110 : 20; if (i % 2 === 0 && i) y += 8; doc.setFont('helvetica', 'bold'); doc.text(k + ':', x, y); doc.setFont('helvetica', 'normal'); doc.text(v, x + 28, y); });
-    y += 12; doc.setDrawColor(200); doc.line(20, y, W, y); y += 8;
-    const col = (x: number, title: string, rows: [string, number][]) => { let yy = y; doc.setFont('helvetica', 'bold'); doc.text(title, x, yy); yy += 7; doc.setFont('helvetica', 'normal'); rows.forEach(([k, v]) => { doc.text(k, x, yy); doc.text(f(v), x + 75, yy, { align: 'right' }); yy += 7; }); return yy; };
-    const e = col(20, 'EARNINGS', [['Basic', l.basic], ['HRA', l.hra], ['Other allowances', l.other], ['Bonus / adjustment', l.bonus], ['Expense reimbursement', l.reimb]]);
-    const d = col(110, 'DEDUCTIONS', [['Loss of pay', l.lopAmt], ['Provident fund', l.pf], ['ESI', l.esi], ['Professional tax', l.pt], ['Income tax (TDS)', l.tds], ['Other deduction', l.otherDed]]);
-    y = Math.max(e, d) + 4; doc.line(20, y, W, y); y += 8; doc.setFont('helvetica', 'bold');
-    const earn = l.gross + l.bonus + l.reimb; doc.text('Total earnings', 20, y); doc.text(f(earn), 95, y, { align: 'right' }); doc.text('Total deductions', 110, y); doc.text(f(deductions(l)), 185, y, { align: 'right' });
-    y += 12; doc.setFillColor(238, 235, 255); doc.rect(20, y - 7, 170, 12, 'F'); doc.setFontSize(12); doc.text('NET PAY', 25, y + 1); doc.text(f(l.net), 185, y + 1, { align: 'right' });
-    y += 16; doc.setFontSize(9); doc.setFont('helvetica', 'normal'); doc.text(`Employer contributions: PF ${f(l.erPf)}, ESI ${f(l.erEsi)}.${l.adjNote ? ' Note: ' + l.adjNote : ''}`, 20, y);
-    doc.text('This is a computer generated payslip and does not need a signature.', 20, y + 7); doc.save(`payslip-${l.name.replace(/\s+/g, '-').toLowerCase()}-${month}.pdf`);
+    const { jsPDF } = await import('jspdf'), doc = new jsPDF(), all = this.tenant.users(this.auth.companyId), u = this.tenant.user(l.uid);
+    drawPayslip(doc, { company: this.tenant.companies.find(c => c.id === this.auth.companyId)?.name ?? '', month: monthLabel(month), line: l, year: this.yearLines(month, l), status: this.runs()[month]?.status ?? 'Draft',
+      employeeId: 'E' + (101 + all.findIndex(x => x.id === l.uid)), email: u?.email ?? '', joined: u?.joinDate ? new Date(u.joinDate + 'T00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '' });
+    doc.save(`payslip-${l.name.replace(/\s+/g, '-').toLowerCase()}-${month}.pdf`);
   }
   private line(l: any): Line {
     return { uid: l.userId ?? l.uid, name: l.name, title: l.title ?? '', dept: l.dept ?? '', basic: l.basic, hra: l.hra, other: l.other, gross: l.gross, bonus: l.bonus, otherDed: l.otherDed, adjNote: l.adjNote ?? '', reimb: l.reimb, lopDays: l.lopDays, lopAmt: l.lopAmt, pf: l.pf, esi: l.esi, pt: l.pt, tds: l.tds, net: l.net, erPf: l.erPf, erEsi: l.erEsi };

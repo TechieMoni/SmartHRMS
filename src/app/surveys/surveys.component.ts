@@ -31,10 +31,21 @@ export class SurveysComponent {
       this.modal = ''; this.f = { title: '', anon: true, qs: [{ id: 'q1', text: '', type: 'rating' }] }; this.toast.ok('Survey published to everyone.');
     } catch (e: any) { this.error = e.message; }
   }
+  publish(s: Survey) {
+    s.status = 'Open'; this.save(); this.audit.log('Survey published', s.title);
+    this.tenant.users(this.auth.companyId).filter(u => u.active && u.id !== this.me).forEach(u => this.notes.push(u.id, `New survey: ${s.title}${s.due ? ` (by ${s.due})` : ''}.`, '/surveys'));
+    this.toast.ok('Survey published. Everyone has been notified.');
+  }
+  close(s: Survey) { s.status = 'Closed'; this.save(); this.toast.ok('Survey closed. No more responses.'); }
+  remind(s: Survey) {
+    const who = this.tenant.users(this.auth.companyId).filter(u => u.active && !s.by.includes(u.id) && u.id !== this.me);
+    who.forEach(u => this.notes.push(u.id, `Reminder: please complete the survey "${s.title}".`, '/surveys')); this.toast.ok(`Reminder sent to ${who.length} ${who.length === 1 ? 'person' : 'people'}.`);
+  }
+  remove(s: Survey) { if (!window.confirm(`Delete the draft "${s.title}"?`)) return; this.list = this.list.filter(x => x !== s); this.save(); }
   take(s: Survey) { this.taking = s; this.ans = {}; this.error = ''; this.modal = 'take'; }
   async submit() {
     const s = this.taking!;
-    if (s.qs.some(q => q.type === 'rating' && !this.ans[q.id])) { this.error = 'Please rate every rating question.'; return; }
+    if (this.state(s) !== 'Open') { this.error = 'This survey is closed.'; return; }
     if (this.done(s)) { this.error = 'You have already responded.'; return; }
     try { await this.talent.respond(s.id, this.ans); this.modal = ''; this.toast.ok('Thank you. Your response was recorded.'); }
     catch (e: any) { this.error = e.message; }

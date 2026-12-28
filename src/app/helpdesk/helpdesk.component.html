@@ -1,28 +1,67 @@
 <div class="mx-auto space-y-5">
-  <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between"><div><p class="text-xs font-bold uppercase tracking-[0.18em] text-brand">Support center</p><h1 class="mt-1 font-display text-3xl font-extrabold">Helpdesk</h1><p class="mt-1 text-sm text-ink/50">Raise requests and track resolution progress.</p></div><span class="w-fit rounded-full border border-mint/20 bg-mint/10 px-4 py-2 text-xs font-extrabold text-ink"><span class="mr-2 inline-block h-2 w-2 rounded-full bg-mint"></span>Support available</span></div>
+  <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+    <div><p class="text-xs font-bold uppercase tracking-[0.18em] text-brand">My work</p><h1 class="mt-1 font-display text-3xl font-extrabold">Helpdesk</h1><p class="mt-1 text-sm text-ink/50">Ask HR, payroll or IT for help and follow it to the end.</p></div>
+    <button class="btn-brand" (click)="open = true; error = ''">Raise a ticket</button>
+  </div>
 
-  <div class="grid gap-5 xl:grid-cols-[380px_1fr]">
-    <form (ngSubmit)="raise()" class="h-fit rounded-[28px] border border-ink/10 bg-white p-5 shadow-[0_16px_40px_rgba(23,19,46,.05)] sm:p-6">
-      <div class="flex items-center gap-3"><span class="grid h-11 w-11 place-items-center rounded-2xl bg-brand-soft text-brand"><svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 114.3 1.7c-.8.8-1.8 1.3-1.8 3.3M12 17h.01"/></svg></span><div><p class="text-xs font-bold uppercase tracking-[0.16em] text-brand">New request</p><h2 class="mt-0.5 font-display text-xl font-extrabold">Raise a ticket</h2></div></div>
-      <div *ngIf="error" class="mt-4 rounded-xl bg-rose/10 px-3 py-2.5 text-sm font-bold text-rose" role="alert">{{ error }}</div><div *ngIf="success" class="mt-4 rounded-xl bg-mint/20 px-3 py-2.5 text-sm font-bold text-ink" role="status">{{ success }}</div>
-      <label class="mt-5 block text-sm font-bold">Category<select class="input mt-1.5" name="cat" [(ngModel)]="form.cat"><option>HR</option><option>IT</option><option>Admin</option><option>Finance</option></select></label>
-      <label class="mt-4 block text-sm font-bold">Priority<select class="input mt-1.5" name="priority" [(ngModel)]="form.priority"><option>Low</option><option>Normal</option><option>High</option></select></label>
-      <label class="mt-4 block text-sm font-bold">How can we help? <span class="text-rose" aria-hidden="true">*</span><textarea rows="4" class="input mt-1.5 resize-none" name="title" [(ngModel)]="form.title" maxlength="180" placeholder="Describe the issue or request..."></textarea><span class="mt-1 block text-right text-[10px] font-bold text-ink/35">{{ form.title.length }}/180</span><p *ngIf="errors['title']" class="mt-1 text-xs font-bold text-rose" role="alert">{{ errors['title'] }}</p></label>
-      <button type="submit" class="btn-brand mt-2 w-full py-3"><svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>Submit ticket</button>
-    </form>
+  <section *ngIf="tip" class="rounded-[24px] bg-brand-soft p-5"><div class="flex items-start gap-3"><div class="flex-1"><p class="font-display text-lg font-extrabold">How a ticket works</p>
+    <ol class="mt-3 grid gap-3 text-sm sm:grid-cols-4"><li class="rounded-2xl bg-white p-3"><b>1. Raise</b><br />{{ agent ? 'Employees raise a ticket. It shows here as Open.' : 'Describe your problem. HR is notified.' }}</li><li class="rounded-2xl bg-white p-3"><b>2. In progress</b><br />{{ agent ? 'Pick it up. You can reply and assign it.' : 'HR picks it up and may message you.' }}</li><li class="rounded-2xl bg-white p-3"><b>3. Resolved</b><br />{{ agent ? 'Mark it resolved when the problem is fixed.' : 'HR says it is fixed.' }}</li><li class="rounded-2xl bg-white p-3"><b>4. Closed</b><br />{{ agent ? 'The requester confirms, or reopens it.' : 'You confirm it is fixed. If not, reopen it.' }}</li></ol></div>
+    <button class="btn-ghost" (click)="dismissTip()">Got it</button></div></section>
 
-    <section class="min-w-0 rounded-[28px] border border-ink/10 bg-white p-5 shadow-[0_16px_40px_rgba(23,19,46,.05)] sm:p-6">
-      <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between"><div><p class="text-xs font-bold uppercase tracking-[0.16em] text-brand">Support queue</p><h2 class="mt-1 font-display text-xl font-extrabold">My tickets</h2></div><div class="flex flex-col gap-2 sm:flex-row"><label class="relative"><svg class="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink/35" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input class="input min-w-48 py-2.5 pl-9" [(ngModel)]="search" name="search" placeholder="Search tickets" /></label><select class="input !w-auto py-2.5" [(ngModel)]="statusFilter" name="statusFilter"><option>All</option><option>Open</option><option>In progress</option><option>Resolved</option></select></div></div>
+  <div class="grid grid-cols-2 gap-3 lg:grid-cols-5">
+    <button type="button" (click)="show('Open')" class="rounded-[24px] bg-sun p-5 text-left"><span class="text-sm font-bold opacity-70">Open</span><span class="mt-2 block font-display text-3xl font-extrabold">{{ n('Open') }}</span><span class="text-xs opacity-60">{{ agent ? 'Waiting for someone to pick up' : 'Waiting for HR' }}</span></button>
+    <button type="button" (click)="show('In progress')" class="rounded-[24px] bg-brand p-5 text-left text-white"><span class="text-sm font-bold opacity-70">In progress</span><span class="mt-2 block font-display text-3xl font-extrabold">{{ n('In progress') }}</span><span class="text-xs opacity-70">Being worked on</span></button>
+    <button type="button" (click)="show('Resolved')" class="rounded-[24px] bg-mint p-5 text-left"><span class="text-sm font-bold opacity-70">Resolved</span><span class="mt-2 block font-display text-3xl font-extrabold">{{ n('Resolved') }}</span><span class="text-xs opacity-60">{{ agent ? 'Waiting for confirmation' : 'Please confirm these' }}</span></button>
+    <button type="button" (click)="show('Closed')" class="rounded-[24px] bg-brand-soft p-5 text-left"><span class="text-sm font-bold opacity-70">Closed</span><span class="mt-2 block font-display text-3xl font-extrabold">{{ n('Closed') }}</span><span class="text-xs opacity-70">Confirmed or withdrawn</span></button>
+    <button type="button" (click)="show('All', 'Overdue')" class="col-span-2 rounded-[24px] border lg:col-span-1 border-ink/10 bg-white p-5 text-left"><span class="text-sm font-bold opacity-70">Overdue</span><span class="mt-2 block font-display text-3xl font-extrabold">{{ overdue }}</span><span class="text-xs opacity-60">Past the target time</span></button>
+  </div>
 
-      <div class="mt-5 space-y-2">
-        <article *ngFor="let t of filteredTickets" class="group flex items-center gap-3 rounded-2xl border border-ink/5 p-3 transition hover:border-brand/10 hover:bg-brand-soft/20">
-          <span class="grid h-11 w-11 shrink-0 place-items-center rounded-2xl text-sm font-extrabold" [ngClass]="t.priority === 'High' ? 'bg-rose/15 text-rose' : t.priority === 'Normal' ? 'bg-sun/35 text-ink' : 'bg-mint/20 text-ink'">{{ t.cat[0] }}</span>
-          <div class="min-w-0 flex-1"><div class="flex items-center gap-2"><p class="truncate font-extrabold">{{ t.title }}</p><span *ngIf="t.priority === 'High'" class="rounded-full bg-rose/10 px-2 py-0.5 text-[10px] font-extrabold text-rose">High</span></div><p class="mt-0.5 text-xs text-ink/50">{{ t.id }} · {{ t.cat }} · SLA {{ t.sla }}</p></div>
-          <span class="rounded-full px-3 py-1.5 text-[11px] font-extrabold" [ngClass]="tone(t.status)">{{ t.status }}</span>
-          <button *ngIf="t.status !== 'Resolved'" type="button" (click)="closeTicket(t)" class="grid h-9 w-9 place-items-center rounded-xl text-ink/35 opacity-0 transition hover:bg-mint/20 hover:text-ink group-hover:opacity-100" aria-label="Mark resolved"><svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M5 12l4 4L19 6"/></svg></button>
-        </article>
-        <div *ngIf="!filteredTickets.length" class="grid min-h-64 place-items-center rounded-2xl border border-dashed border-ink/10 bg-paper/50 text-center"><div><span class="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-brand-soft text-brand"><svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></span><p class="mt-3 text-sm font-extrabold">No tickets found</p><p class="mt-1 text-xs text-ink/45">Try another search or status filter.</p></div></div>
-      </div>
+  <div class="grid items-start gap-5 xl:grid-cols-5">
+    <section class="rounded-[28px] border border-ink/10 bg-white p-5 shadow-[0_16px_40px_rgba(23,19,46,.05)] space-y-3 xl:col-span-2">
+      <input class="input" [(ngModel)]="search" placeholder="Search tickets" aria-label="Search tickets" />
+      <div class="flex flex-wrap gap-1 text-xs font-bold"><button *ngFor="let s of ['All', 'Open', 'In progress', 'Resolved', 'Closed']" (click)="status = s" class="rounded-full px-3 py-1" [ngClass]="status === s ? 'bg-brand text-white' : 'bg-paper text-ink/60'">{{ s }}</button></div>
+      <div *ngIf="agent" class="flex flex-wrap gap-1 text-xs font-bold"><button *ngFor="let q of ['All', 'Unassigned', 'Mine', 'Overdue']" (click)="queue = q" class="rounded-full px-3 py-1" [ngClass]="queue === q ? 'bg-ink text-white' : 'bg-paper text-ink/60'">{{ q === 'Mine' ? 'Assigned to me' : q }}</button></div>
+      <button *ngFor="let t of list" type="button" (click)="pick(t)" class="w-full rounded-2xl border p-3 text-left" [ngClass]="selId === t.id ? 'border-brand bg-brand-soft/40' : 'border-ink/5 hover:bg-paper'">
+        <span class="flex items-center gap-2"><b class="flex-1 truncate">{{ t.title }}</b><span class="rounded-full px-2 py-0.5 text-[11px] font-bold" [ngClass]="tone(t.status)">{{ t.status }}</span></span>
+        <span class="mt-1 block text-xs text-ink/50">{{ t.id }}, {{ t.cat }}, {{ t.priority }} priority<ng-container *ngIf="agent">, from {{ who(t.userId) }}</ng-container></span>
+        <span class="mt-1 block text-xs" [class.text-rose]="t.overdue" [class.font-bold]="t.overdue">{{ t.sla }}{{ t.assignee ? ' | ' + who(t.assignee) : ' | Unassigned' }}</span></button>
+      <p *ngIf="!list.length" class="py-10 text-center text-sm text-ink/50">{{ tickets.length ? 'No tickets match these filters.' : 'No tickets yet. Raise one when you need help.' }}</p>
     </section>
+
+    <section class="rounded-[28px] border border-ink/10 bg-white p-5 shadow-[0_16px_40px_rgba(23,19,46,.05)] space-y-4 xl:col-span-3">
+      <ng-container *ngIf="sel as t; else none">
+        <div class="flex flex-wrap items-start gap-2"><div class="flex-1"><p class="text-xs font-bold text-ink/50">{{ t.id }}, {{ t.cat }}, {{ t.priority }} priority</p><h2 class="font-display text-2xl font-extrabold">{{ t.title }}</h2><p class="text-xs text-ink/50">Raised by {{ who(t.userId) }} on {{ t.at | date: 'd MMM, h:mm a' }}</p></div><span class="rounded-full px-3 py-1 text-xs font-bold" [ngClass]="tone(t.status)">{{ t.status }}</span></div>
+        <ol class="flex gap-1 text-xs font-bold"><li *ngFor="let s of steps; let i = index" class="flex-1 rounded-xl px-2 py-2 text-center" [ngClass]="step(t) >= i ? 'bg-brand text-white' : 'bg-paper text-ink/40'">{{ i + 1 }}. {{ s }}</li></ol>
+        <p class="rounded-2xl bg-sun/25 px-4 py-3 text-sm font-bold">{{ hint(t) }}</p>
+        <div *ngIf="t.desc" class="rounded-2xl bg-paper p-4 text-sm"><p class="text-xs font-bold text-ink/50">Description</p><p class="mt-1 whitespace-pre-wrap">{{ t.desc }}</p></div>
+        <div class="space-y-2"><p class="text-xs font-bold text-ink/50">Conversation and history</p>
+          <div *ngFor="let c of t.comments" [ngClass]="c.byId === 'system' ? 'text-center' : c.byId === me ? 'flex justify-end' : 'flex'"><p *ngIf="c.byId === 'system'" class="inline-block rounded-full bg-paper px-3 py-1 text-xs text-ink/60">{{ c.text }} <span class="opacity-60">{{ c.at | date: 'd MMM, h:mm a' }}</span></p>
+            <div *ngIf="c.byId !== 'system'" class="max-w-[85%] rounded-2xl px-4 py-2 text-sm" [ngClass]="c.byId === me ? 'bg-brand text-white' : 'bg-paper'"><p class="text-[11px] font-bold opacity-70">{{ c.by }}, {{ c.at | date: 'd MMM, h:mm a' }}</p><p class="whitespace-pre-wrap">{{ c.text }}</p></div></div>
+          <p *ngIf="!t.comments.length" class="text-sm text-ink/50">No messages yet.</p></div>
+        <div *ngIf="t.status !== 'Closed'" class="space-y-2"><textarea class="input" rows="2" [(ngModel)]="reply" name="reply" [placeholder]="owner(t) ? 'Add a message for HR' : 'Reply to ' + who(t.userId)" aria-label="Reply"></textarea><p *ngIf="replyError" class="text-xs font-bold text-rose" role="alert">{{ replyError }}</p><button class="btn-ghost" (click)="send()">Send message</button></div>
+        <div class="flex flex-wrap items-center gap-2 border-t border-ink/10 pt-4">
+          <ng-container *ngIf="agent && !owner(t)">
+            <button *ngIf="t.status === 'Open'" class="btn-brand" (click)="pickUp(t)">Pick up this ticket</button>
+            <button *ngIf="t.status === 'Open' || t.status === 'In progress'" class="btn-brand" (click)="move(t, 'Resolved', 'Marked as resolved. The requester will confirm.')">Mark as resolved</button>
+            <button *ngIf="t.status === 'Resolved'" class="btn-ghost" (click)="move(t, 'In progress', 'Ticket moved back to In progress.')">Reopen to work on it</button>
+            <select *ngIf="t.status !== 'Closed'" class="input !w-52" [ngModel]="t.assignee || ''" (ngModelChange)="assign(t, $event)" aria-label="Assign to"><option value="">Unassigned</option><option *ngFor="let a of agents" [value]="a.id">Assign to {{ a.name }}</option></select></ng-container>
+          <ng-container *ngIf="owner(t)">
+            <button *ngIf="t.status === 'Resolved'" class="btn-brand" (click)="move(t, 'Closed', 'Thanks. Ticket closed.')">Confirm it is fixed</button>
+            <button *ngIf="t.status === 'Resolved'" class="btn-ghost" (click)="move(t, 'Open', 'Ticket reopened.')">Not fixed, reopen</button>
+            <button *ngIf="t.status === 'Open' || t.status === 'In progress'" class="btn-ghost" (click)="move(t, 'Closed', 'Ticket withdrawn.')">Withdraw ticket</button></ng-container></div>
+      </ng-container>
+      <ng-template #none><div class="py-16 text-center"><p class="font-display text-xl font-extrabold">Select a ticket</p><p class="mt-1 text-sm text-ink/50">Pick one from the list to read the conversation and take the next step.</p></div></ng-template>
+    </section>
+  </div>
+  <div *ngIf="open" class="fixed inset-0 z-50 grid place-items-center bg-ink/60 p-4 backdrop-blur-md">
+    <form (ngSubmit)="raise()" class="max-h-[90dvh] w-full max-w-lg space-y-3 overflow-y-auto rounded-[28px] bg-white p-6 shadow-2xl">
+      <h2 class="font-display text-2xl font-extrabold">Raise a ticket</h2><p class="text-xs text-ink/50"><span class="text-rose">*</span> marks required fields.</p>
+      <label class="block text-sm font-bold">What is this about?<select class="input mt-1" name="cat" [(ngModel)]="form.cat"><option *ngFor="let c of cats">{{ c }}</option></select></label>
+      <label class="block text-sm font-bold">How urgent is it?<select class="input mt-1" name="priority" [(ngModel)]="form.priority"><option value="Low">Low (reply within 3 days)</option><option value="Normal">Normal (within 1 day)</option><option value="High">High (within 8 hours)</option></select></label>
+      <label class="block text-sm font-bold">Subject <span class="text-rose" aria-hidden="true">*</span><input class="input mt-1" name="title" [(ngModel)]="form.title" placeholder="e.g. Salary slip for November is missing" autocomplete="off" /><p *ngIf="fe['title']" class="mt-1 text-xs font-bold text-rose" role="alert">{{ fe['title'] }}</p></label>
+      <label class="block text-sm font-bold">Describe the problem <span class="text-rose" aria-hidden="true">*</span><textarea class="input mt-1" rows="4" name="desc" [(ngModel)]="form.desc" placeholder="What happened? What did you expect?"></textarea><p *ngIf="fe['desc']" class="mt-1 text-xs font-bold text-rose" role="alert">{{ fe['desc'] }}</p></label>
+      <p *ngIf="error" class="rounded-xl bg-rose/10 px-3 py-2 text-sm font-bold text-rose" role="alert">{{ error }}</p>
+      <div class="flex justify-end gap-2"><button type="button" class="btn-ghost" (click)="open = false; error = ''; fe = {}">Cancel</button><button class="btn-brand">Raise ticket</button></div>
+    </form>
   </div>
 </div>

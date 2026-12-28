@@ -1,4 +1,5 @@
 import { Injectable, inject } from '@angular/core';
+import { ActivityService } from './activity.service';
 import { AuthService } from './auth.service';
 import { TenantService } from './tenant.service';
 import { NotificationService } from './notification.service';
@@ -6,7 +7,7 @@ import { SettingsService } from './settings.service';
 import { AuditService } from './audit.service';
 import { ApiService } from './api.service';
 
-export interface Leave { id: string; companyId: string; userId: string; type: string; from: string; to: string; days: number; halfDay?: string; reason: string; status: 'Pending' | 'Approved' | 'Rejected' | 'Cancelled'; decidedBy?: string; }
+export interface Leave { id: string; companyId: string; userId: string; type: string; from: string; to: string; days: number; halfDay?: string; reason: string; status: 'Pending' | 'Approved' | 'Rejected' | 'Cancelled'; decidedBy?: string; note?: string; }
 export const QUOTA: Record<string, number> = { Casual: 12, Sick: 10, Earned: 18, 'Comp-off': 2 };
 
 @Injectable({ providedIn: 'root' })

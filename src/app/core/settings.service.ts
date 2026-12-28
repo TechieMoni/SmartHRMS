@@ -3,8 +3,9 @@ import { AuditService } from './audit.service';
 import { AuthService } from './auth.service';
 import { ApiService } from './api.service';
 
-export interface Settings { workStart: string; workEnd: string; graceMinutes: number; weeklyOff: number[]; quotas: Record<string, number>; pfCeiling: number; esiLimit: number; ptMonthly: number; }
-export const DEFAULTS: Settings = { workStart: '09:00', workEnd: '18:00', graceMinutes: 15, weeklyOff: [0, 6], quotas: { Casual: 12, Sick: 10, Earned: 18, 'Comp-off': 2 }, pfCeiling: 15000, esiLimit: 21000, ptMonthly: 200 };
+export interface Holiday { date: string; name: string; }
+export interface Settings { holidays: Holiday[]; minNoticeDays: number; maxConsecutive: number; allowHalfDay: boolean; payDay: number; workStart: string; workEnd: string; graceMinutes: number; weeklyOff: number[]; quotas: Record<string, number>; pfCeiling: number; esiLimit: number; ptMonthly: number; }
+export const DEFAULTS: Settings = { holidays: [], minNoticeDays: 0, maxConsecutive: 15, allowHalfDay: true, payDay: 1, workStart: '09:00', workEnd: '18:00', graceMinutes: 15, weeklyOff: [0, 6], quotas: { Casual: 12, Sick: 10, Earned: 18, 'Comp-off': 2 }, pfCeiling: 15000, esiLimit: 21000, ptMonthly: 200 };
 
 @Injectable({ providedIn: 'root' })
 export class SettingsService {
