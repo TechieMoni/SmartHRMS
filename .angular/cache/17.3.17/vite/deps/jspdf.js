@@ -1,4 +1,4 @@
-import "./chunk-TXDUYLVM.js";
+import "./chunk-4MWRP73S.js";
 
 // node_modules/jspdf/node_modules/@babel/runtime/helpers/esm/typeof.js
 function _typeof(o2) {
@@ -13384,14 +13384,14 @@ function(t2) {
   }, t2.allowFsRead = void 0, t2.loadImageFile = t2.loadFile;
 }(E.API), function(e) {
   function r() {
-    return (i.html2canvas ? Promise.resolve(i.html2canvas) : import("./html2canvas.esm-3ZMTM47M.js")).catch(function(t2) {
+    return (i.html2canvas ? Promise.resolve(i.html2canvas) : import("./html2canvas.esm-WTJ5ZR4I.js")).catch(function(t2) {
       return Promise.reject(new Error("Could not load html2canvas: " + t2));
     }).then(function(t2) {
       return t2.default ? t2.default : t2;
     });
   }
   function n() {
-    return (i.DOMPurify ? Promise.resolve(i.DOMPurify) : import("./purify.es-6DEQMQMN.js")).catch(function(t2) {
+    return (i.DOMPurify ? Promise.resolve(i.DOMPurify) : import("./purify.es-LF5GKJOA.js")).catch(function(t2) {
       return Promise.reject(new Error("Could not load dompurify: " + t2));
     }).then(function(t2) {
       return t2.default ? t2.default : t2;
@@ -14093,7 +14093,7 @@ function(t2) {
   var h2 = l2.getContext("2d");
   h2.fillStyle = "#fff", h2.fillRect(0, 0, l2.width, l2.height);
   var f2 = { ignoreMouse: true, ignoreAnimation: true, ignoreDimensions: true }, d2 = this;
-  return (i.canvg ? Promise.resolve(i.canvg) : import("./index.es-NMBQLGWC.js")).catch(function(t3) {
+  return (i.canvg ? Promise.resolve(i.canvg) : import("./index.es-SMXVH64S.js")).catch(function(t3) {
     return Promise.reject(new Error("Could not load canvg: " + t3));
   }).then(function(t3) {
     return t3.default ? t3.default : t3;

@@ -12,6 +12,7 @@ export class SettingsService {
   private api = inject(ApiService); private auth = inject(AuthService); private audit = inject(AuditService);
   private cache: Settings = { ...DEFAULTS };
   get(): Settings { return { ...this.cache, quotas: { ...this.cache.quotas } }; }
+  isHoliday(date: string) { return this.get().holidays.some(h => h.date === date); }
   async hydrate() {
     try { this.cache = { ...DEFAULTS, ...(await this.api.get<Settings>('/settings')) }; } catch { this.cache = { ...DEFAULTS }; }
   }

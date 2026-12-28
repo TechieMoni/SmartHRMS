@@ -112,6 +112,10 @@ export class MeetingService {
       .map(toDashboard))
   );
 
+  private get storageKey() { return 'smart_hrms_meetings_' + (() => { try { return JSON.parse(localStorage.getItem('smart_hrms_session') ?? '{}').companyId; } catch { return ''; } })(); }
+  private loadedKey = '';
+  private sync() { this.loadedKey = this.storageKey; }
+
   get meetings(): Meeting[] { this.sync(); return this.meetingsSubject.value; }
 
   async hydrate() {

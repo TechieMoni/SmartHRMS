@@ -97,9 +97,9 @@ export class DashboardComponent implements OnInit, OnDestroy {
     const r = this.att.rec(this.auth.currentUser?.id ?? '', isoDate(new Date()));
     return Math.max(0, r.out ? this.att.minutes(r) : Math.floor((this.now.getTime() - this.checkInTime.getTime()) / 60000));
   }
-  async toggleCheckIn() {
+  toggleCheckIn() {
     this.msg = '';
-    try { const out = this.checkedIn; out ? await this.att.checkOut() : await this.att.checkIn(); this.toast.ok(out ? 'Checked out. Have a good evening.' : 'Checked in. Have a productive day.'); } catch (e: any) { this.msg = e.message; this.toast.err(e.message); }
+    try { const out = this.checkedIn; out ? this.att.checkOut() : this.att.checkIn(); this.toast.ok(out ? 'Checked out. Have a good evening.' : 'Checked in. Have a productive day.'); } catch (e: any) { this.msg = e.message; this.toast.err(e.message); }
     this.loadAttendance(); this.loadStats();
   }
   /** The people counted on this dashboard. */
@@ -165,8 +165,19 @@ export class DashboardComponent implements OnInit, OnDestroy {
     this.requests = q.map((l, i) => { const n = this.tenant.user(l.userId)?.name ?? '';
       return { name: n, type: `${l.type} leave`, dates: l.from === l.to ? day(l.from) : `${day(l.from)} to ${day(l.to)}`, initials: n.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase(), color: colors[i % 3] }; });
   }
-  async approveRequest(index: number) { await this.leave.decide(this.ids[index], 'Approved'); this.loadRequests(); this.loadStats(); }
-  async rejectRequest(index: number) { await this.leave.decide(this.ids[index], 'Rejected'); this.loadRequests(); this.loadStats(); }
+  /** The person's own latest requests, waiting ones first. */
+  private loadMine() {
+    const tone = (s: string) => s === 'Pending' ? 'bg-sun/45' : s === 'Rejected' ? 'bg-rose/20' : 'bg-mint/30';
+    const list = [
+      ...this.leave.mine().filter(l => l.status !== 'Cancelled').map(l => ({ on: l.from, title: `${l.type} leave`, detail: l.from === l.to ? day(l.from) : `${day(l.from)} to ${day(l.to)}`, status: l.status as string, link: 'leave' })),
+      ...this.exp.mine().filter(c => c.status !== 'Withdrawn').map(c => ({ on: c.date, title: `${c.cat} claim`, detail: `${inr(c.amount)}, ${day(c.date)}`, status: c.status as string, link: 'expenses' })),
+      ...this.att.myRegs().map(r => ({ on: r.date, title: 'Attendance correction', detail: day(r.date), status: r.status as string, link: 'attendance' }))
+    ].filter(x => this.can(x.link));
+    this.minePending = list.filter(x => x.status === 'Pending').length;
+    this.mine = list.sort((a, b) => +(b.status === 'Pending') - +(a.status === 'Pending') || b.on.localeCompare(a.on)).slice(0, 4).map(x => ({ ...x, tone: tone(x.status) }));
+  }
+  /** Decisions are made on the Approvals screen, where the full request is shown. */
+  reviewRequest(index: number) { void this.router.navigate(['/approvals'], { queryParams: { review: 'leave:' + this.ids[index] } }); }
 
   newMeeting() {
     void this.router.navigate(['/meetings'], { queryParams: { schedule: 'today' } });

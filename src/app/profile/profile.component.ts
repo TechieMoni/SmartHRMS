@@ -57,20 +57,20 @@ export class ProfileComponent {
   birthdayLabel = birthdayLabel;
   startEdit() { this.tab = 'Overview'; this.editProfile = { ...this.profile }; this.error = this.success = ''; this.editing = true; }
   cancelEdit() { this.editProfile = { ...this.profile }; this.error = ''; this.editing = false; }
-  async saveEdit() {
+  saveEdit() {
     this.error = this.success = '';
     try {
-      const { phone, location, bio } = this.editProfile;
-      await this.tenant.updateSelf({ phone: phone.trim(), location: location.trim(), bio: bio.trim() });
-      this.profile = this.load(); this.editing = false; this.success = 'Profile updated successfully.';
+      const { phone, location, bio, birthday } = this.editProfile;
+      this.tenant.updateSelf({ phone: phone.trim(), location: location.trim(), bio: bio.trim(), birthday });
+      this.profile = this.load(); this.editing = false; this.success = 'Profile updated successfully.'; this.activity = this.feed();
     } catch (e: any) { this.error = e.message; }
   }
-  async changePassword() {
+  changePassword() {
     this.error = this.success = '';
     try {
       if (this.pw.next !== this.pw.confirm) throw new Error('The new passwords do not match.');
-      await this.tenant.changePassword(this.pw.current, this.pw.next);
-      this.pw = { current: '', next: '', confirm: '' }; this.success = 'Password changed.';
+      this.tenant.changePassword(this.pw.current, this.pw.next);
+      this.pw = { current: '', next: '', confirm: '' }; this.success = 'Password changed.'; this.activity = this.feed();
     } catch (e: any) { this.error = e.message; }
   }
   downloadPayslip(p: { key: string; line: import('../core/payroll.service').Line }) { this.payroll.pdf(p.key, p.line); }

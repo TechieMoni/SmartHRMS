@@ -1,39 +1,37 @@
 import { Component, inject } from '@angular/core';
 import { AuthService } from '../core/auth.service';
+import { Goal, PerformanceService, RStatus, Review } from '../core/performance.service';
 import { TenantService } from '../core/tenant.service';
-import { TalentApi } from '../core/talent.service';
-
-interface Goal { id: string; userId: string; title: string; due: string; progress: number; }
-interface Review { userId: string; rating: number; comment: string; by: string; at: number; }
+import { ToastService } from '../core/toast.service';
 
 @Component({ selector: 'app-performance', templateUrl: './performance.component.html' })
 export class PerformanceComponent {
-  auth = inject(AuthService); tenant = inject(TenantService); private talent = inject(TalentApi);
-  me = this.auth.currentUser!.id;
-  get goals() { return this.talent.goals as Goal[]; }
-  get reviews() { return this.talent.reviews as Review[]; }
-  tab = 'My goals'; title = ''; due = ''; error = ''; saved = '';
-  person = ''; rating = 3; comment = '';
-  constructor() { void this.talent.loadGoals(); }
-  get team() { return this.tenant.scope(); }
-  get mine() { return this.goals.filter(g => g.userId === this.me); }
-  of(id: string) { return this.goals.filter(g => g.userId === id); }
-  avg(id: string) { const g = this.of(id); return g.length ? Math.round(g.reduce((n, x) => n + x.progress, 0) / g.length) : 0; }
-  review(id: string) { return this.reviews.find(r => r.userId === id); }
-  async add() {
-    this.error = '';
-    if (!this.title.trim() || !this.due) { this.error = 'Enter a goal and a due date.'; return; }
-    try { await this.talent.addGoal(this.title.trim(), this.due); this.title = this.due = ''; }
-    catch (e: any) { this.error = e.message; }
+  private svc = inject(PerformanceService); private tenant = inject(TenantService); private auth = inject(AuthService); private toast = inject(ToastService);
+  me = this.auth.currentUser!.id; steps = ['Set goals', 'Update progress', 'Self review', 'Manager review', 'Final result'];
+  offset = 0; cycle = this.svc.cycle(0); today = new Date().toLocaleDateString('en-CA');
+  tab = 'My performance'; isTeam = this.tenant.scope().length > 0; tabs = this.isTeam ? ['My performance', 'Team'] : ['My performance'];
+  goals: Goal[] = []; mine!: Review; rows: ReturnType<PerformanceService['rows']> = []; filter = 'All'; q = '';
+  open = false; error = ''; fe: Record<string, string> = {}; gf = { title: '', desc: '', weight: 25 as number | null, due: '' };
+  sr = { rating: 0, comment: '' }; srError = '';
+  pid = ''; pGoals: Goal[] = []; pRev!: Review; mr = { rating: 0, comment: '' }; mError = '';
+  constructor() { this.load(); }
+  get current() { return this.cycle.current; }
+  get used() { return this.goals.reduce((n, g) => n + g.weight, 0); }
+  get pct() { return this.svc.progress(this.goals); }
+  get locked() { return this.mine.status === 'Final'; }
+  get step() { return this.mine.status === 'Final' ? 4 : this.mine.status === 'Reviewed' || this.mine.status === 'Self submitted' ? (this.mine.status === 'Reviewed' ? 3 : 3) : this.goals.length ? (this.pct > 0 ? 2 : 1) : 0; }
+  get list() { const q = this.q.toLowerCase(); return this.rows.filter(r => (this.filter === 'All' || r.status === this.filter) && r.user.name.toLowerCase().includes(q)); }
+  n(s: string) { return this.rows.filter(r => r.status === s).length; }
+  load() {
+    this.cycle = this.svc.cycle(this.offset); this.goals = this.svc.goals(this.me, this.cycle.id); this.mine = this.svc.review(this.me, this.cycle.id);
+    this.rows = this.isTeam ? this.svc.rows(this.cycle.id) : []; this.sr = { rating: this.mine.selfRating ?? 0, comment: this.mine.selfComment ?? '' };
+    if (this.pid) this.openPerson(this.pid);
   }
-  async setProgress(g: Goal, v: number) { if (g.userId === this.me) await this.talent.setProgress(g.id, +v); }
-  async remove(g: Goal) { if (g.userId === this.me) await this.talent.deleteGoal(g.id); }
-  pick(id: string) { this.person = id; const r = this.review(id); this.rating = r?.rating ?? 3; this.comment = r?.comment ?? ''; this.saved = this.error = ''; }
-  async submit() {
-    if (!this.team.some(u => u.id === this.person)) { this.error = 'You cannot review this person.'; return; }
-    if (!this.comment.trim()) { this.error = 'Add a short comment.'; return; }
-    try { await this.talent.review(this.person, this.rating, this.comment.trim()); this.error = ''; this.saved = 'Review saved.'; }
-    catch (e: any) { this.error = e.message; }
+  move(n: number) { this.offset = n === 0 ? 0 : this.offset + n; this.pid = ''; this.load(); }
+  gstate(g: Goal) {
+    if (g.progress >= 100) return 'Done'; if (g.due < this.today) return 'Overdue';
+    const s = Date.parse(this.cycle.start), e = Date.parse(this.cycle.end), el = Math.min(1, Math.max(0, (Date.now() - s) / (e - s))) * 100;
+    return g.progress < el - 25 ? 'At risk' : 'On track';
   }
   tone(s: string) { return s === 'Done' || s === 'Final' ? 'bg-mint/30' : s === 'Overdue' ? 'bg-rose/20 text-rose' : s === 'At risk' ? 'bg-sun/40' : s === 'Reviewed' ? 'bg-brand-soft text-brand' : s === 'Self submitted' ? 'bg-sun/30' : 'bg-paper text-ink/60'; }
   label(s: RStatus) { return s === 'Draft' ? 'Not started' : s === 'Self submitted' ? 'Self review in' : s === 'Reviewed' ? 'Awaiting finalise' : 'Final'; }

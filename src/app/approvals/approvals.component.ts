@@ -28,13 +28,26 @@ export class ApprovalsComponent {
   }
   get list() { return this.items.filter(i => (this.kind === 'All' || i.kind === this.kind) && (i.status === 'Pending') === (this.view === 'Waiting')); }
   count(k: string) { return this.items.filter(i => (k === 'All' || i.kind === k) && i.status === 'Pending').length; }
-  async set(i: Item, s: 'Approved' | 'Rejected') {
+  tone(s: string) { return s === 'Approved' ? 'bg-mint/25 text-ink' : s === 'Pending' ? 'bg-sun/40 text-ink' : 'bg-rose/25 text-ink'; }
+
+  /** Opens the full request. Nothing is saved until confirm(). */
+  review(i: Item, choice: Decision | null = null) { this.sel = i; this.choice = choice; this.note = this.error = ''; }
+  @HostListener('document:keydown.escape') close() { this.sel = null; }
+  confirm() {
+    const i = this.sel, s = this.choice, note = this.note.trim(); this.error = '';
+    if (!i) return;
+    if (!s) { this.error = 'Choose Approve or Reject.'; return; }
+    if (s === 'Rejected' && !note) { this.error = `Write a reason, so ${i.name} knows why.`; return; }
+    // Someone else, or the employee, may have changed the request while this was open.
+    this.items = this.load();
+    if (this.items.find(x => x.src === i.src && x.id === i.id)?.status !== 'Pending') { this.close(); this.toast.err('This request was already decided or withdrawn.'); return; }
     try {
-      if (i.src === 'reg') await this.att.decide(i.id!, s); else if (i.src === 'exp') await this.exp.decide(i.id!, s);
-      else if (i.src === 'ts') { const [u, w] = i.id!.split('|'); let why = ''; if (s === 'Rejected') { why = window.prompt('Reason for rejecting this timesheet?') ?? ''; if (!why.trim()) { this.toast.err('A reason is required to reject.'); return; } } await this.ts.decide(u, w, s, why); }
-      else await this.leave.decide(i.id!, s);
-      this.toast.ok(`${i.kind} ${s.toLowerCase()}.`);
-    } catch (e: any) { this.toast.err(e.message); }
+      if (i.src === 'reg') this.att.decide(i.id, s, note);
+      else if (i.src === 'exp') this.exp.decide(i.id, s, note);
+      else if (i.src === 'ts') { const [uid, week] = i.id.split('|'); this.ts.decide(uid, week, s, note); }
+      else this.leave.decide(i.id, s, note);
+      this.close(); this.toast.ok(`${i.kind} ${s.toLowerCase()}. ${i.name} has been notified.`);
+    } catch (e: any) { this.error = e.message; }
     this.items = this.load();
   }
 

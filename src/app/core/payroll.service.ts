@@ -57,7 +57,8 @@ export class PayrollService {
     const esi = gross <= c.esiLimit ? Math.round(gross * ESI_EE) : 0, pt = gross > c.esiLimit ? c.ptMonthly : 0;
     return { gross, pf, esi, pt, net: gross - pf - esi - pt - s.tds };
   }
-  run(month: string): Run | undefined { this.need(this.manager); return this.runCache[month]; }
+  private runs() { return this.runCache; }
+  run(month: string): Run | undefined { this.need(this.manager); return this.runs()[month]; }
   status(month: string) { return this.runCache[month]?.status ?? 'Not run'; }
   history() { this.need(this.manager); return Object.entries(this.runCache).sort((a, b) => b[0].localeCompare(a[0])).map(([month, r]) => ({ month, status: r.status, count: r.lines.length, net: r.lines.reduce((n, l) => n + l.net, 0) })); }
   adjustments(_month: string) { this.need(this.manager); return {} as Record<string, Adj>; }

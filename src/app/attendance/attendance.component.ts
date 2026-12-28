@@ -158,10 +158,10 @@ export class AttendanceComponent implements OnInit, OnDestroy {
     this.regularizationError = ''; this.regularizationModal = true;
   }
   closeRegularization() { this.regularizationModal = false; }
-  async submitRegularization() {
+  submitRegularization() {
     if (!this.selectedDay) return;
     try {
-      await this.att.request(this.selectedDay.date, this.regularizationCategory, this.regularizationPunchIn, this.regularizationPunchOut, this.regularizationReason);
+      this.att.request(this.selectedDay.date, this.regularizationCategory, this.regularizationPunchIn, this.regularizationPunchOut, this.regularizationReason);
       this.regularizationModal = false; this.buildMonth();
     } catch (e: any) { this.regularizationError = e.message; }
   }

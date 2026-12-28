@@ -30,8 +30,9 @@ export class ExpenseService {
     if (!this.auth.can('leave.approve')) return [];
     const ids = this.tenant.scope().map(u => u.id); return this.cache.filter(c => ids.includes(c.userId));
   }
-  async decide(id: string, status: 'Approved' | 'Rejected') {
-    await this.api.post(`/expenses/${id}/${status === 'Approved' ? 'approve' : 'reject'}`);
+  async decide(id: string, status: 'Approved' | 'Rejected', note = '') {
+    if (status === 'Rejected' && !note.trim()) throw new Error('Give a reason for rejecting.');
+    await this.api.post(`/expenses/${id}/${status === 'Approved' ? 'approve' : 'reject'}`, note.trim() ? { note: note.trim() } : {});
     await this.hydrate();
   }
   pending(uid: string) { return this.cache.filter(c => c.userId === uid && c.status === 'Approved').reduce((n, c) => n + c.amount, 0); }

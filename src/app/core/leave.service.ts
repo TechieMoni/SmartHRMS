@@ -16,6 +16,11 @@ export class LeaveService {
   private cache: Leave[] = [];
   private bals: Record<string, number> = {};
   quotas() { return this.settings.get().quotas; }
+  workingDays(from: string, to: string) {
+    const c = this.settings.get(); let n = 0;
+    for (let d = new Date(from + 'T00:00Z'); d <= new Date(to + 'T00:00Z'); d.setUTCDate(d.getUTCDate() + 1)) if (!c.weeklyOff.includes(d.getUTCDay()) && !c.holidays.some(h => h.date === d.toISOString().slice(0, 10))) n++;
+    return n;
+  }
   private get me() { return this.auth.currentUser?.id ?? ''; }
 
   async hydrate() {
@@ -47,8 +52,9 @@ export class LeaveService {
     await this.hydrate();
   }
   async cancel(id: string) { await this.api.post(`/leave/${id}/cancel`); await this.hydrate(); }
-  async decide(id: string, status: 'Approved' | 'Rejected') {
-    await this.api.post(`/leave/${id}/${status === 'Approved' ? 'approve' : 'reject'}`);
+  async decide(id: string, status: 'Approved' | 'Rejected', note = '') {
+    if (status === 'Rejected' && !note.trim()) throw new Error('Give a reason for rejecting.');
+    await this.api.post(`/leave/${id}/${status === 'Approved' ? 'approve' : 'reject'}`, note.trim() ? { note: note.trim() } : {});
     await this.hydrate();
   }
   private map(l: any): Leave {
