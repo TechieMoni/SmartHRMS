@@ -1,0 +1,34 @@
+<!-- showModal() locks the page behind. Only the close button or Esc closes it. -->
+<dialog #box id="attendance-insights" aria-labelledby="insights-title" (close)="closed.emit()" class="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-[1120px] overflow-y-auto overscroll-contain rounded-[28px] border border-ink/10 bg-white p-4 text-ink shadow-[0_24px_70px_rgba(23,19,46,.24)] backdrop:bg-black/60 backdrop:backdrop-blur-sm sm:p-6">
+  <div class="flex items-start justify-between gap-3">
+    <div>
+      <h2 id="insights-title" class="font-display text-xl font-extrabold">Insights for Attendance Period {{ short(from) }} - {{ short(to) }}</h2>
+      <p class="mt-1 text-sm text-ink/70">Total Working Days: <b class="text-ink">{{ working }}</b></p>
+    </div>
+    <button type="button" autofocus (click)="box.close()" class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-ink/5 text-xl transition hover:bg-ink/10" aria-label="Close insights">×</button>
+  </div>
+  <div class="mt-4 flex flex-wrap items-center gap-2">
+    <input #f type="date" class="input !w-40" aria-label="Period start" [max]="today" [value]="from" (change)="setFrom(f.value)" />
+    <span class="text-sm text-ink/70">to</span>
+    <input #t type="date" class="input !w-40" aria-label="Period end" [max]="today" [value]="to" (change)="setTo(t.value)" />
+    <button type="button" class="btn-ghost" (click)="reset()" title="Back to the calendar month">Clear</button>
+  </div>
+  <p *ngIf="error" class="mt-4 rounded-xl bg-rose/10 px-3 py-2 text-sm font-bold text-rose" role="alert">{{ error }}</p>
+
+  <div *ngIf="!error" class="mt-5 grid gap-4 xl:grid-cols-[1fr_340px]">
+    <div class="grid content-start gap-3">
+      <dl class="grid grid-cols-2 gap-3">
+        <div *ngFor="let c of averages" class="rounded-2xl bg-brand-soft/60 p-4"><dt class="text-xs font-bold text-ink/70">{{ c.label }}</dt><dd class="mt-1 font-display text-3xl font-extrabold">{{ c.value }}</dd><dd class="mt-0.5 text-xs text-ink/70">{{ c.note }}</dd></div>
+      </dl>
+      <dl class="grid grid-cols-2 gap-3 sm:grid-cols-3">
+        <div *ngFor="let c of counts" class="rounded-2xl bg-paper p-4"><dt class="text-xs font-bold text-ink/70">{{ c.label }}</dt><dd class="mt-1 font-display text-2xl font-extrabold">{{ c.value }}</dd><dd class="mt-0.5 text-xs text-ink/70">{{ c.note }}</dd></div>
+      </dl>
+    </div>
+    <app-pie title="Attendance" [slices]="slices" empty="No attendance in this period.">
+      <dl class="mt-3 space-y-1 text-sm">
+        <div class="flex justify-between gap-3"><dt class="text-ink/70">Avg First In Time</dt><dd class="font-extrabold tabular-nums">{{ avgIn }}</dd></div>
+        <div class="flex justify-between gap-3"><dt class="text-ink/70">Avg Last Out Time</dt><dd class="font-extrabold tabular-nums">{{ avgOut }}</dd></div>
+      </dl>
+    </app-pie>
+  </div>
+</dialog>

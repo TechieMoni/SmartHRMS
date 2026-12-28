@@ -1,5 +1,7 @@
+import { ActivatedRoute } from '@angular/router';
 import { Component, inject } from '@angular/core';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
+import { ActivityService } from '../core/activity.service';
 import { AuthService } from '../core/auth.service';
 import { CompanyStore } from '../core/company-store';
 import { TenantService } from '../core/tenant.service';
@@ -13,8 +15,8 @@ const tx = async <T>(mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBReq
 
 @Component({ selector: 'app-documents', templateUrl: './documents.component.html' })
 export class DocumentsComponent {
-  private store = inject(CompanyStore); private auth = inject(AuthService); private tenant = inject(TenantService); private toast = inject(ToastService); private san = inject(DomSanitizer);
-  folder = 'All'; folders = ['All', 'Personal', 'Company policies', 'Contracts']; search = ''; sort = 'Newest'; view: 'grid' | 'list' = 'grid'; selectedFolder = 'Personal';
+  private store = inject(CompanyStore); private auth = inject(AuthService); private tenant = inject(TenantService); private toast = inject(ToastService); private san = inject(DomSanitizer); private feed = inject(ActivityService);
+  folder = 'All'; folders = ['All', 'Personal', 'Company policies', 'Contracts']; search = inject(ActivatedRoute).snapshot.queryParamMap.get('q') ?? ''; sort = 'Newest'; view: 'grid' | 'list' = 'grid'; selectedFolder = 'Personal';
   selectedFile: DocumentFile | null = null; previewOpen = false; uploadError = ''; uploadSuccess = '';
   previewKind: 'image' | 'pdf' | 'text' | 'none' = 'none'; previewSrc?: SafeResourceUrl; previewText = ''; previewBusy = false; private url = '';
   files: DocumentFile[] = [];
@@ -29,9 +31,12 @@ export class DocumentsComponent {
   }
   get list(): DocumentFile[] {
     const term = this.search.trim().toLowerCase(), at = (f: DocumentFile) => this.metas().find(m => m.id === f.id)?.at ?? 0;
-    return this.files.filter(f => (this.folder === 'All' || f.folder === this.folder) && (!term || (f.name + f.folder + f.type).toLowerCase().includes(term)))
+    return this.files.filter(f => (!this.starredOnly || f.starred) && (this.folder === 'All' || f.folder === this.folder) && (!term || (f.name + f.folder + f.type).toLowerCase().includes(term)))
       .sort((a, b) => this.sort === 'Name' ? a.name.localeCompare(b.name) : this.sort === 'Largest' ? b.bytes - a.bytes : this.sort === 'Oldest' ? at(a) - at(b) : at(b) - at(a));
   }
+  starredOnly = false;
+  get starredCount() { return this.files.filter(f => f.starred).length; }
+  get foldersUsed() { return new Set(this.files.map(f => f.folder)).size; }
   get totalSize() { const b = this.files.reduce((n, f) => n + f.bytes, 0); return b >= 1048576 ? `${(b / 1048576).toFixed(1)} MB` : `${Math.round(b / 1024)} KB`; }
 
   async upload(event: Event) {
@@ -47,7 +52,7 @@ export class DocumentsComponent {
     const id = this.store.id();
     try { await tx('readwrite', s => s.put(file, this.key(id))); } catch { return fail('Could not save the file in this browser.'); }
     this.store.write('docs', [{ id, name: file.name, folder, bytes: file.size, type: file.name.split('.').pop()?.toUpperCase() || 'FILE', mime: file.type, at: Date.now(), ownerId: this.auth.currentUser!.id, starredBy: [] }, ...this.metas()]);
-    this.uploadSuccess = `${file.name} uploaded successfully.`; this.toast.ok(this.uploadSuccess); input.value = ''; this.refresh();
+    this.feed.log(this.auth.currentUser!.id, 'profile', 'Document uploaded', `${file.name} in ${folder}`); this.uploadSuccess = `${file.name} uploaded successfully.`; this.toast.ok(this.uploadSuccess); input.value = ''; this.refresh();
   }
   async open(file: DocumentFile) {
     this.selectedFile = file; this.previewOpen = true; this.previewBusy = true; this.previewKind = 'none'; this.previewText = '';

@@ -3,7 +3,7 @@ import { AuditService } from './audit.service';
 import { AuthService } from './auth.service';
 import { CompanyStore } from './company-store';
 
-export interface Dept { name: string; headId?: string; }
+export interface Dept { name: string; headId?: string; desc?: string; }
 
 @Injectable({ providedIn: 'root' })
 export class OrgService {
@@ -19,6 +19,8 @@ export class OrgService {
   }
   addDept(name: string) { this.need(); const n = name.trim(); if (!n) throw new Error('Enter a department name.'); if (this.depts().some(d => d.name.toLowerCase() === n.toLowerCase())) throw new Error('That department already exists.'); this.ensure(n); this.audit.log('Department added', n); }
   addDesig(name: string) { this.need(); const n = name.trim(); if (!n) throw new Error('Enter a designation.'); if (this.desigs().some(d => d.toLowerCase() === n.toLowerCase())) throw new Error('That designation already exists.'); this.ensure(undefined, n); this.audit.log('Designation added', n); }
+  replaceDept(old: string, d: Dept) { this.need(); this.store.write('depts', this.depts().map(x => x.name === old ? d : x)); }
+  replaceDesig(old: string, name: string) { this.need(); this.store.write('desigs', this.desigs().map(x => x === old ? name : x)); }
   setHead(name: string, headId: string) { this.need(); this.store.write('depts', this.depts().map(d => d.name === name ? { ...d, headId: headId || undefined } : d)); this.audit.log('Department head set', name); }
   removeDept(name: string, used: number) { this.need(); if (used) throw new Error(`${used} people are in ${name}. Move them first.`); this.store.write('depts', this.depts().filter(d => d.name !== name)); this.audit.log('Department removed', name); }
   removeDesig(name: string, used: number) { this.need(); if (used) throw new Error(`${used} people hold ${name}. Move them first.`); this.store.write('desigs', this.desigs().filter(d => d !== name)); this.audit.log('Designation removed', name); }

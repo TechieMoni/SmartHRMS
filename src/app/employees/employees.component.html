@@ -48,6 +48,7 @@
           <label class="text-sm font-bold">Department<select class="input mt-1" name="dept" [(ngModel)]="edit.dept"><option value="">No department</option><option *ngFor="let d of deptNames" [value]="d">{{ d }}</option><option *ngIf="edit.dept && !deptNames.includes(edit.dept)" [value]="edit.dept">{{ edit.dept }}</option></select></label>
           <label class="text-sm font-bold">Phone<input class="input mt-1" name="phone" [(ngModel)]="edit.phone" /></label>
           <label class="text-sm font-bold">Joining date<input type="date" class="input mt-1" name="joinDate" [(ngModel)]="edit.joinDate" /></label>
+          <div class="text-sm font-bold">Birthday<app-birthday-input [(value)]="edit.birthday"></app-birthday-input></div>
           <label class="text-sm font-bold">Reports to<select class="input mt-1" name="managerId" [(ngModel)]="edit.managerId"><option value="">No manager</option><ng-container *ngFor="let m of managers"><option *ngIf="m.id !== u.id" [value]="m.id">{{ m.name }}</option></ng-container></select></label>
         </fieldset>
         <button *ngIf="editable(u)" class="btn-brand mt-4">Save profile</button>
@@ -97,13 +98,14 @@
       <label class="text-sm font-bold">Job title<input class="input mt-1" name="title" [(ngModel)]="form.title" list="titleList" /><p *ngIf="fe['title']" class="mt-1 text-xs font-bold text-rose" role="alert">{{ fe['title'] }}</p></label>
       <label class="text-sm font-bold">Department<select class="input mt-1" name="dept" [(ngModel)]="form.dept"><option value="">No department</option><option *ngFor="let d of deptNames" [value]="d">{{ d }}</option></select><span *ngIf="!deptNames.length" class="mt-1 block text-xs font-normal text-ink/50">No departments yet. Add them in <a routerLink="/organization" class="font-bold text-brand underline">Organization</a>.</span><p *ngIf="fe['dept']" class="mt-1 text-xs font-bold text-rose" role="alert">{{ fe['dept'] }}</p></label>
       <label class="text-sm font-bold">Joining date<input type="date" class="input mt-1" name="joinDate" [(ngModel)]="form.joinDate" /><p *ngIf="fe['joinDate']" class="mt-1 text-xs font-bold text-rose" role="alert">{{ fe['joinDate'] }}</p></label>
+      <div class="text-sm font-bold">Birthday<app-birthday-input [(value)]="form.birthday"></app-birthday-input></div>
       <label class="text-sm font-bold">Reports to<select class="input mt-1" name="managerId" [(ngModel)]="form.managerId"><option value="">No manager</option><option *ngFor="let m of managers" [value]="m.id">{{ m.name }}</option></select><p *ngIf="fe['managerId']" class="mt-1 text-xs font-bold text-rose" role="alert">{{ fe['managerId'] }}</p></label>
       <p *ngIf="error" class="rounded-xl bg-rose/10 px-3 py-2 text-sm font-bold text-rose sm:col-span-2" role="alert">{{ error }}</p>
       <div class="flex justify-end gap-2 sm:col-span-2"><button type="button" class="btn-ghost" (click)="adding = false; fe = {}; error = ''">Cancel</button><button class="btn-brand">Add employee</button></div>
     </form>
   </div>
   <div *ngIf="importOpen" class="fixed inset-0 z-50 grid place-items-center bg-ink/60 p-4 backdrop-blur-md"><section class="max-h-[90dvh] w-full max-w-3xl space-y-3 overflow-y-auto rounded-[28px] bg-white p-6"><h2 class="font-display text-2xl font-extrabold">Import employees from CSV</h2>
-    <p class="text-sm text-ink/60">Columns: name, email, password, role, title, dept, joinDate (YYYY-MM-DD), managerEmail. Managers must appear before their reports.</p>
+    <p class="text-sm text-ink/60">Columns: name, email, password, role, title, dept, joinDate (YYYY-MM-DD), birthday (MM-DD, optional), managerEmail. Managers must appear before their reports.</p>
     <div class="flex flex-wrap items-center gap-2"><button class="btn-ghost" (click)="template()">Download template</button><input type="file" accept=".csv,text/csv" class="text-sm" (change)="onFile($event)" aria-label="Choose CSV file" /></div>
     <p *ngIf="error" class="rounded-xl bg-rose/10 px-3 py-2 text-sm font-bold text-rose" role="alert">{{ error }}</p>
     <div *ngIf="csvRows.length" class="overflow-x-auto rounded-2xl bg-paper p-3 text-xs"><p class="mb-2 font-bold">{{ validRows.length }} ready, {{ csvRows.length - validRows.length }} with problems</p><table class="w-full min-w-[520px] text-left"><tbody><tr *ngFor="let r of csvRows" class="border-t border-ink/5"><td class="py-1.5 pr-2">Row {{ r.line }}</td><td class="pr-2 font-bold">{{ r.d['name'] }}</td><td class="pr-2">{{ r.d['email'] }}</td><td [class.text-rose]="r.errors.length">{{ r.errors.length ? r.errors.join(' ') : 'OK' }}</td></tr></tbody></table></div>
