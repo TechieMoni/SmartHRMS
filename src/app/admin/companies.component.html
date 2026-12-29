@@ -2,7 +2,7 @@
   <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
     <div><p class="text-xs font-bold uppercase tracking-[0.18em] text-brand">Platform</p>
       <h1 class="mt-1 font-display text-3xl font-extrabold">Companies</h1><p class="mt-1 text-sm text-ink/50">Every company has its own users, roles and data.</p></div>
-    <button class="btn-brand" (click)="open = true">Add company</button>
+    <button class="btn-brand" (click)="startAdd()">Add company</button>
   </div>
   <div class="grid gap-3 sm:grid-cols-3">
     <div class="rounded-[24px] p-5 bg-brand text-white"><p class="text-sm font-bold opacity-70">Companies</p><p class="mt-2 font-display text-3xl font-extrabold">{{ tenant.companies.length }}</p></div>
@@ -16,9 +16,13 @@
         <div class="min-w-0 flex-1"><h2 class="truncate font-display text-lg font-extrabold">{{ c.name }}</h2><p class="text-xs text-ink/50">Code: {{ c.code }}</p></div>
         <span class="rounded-full px-3 py-1 text-xs font-bold" [ngClass]="c.active ? 'bg-mint/25' : 'bg-rose/20 text-rose'">{{ c.active ? 'Active' : 'Disabled' }}</span>
       </div>
-      <div class="mt-4 flex items-center justify-between border-t border-ink/10 pt-4"><span class="text-sm text-ink/55">{{ tenant.users(c.id).length }} users</span><button class="btn-ghost" (click)="tenant.toggleCompany(c)">{{ c.active ? 'Disable' : 'Enable' }}</button></div>
+      <div class="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-ink/10 pt-4"><span class="text-sm text-ink/60">{{ count(c.id) }}</span>
+        <div class="flex gap-2"><button type="button" class="btn-ghost !px-3 !py-2" [attr.aria-label]="'Edit ' + c.name" (click)="startEdit(c)">Edit</button><button type="button" class="btn-ghost !px-3 !py-2" [attr.aria-label]="(c.active ? 'Disable ' : 'Enable ') + c.name" (click)="tenant.toggleCompany(c)">{{ c.active ? 'Disable' : 'Enable' }}</button><button type="button" class="btn !px-3 !py-2 bg-rose/10 text-[#b3174f] hover:bg-rose/20 [html.dark_&]:text-[#FF93B2]" [attr.aria-label]="'Delete ' + c.name" (click)="startDelete(c)">Delete</button></div></div>
     </article>
   </div>
+</div>
+
+<!-- Popups -->
   <div *ngIf="open" class="fixed inset-0 z-50 grid place-items-center bg-ink/60 p-4 backdrop-blur-md">
     <form (ngSubmit)="add()" class="max-h-[90dvh] w-full max-w-md space-y-3 overflow-y-auto rounded-[28px] bg-white p-6 shadow-2xl">
       <h2 class="font-display text-2xl font-extrabold">Add company</h2>
@@ -28,7 +32,25 @@
       <label class="block text-sm font-bold">Admin email<input type="email" class="input mt-1" name="admin.email" [(ngModel)]="admin.email" autocomplete="off" /></label>
       <label class="block text-sm font-bold">Admin password (8+ characters)<input type="password" class="input mt-1" name="admin.password" [(ngModel)]="admin.password" autocomplete="off" /></label>
       <p *ngIf="error" class="rounded-xl bg-rose/10 px-3 py-2 text-sm font-bold text-rose" role="alert">{{ error }}</p>
-      <div class="flex justify-end gap-2"><button type="button" class="btn-ghost" (click)="open = false; error = ''">Cancel</button><button class="btn-brand">Add company</button></div>
+      <div class="flex justify-end gap-2"><button type="button" class="btn-ghost" (click)="close()">Cancel</button><button class="btn-brand">Add company</button></div>
     </form>
   </div>
-</div>
+  <div *ngIf="editing as c" class="fixed inset-0 z-50 grid place-items-center bg-ink/60 p-4 backdrop-blur-md">
+    <form (ngSubmit)="saveEdit()" role="dialog" aria-modal="true" aria-labelledby="edit-title" class="w-full max-w-md space-y-3 rounded-[28px] bg-white p-6 shadow-2xl">
+      <h2 id="edit-title" class="font-display text-2xl font-extrabold">Edit company</h2>
+      <label class="block text-sm font-bold">Company name<input type="text" class="input mt-1" name="ename" [(ngModel)]="name" autocomplete="off" maxlength="80" /></label>
+      <label class="block text-sm font-bold">Company code<input type="text" class="input mt-1" name="ecode" [(ngModel)]="code" autocomplete="off" maxlength="40" /></label>
+      <p *ngIf="code.trim().toLowerCase() !== c.code" class="rounded-xl bg-sun/30 px-3 py-2 text-sm">Everyone in this company must use the new code to sign in.</p>
+      <p *ngIf="error" class="rounded-xl bg-rose/10 px-3 py-2 text-sm font-bold text-rose" role="alert">{{ error }}</p>
+      <div class="flex justify-end gap-2"><button type="button" class="btn-ghost" (click)="close()">Cancel</button><button class="btn-brand">Save</button></div>
+    </form>
+  </div>
+  <div *ngIf="deleting as c" class="fixed inset-0 z-50 grid place-items-center bg-ink/60 p-4 backdrop-blur-md">
+    <form (ngSubmit)="confirmDelete()" role="dialog" aria-modal="true" aria-labelledby="del-title" class="w-full max-w-md space-y-3 rounded-[28px] bg-white p-6 shadow-2xl">
+      <h2 id="del-title" class="break-words font-display text-2xl font-extrabold">Delete {{ c.name }}?</h2>
+      <p class="text-sm text-ink/70">This removes the company, its {{ count(c.id) }}, and all its attendance, leave, payroll, documents and other data. It cannot be undone. To only stop people signing in, use Disable.</p>
+      <label class="block text-sm font-bold">Type <span class="select-all rounded bg-ink/10 px-1.5 py-0.5">{{ c.name }}</span> to confirm<input type="text" class="input mt-2" name="typed" [(ngModel)]="typed" autocomplete="off" /></label>
+      <p *ngIf="error" class="rounded-xl bg-rose/10 px-3 py-2 text-sm font-bold text-rose" role="alert">{{ error }}</p>
+      <div class="flex justify-end gap-2"><button type="button" class="btn-ghost" (click)="close()">Cancel</button><button class="btn bg-[#c2255c] text-white hover:bg-[#a51d4d] disabled:opacity-40" [disabled]="typed.trim() !== c.name">Delete company</button></div>
+    </form>
+  </div>

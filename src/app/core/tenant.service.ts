@@ -14,6 +14,10 @@ const KEY = 'smart_hrms_db_v2';
 export class TenantService {
   private db: Db = this.load();
   private injector = inject(Injector);
+  constructor() {
+    // Use what another tab saved, for example a new password, instead of overwriting it
+    if (typeof window !== 'undefined') window.addEventListener('storage', e => { if (e.key === KEY && e.newValue) this.db = this.load(); });
+  }
   private get auth() { return this.injector.get(AuthService); }
   /** Every change is checked here as well as in the screens. */
   private allow(ok: boolean) { if (!ok) throw new Error('Your role does not allow this.'); }
@@ -31,22 +35,47 @@ export class TenantService {
   roles(companyId: string) { return [...SYSTEM_ROLES, ...this.db.roles.filter(r => r.companyId === companyId)]; }
   role(id: string) { return [...SYSTEM_ROLES, ...this.db.roles].find(r => r.id === id); }
 
-  find(code: string, email: string, password: string): User | undefined {
+  find(code: string, email: string, password: string): User | undefined { const u = this.account(code, email); return u?.password === password ? u : undefined; }
+  /** An active account, by company code and email. */
+  account(code: string, email: string): User | undefined {
     const c = this.db.companies.find(x => x.code === code.trim().toLowerCase() && x.active);
     const companyId = code.trim().toLowerCase() === 'platform' ? null : c?.id;
     if (companyId === undefined) return undefined;
-    return this.db.users.find(u => u.companyId === companyId && u.active && u.password === password && u.email === email.trim().toLowerCase());
+    return this.db.users.find(u => u.companyId === companyId && u.active && u.email === email.trim().toLowerCase());
   }
 
   addCompany(name: string, code: string, admin: { name: string; email: string; password: string }) {
     this.allow(this.auth.can('companies'));
     code = code.trim().toLowerCase();
     if (!name.trim() || !/^[a-z0-9-]+$/.test(code)) throw new Error('Enter a name and a code using letters, numbers or hyphens.');
-    if (code === 'platform' || this.db.companies.some(c => c.code === code)) throw new Error('That company code is already taken.');
+    this.free(name, code);
     const id = this.id();
     this.check(id, admin);
     this.db.companies.push({ id, code, name: name.trim(), active: true });
     this.addUser(id, { ...admin, roleId: 'admin' }); this.log('Company added', name.trim());
+  }
+  private free(name: string, code: string, id = '') {
+    if (code === 'platform' || this.db.companies.some(c => c.id !== id && c.code === code)) throw new Error('That company code is already taken.');
+    if (this.db.companies.some(c => c.id !== id && c.name.toLowerCase() === name.trim().toLowerCase())) throw new Error('Another company already has that name.');
+  }
+  updateCompany(id: string, name: string, code: string) {
+    this.allow(this.auth.can('companies')); const c = this.db.companies.find(x => x.id === id); if (!c) throw new Error('That company no longer exists.');
+    name = name.trim(); code = code.trim().toLowerCase();
+    if (name.length < 2) throw new Error('Enter a company name (2+ characters).');
+    if (!/^[a-z0-9-]+$/.test(code)) throw new Error('Use only letters, numbers or hyphens in the code.');
+    this.free(name, code, id); const old = c.name; Object.assign(c, { name, code }); this.save(); this.log('Company edited', old === name ? `${name}, code ${code}` : `${old} renamed to ${name}`);
+  }
+  /** Removes a company with its users, roles and everything stored for it. `typed` must repeat the company name. */
+  deleteCompany(id: string, typed: string) {
+    this.allow(this.auth.can('companies')); const c = this.db.companies.find(x => x.id === id); if (!c) throw new Error('That company no longer exists.');
+    if (typed.trim() !== c.name) throw new Error('Type the company name exactly as shown.');
+    if (this.db.companies.length < 2) throw new Error('The last company cannot be deleted.');
+    this.db.companies = this.db.companies.filter(x => x.id !== id); this.db.users = this.db.users.filter(u => u.companyId !== id); this.db.roles = this.db.roles.filter(r => r.companyId !== id); this.save();
+    // Work in another company before clearing this one, so nothing is written back to it
+    if (this.auth.companyId === id) this.auth.switchCompany(this.db.companies[0].id);
+    Object.keys(localStorage).filter(k => k.startsWith(`smart_hrms_${id}_`) || k === `smart_hrms_meetings_${id}`).forEach(k => localStorage.removeItem(k));
+    try { const all = JSON.parse(localStorage.getItem('smart_hrms_leaves') ?? '[]'); localStorage.setItem('smart_hrms_leaves', JSON.stringify(all.filter((l: { companyId: string }) => l.companyId !== id))); } catch {}
+    this.log('Company deleted', c.name);
   }
   toggleCompany(c: Company) { this.allow(this.auth.can('companies')); c.active = !c.active; this.save(); this.log(c.active ? 'Company enabled' : 'Company disabled', c.name); }
 
@@ -112,6 +141,14 @@ export class TenantService {
     if (next.length < 8) throw new Error('New password needs at least 8 characters.');
     if (next === current) throw new Error('Choose a password you have not used.');
     u!.password = next; this.save(); this.log('Password changed'); this.injector.get(ActivityService).log(u!.id, 'profile', 'Password changed');
+  }
+
+  /** Called only by PasswordResetService, after it has checked the reset link. */
+  replaceForgottenPassword(id: string, next: string) {
+    const u = this.user(id); if (!u?.active) throw new Error('This account is not active.');
+    if (next.length < 8) throw new Error('New password needs at least 8 characters.');
+    if (next === u.password) throw new Error('Choose a password you have not used.');
+    u.password = next; this.save();
   }
 
   saveRole(companyId: string, id: string | null, name: string, permissions: string[]) {

@@ -6,8 +6,8 @@
     <div class="absolute left-[22%] top-[38%] h-36 w-36 rounded-full border border-white/10"></div>
 
     <div class="relative flex items-center gap-3 font-display text-2xl font-extrabold">
-      <span class="grid h-11 w-11 place-items-center rounded-2xl bg-sun text-lg text-ink shadow-[0_12px_30px_rgba(255,200,61,.18)]">S</span>
-      <span>Smart HRMS</span>
+      <span class="grid h-11 w-11 place-items-center rounded-2xl bg-sun text-lg text-ink shadow-[0_12px_30px_rgba(255,200,61,.18)]">M</span>
+      <span>Menbo360 HRMS</span>
     </div>
 
     <div class="relative max-w-xl">
@@ -41,8 +41,8 @@
 
     <form [formGroup]="form" (ngSubmit)="submit()" class="w-full max-w-md">
       <div class="mb-8 flex items-center gap-3 lg:hidden">
-        <span class="grid h-11 w-11 place-items-center rounded-2xl bg-brand text-lg font-extrabold text-white">S</span>
-        <span class="font-display text-xl font-extrabold">Smart HRMS</span>
+        <span class="grid h-11 w-11 place-items-center rounded-2xl bg-brand text-lg font-extrabold text-white">M</span>
+        <span class="font-display text-xl font-extrabold">Menbo360 HRMS</span>
       </div>
 
       <div>
@@ -103,29 +103,23 @@
         <button type="button" *ngFor="let d of demo" (click)="fill(d)" class="rounded-lg bg-brand-soft px-2 py-1 font-bold text-brand">{{ d[0] }}</button>
       </div>
 
-      <div class="my-5 flex items-center gap-3"><span class="h-px flex-1 bg-ink/10"></span><span class="text-xs font-bold text-ink/35">or continue with</span><span class="h-px flex-1 bg-ink/10"></span></div>
-
-      <button type="button" class="flex h-12 w-full items-center justify-center gap-3 rounded-2xl border border-ink/10 bg-white text-sm font-extrabold text-ink shadow-sm transition hover:-translate-y-0.5 hover:border-brand/20 hover:bg-brand-soft/30 disabled:cursor-not-allowed disabled:opacity-50" [disabled]="loading" (click)="microsoftLogin()">
-        <svg class="h-5 w-5" viewBox="0 0 21 21" aria-hidden="true"><rect x="1" y="1" width="9" height="9" fill="#F35325"/><rect x="11" y="1" width="9" height="9" fill="#81BC06"/><rect x="1" y="11" width="9" height="9" fill="#05A6F0"/><rect x="11" y="11" width="9" height="9" fill="#FFBA08"/></svg>
-        Continue with Microsoft
-      </button>
-
-      <p class="mt-6 text-center text-xs text-ink/40">Protected by Smart HRMS secure access</p>
+      <p class="mt-8 text-center text-xs text-ink/60">Protected by Menbo360 HRMS secure access</p>
     </form>
 
     <!-- Password reset modal -->
     <div *ngIf="forgotModal" class="fixed inset-0 z-50 grid place-items-center bg-ink/60 p-4 backdrop-blur-md" (click)="closeForgot()">
-      <section class="w-full max-w-md rounded-[28px] bg-white p-6 shadow-2xl" (click)="$event.stopPropagation()">
+      <section role="dialog" aria-modal="true" aria-labelledby="forgot-title" class="w-full max-w-md rounded-[28px] bg-white p-6 shadow-2xl" (click)="$event.stopPropagation()">
         <div class="flex items-start justify-between">
-          <div><p class="text-xs font-bold uppercase tracking-[0.16em] text-brand">Account recovery</p><h2 class="mt-1 font-display text-2xl font-extrabold">Reset password</h2></div>
+          <div><p class="text-xs font-bold uppercase tracking-[0.16em] text-brand">Account recovery</p><h2 id="forgot-title" class="mt-1 font-display text-2xl font-extrabold">Reset password</h2></div>
           <button type="button" (click)="closeForgot()" class="grid h-9 w-9 place-items-center rounded-xl bg-ink/5 text-xl" aria-label="Close">×</button>
         </div>
 
         <div *ngIf="!forgotSent" class="mt-5">
           <p class="text-sm leading-6 text-ink/55">Enter your work email and we will send a secure password reset link.</p>
           <label class="mt-4 block text-sm font-bold">Work email
-            <input type="email" class="input mt-1.5" [(ngModel)]="forgotEmail" [ngModelOptions]="{standalone: true}" placeholder="you@company.com" />
+            <input type="email" class="input mt-1.5" [(ngModel)]="forgotEmail" [ngModelOptions]="{standalone: true}" (keydown.enter)="sendReset()" placeholder="you@company.com" />
           </label>
+          <p *ngIf="forgotError" class="mt-2 text-xs font-bold text-rose" role="alert">{{ forgotError }}</p>
           <button type="button" (click)="sendReset()" class="btn-brand mt-5 w-full py-3">Send reset link</button>
         </div>
 

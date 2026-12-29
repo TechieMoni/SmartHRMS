@@ -15,7 +15,6 @@ export class AuthService {
     return u ? of(this.toAuth(u, companyCode.trim().toLowerCase())).pipe(delay(400))
       : throwError(() => new Error('Company, email or password is incorrect, or the account is disabled.'));
   }
-  loginWithMicrosoft(): Observable<AuthUser> { return throwError(() => new Error('Microsoft sign-in is not set up yet.')); }
 
   establishSession(user: AuthUser) {
     const companyId = this.tenant.user(user.id)?.companyId ?? this.tenant.companies[0]?.id;

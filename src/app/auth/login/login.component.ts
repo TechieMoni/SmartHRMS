@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, HostListener, OnInit } from '@angular/core';
 import { FormBuilder, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { finalize } from 'rxjs';
@@ -11,6 +11,7 @@ export class LoginComponent implements OnInit {
   error = '';
   forgotModal = false;
   forgotEmail = '';
+  forgotError = '';
   forgotSent = false;
 
   form = this.fb.nonNullable.group({
@@ -31,6 +32,9 @@ export class LoginComponent implements OnInit {
         this.form.patchValue({ companyCode: value.companyCode || '', email: value.email || '', remember: true });
       } catch {}
     }
+    // Coming back from the reset page
+    const from = history.state ?? {};
+    if (from.email) this.form.patchValue({ companyCode: from.companyCode, email: from.email });
   }
 
   demo = [
@@ -66,36 +70,16 @@ export class LoginComponent implements OnInit {
     });
   }
 
-  microsoftLogin(): void {
-    this.error = '';
-    this.loading = true;
-    this.auth.loginWithMicrosoft().pipe(finalize(() => this.loading = false)).subscribe({
-      next: user => {
-        this.auth.establishSession(user);
-        void this.router.navigate(['/dashboard']);
-      },
-      error: e => this.error = e.message
-    });
-  }
-
-  toggleForgotModal(): void {
-    this.forgotModal = !this.forgotModal;
-  }
-
   openForgot(): void {
     this.forgotEmail = this.form.controls.email.value;
-    this.forgotSent = false;
+    this.forgotSent = false; this.forgotError = '';
     this.forgotModal = true;
   }
-
-  closeForgot(): void { this.forgotModal = false; }
-
+  /** Screen only: no email is sent yet. Add the email call here, with PasswordResetService.createLink(). */
   sendReset(): void {
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(this.forgotEmail)) {
-      this.error = 'Enter a valid email address for password reset.';
-      return;
-    }
-    this.error = '';
-    this.forgotSent = true;
+    this.forgotEmail = this.forgotEmail.trim();
+    this.forgotError = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(this.forgotEmail) ? '' : 'Enter a valid email address.';
+    this.forgotSent = !this.forgotError;
   }
+  @HostListener('document:keydown.escape') closeForgot(): void { this.forgotModal = false; }
 }

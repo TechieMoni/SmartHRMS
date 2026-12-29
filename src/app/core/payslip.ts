@@ -92,7 +92,8 @@ export function drawPayslip(doc: jsPDF, i: PayslipInfo) {
   // Employer share and note
   box(L, y, W, 10, SOFT); frame(L, y, W, 10); text('Paid by your employer, on top of your salary', L + 3.5, y + 6.3, { bold: true });
   text(`Provident fund ${money(l.erPf)}${l.erEsi ? `     ESI ${money(l.erEsi)}` : ''}`, R - 3.5, y + 6.3, { align: 'right' }); y += 18;
-  if (l.adjNote) { text('Note', L, y, { bold: true }); font(9); (doc.splitTextToSize(l.adjNote, W) as string[]).slice(0, 4).forEach((t, n) => text(t, L, y + 5.2 + n * 4.5, { color: GREY })); }
+  const note = [l.part && `${l.part}: paid for part of the month.`, l.adjNote].filter(Boolean).join(' ');
+  if (note) { text('Note', L, y, { bold: true }); font(9); (doc.splitTextToSize(note, W) as string[]).slice(0, 4).forEach((t, n) => text(t, L, y + 5.2 + n * 4.5, { color: GREY })); }
 
   rule(L, 281, R, 281); text('This is a computer generated payslip and does not need a signature.', 105, 287, { size: 8, color: GREY, align: 'center' });
 }

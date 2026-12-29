@@ -1,4 +1,4 @@
-import { Injectable, NgZone, OnDestroy } from '@angular/core';
+import { Injectable, NgZone, OnDestroy, inject } from '@angular/core';
 import { HubConnection, HubConnectionBuilder, LogLevel } from '@microsoft/signalr';
 import { BehaviorSubject, Subject } from 'rxjs';
 import { environment } from '../../environments/environment';
@@ -7,9 +7,9 @@ import { environment } from '../../environments/environment';
 export class SignalRService implements OnDestroy {
   private connection?: HubConnection;
   readonly connected$ = new BehaviorSubject<boolean>(false);
-  readonly message$ = new Subject<{ conversationId: number; sender: string; text: string; time: string }>();
+  readonly message$ = new Subject<{ conversationId: string; sender: string; text: string; time: string }>();
 
-  constructor(private zone: NgZone) {}
+  private zone = inject(NgZone);
 
   async connect(): Promise<void> {
     if (!environment.features.signalR) return;
@@ -21,7 +21,7 @@ export class SignalRService implements OnDestroy {
       .configureLogging(LogLevel.Warning)
       .build();
 
-    this.connection.on('ReceiveMessage', (conversationId: number, sender: string, text: string) => {
+    this.connection.on('ReceiveMessage', (conversationId: string, sender: string, text: string) => {
       this.zone.run(() => this.message$.next({ conversationId, sender, text, time: 'Now' }));
     });
 
@@ -35,7 +35,7 @@ export class SignalRService implements OnDestroy {
     }
   }
 
-  async sendMessage(conversationId: number, text: string): Promise<void> {
+  async sendMessage(conversationId: string, text: string): Promise<void> {
     if (this.connection?.state === 'Connected') {
       await this.connection.invoke('SendMessage', conversationId, text);
     }
