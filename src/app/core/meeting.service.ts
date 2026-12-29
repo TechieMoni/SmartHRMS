@@ -4,6 +4,7 @@ import { map } from 'rxjs/operators';
 import { myName } from './me';
 import { ApiService } from './api.service';
 import { TenantService } from './tenant.service';
+import { AuthService } from './auth.service';
 
 export type MeetingStatus = 'Upcoming' | 'Live' | 'Completed' | 'Cancelled';
 export type MeetingLocation = 'Online' | 'Conference room';
@@ -102,6 +103,7 @@ function localParts(iso: string | undefined, fallbackTime: string) {
 export class MeetingService {
   private api = inject(ApiService);
   private tenant = inject(TenantService);
+  private auth = inject(AuthService);
   private readonly meetingsSubject = new BehaviorSubject<Meeting[]>([]);
 
   readonly meetings$: Observable<Meeting[]> = this.meetingsSubject.asObservable();
@@ -146,7 +148,7 @@ export class MeetingService {
       .map(name => this.tenant.users(this.tenant.companies[0]?.id ?? '').find(u => u.name === name)?.id
         ?? this.tenant.user('')?.id)
       .filter(Boolean)) as string[];
-    const people = this.tenant.users(JSON.parse(localStorage.getItem('smart_hrms_session') ?? '{}').companyId);
+    const people = this.tenant.users(this.auth.companyId);
     const participantIds = meeting.participantNames.map(n => people.find(u => u.name === n)?.id).filter(Boolean);
     const body = {
       title: meeting.title,

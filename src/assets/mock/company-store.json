@@ -1,0 +1,94 @@
+{
+  "c1": {
+    "surveys": [
+      {
+        "id": "svy-pulse",
+        "title": "December pulse check",
+        "desc": "A short check-in on workload and support.",
+        "anon": true,
+        "status": "Open",
+        "due": "2026-12-31",
+        "qs": [
+          {
+            "id": "q1",
+            "text": "I have what I need to do my job well.",
+            "type": "rating"
+          },
+          {
+            "id": "q2",
+            "text": "Anything we should improve?",
+            "type": "text"
+          }
+        ],
+        "by": [],
+        "answers": [],
+        "created": 1797724800000
+      }
+    ],
+    "courses": [
+      {
+        "id": "crs-posh",
+        "title": "POSH awareness",
+        "desc": "Annual workplace conduct training.",
+        "category": "Compliance",
+        "minutes": 30,
+        "link": "",
+        "mandatory": true,
+        "due": "2026-12-31",
+        "dept": "",
+        "started": {},
+        "done": {}
+      },
+      {
+        "id": "crs-sec",
+        "title": "Information security basics",
+        "desc": "Passwords, phishing and device care.",
+        "category": "Safety",
+        "minutes": 25,
+        "link": "",
+        "mandatory": true,
+        "due": "2026-12-31",
+        "dept": "",
+        "started": {},
+        "done": {
+          "c1-admin": "2026-12-10"
+        }
+      }
+    ],
+    "posts": [
+      {
+        "id": "post-welcome",
+        "userId": "c1-hr",
+        "by": "Hari HR",
+        "kind": "Announcement",
+        "text": "Year-end office hours stay 09:00 to 18:00. Submit pending claims before 31 Dec.",
+        "at": 1797912000000,
+        "likedBy": [
+          "c1-admin"
+        ],
+        "pinned": true
+      }
+    ],
+    "comments": {},
+    "activity": [],
+    "activityBackfill": {},
+    "goals": [],
+    "reviews": [],
+    "jobs": [],
+    "cands": [],
+    "docs": []
+  },
+  "c2": {
+    "surveys": [],
+    "courses": [],
+    "posts": [],
+    "comments": {},
+    "activity": [],
+    "activityBackfill": {},
+    "goals": [],
+    "reviews": [],
+    "jobs": [],
+    "cands": [],
+    "docs": []
+  }
+}

@@ -3,7 +3,7 @@ import { FormBuilder, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { finalize } from 'rxjs';
 import { AuthService } from '../../core/auth.service';
-import { environment } from '../../../environments/environment';
+import { ApiService } from '../../core/api.service';
 
 @Component({ selector: 'app-login', templateUrl: './login.component.html' })
 export class LoginComponent implements OnInit {
@@ -21,7 +21,7 @@ export class LoginComponent implements OnInit {
     remember: [true]
   });
 
-  constructor(private fb: FormBuilder, private router: Router, private auth: AuthService) {}
+  constructor(private fb: FormBuilder, private router: Router, private auth: AuthService, private api: ApiService) {}
 
   ngOnInit(): void {
     this.form.reset({ companyCode: '', email: '', password: '', remember: false });
@@ -98,6 +98,6 @@ export class LoginComponent implements OnInit {
     }
     this.error = '';
     this.forgotSent = true;
-    void fetch(environment.apiUrl + '/auth/forgot-password', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: this.forgotEmail, companyCode: this.form.controls.companyCode.value }) });
+    void this.api.post('/auth/forgot-password', { email: this.forgotEmail, companyCode: this.form.controls.companyCode.value });
   }
 }

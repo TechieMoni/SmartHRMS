@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { AuthService } from './auth.service';
 import { ApiService } from './api.service';
+import { environment } from '../../environments/environment';
 
 export interface AuditEntry { id: string; at: number; userId: string; name: string; action: string; detail: string; }
 
@@ -8,7 +9,10 @@ export interface AuditEntry { id: string; at: number; userId: string; name: stri
 export class AuditService {
   private auth = inject(AuthService); private api = inject(ApiService);
   private cache: AuditEntry[] = [];
-  log(_action: string, _detail = '') { /* server writes audit rows */ }
+  log(action: string, detail = '') {
+    if (!environment.useMockData) return;
+    void this.api.post('/audit', { action, detail }).then(() => this.hydrate());
+  }
   async hydrate() {
     if (!this.auth.can('audit')) { this.cache = []; return; }
     const rows = await this.api.get<any[]>('/audit').catch(() => []);

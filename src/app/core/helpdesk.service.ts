@@ -5,7 +5,7 @@ import { ApiService } from './api.service';
 
 export type TStatus = 'Open' | 'In progress' | 'Resolved' | 'Closed';
 export interface TComment { id: string; byId: string; by: string; text: string; at: number; }
-export interface Ticket { id: string; userId: string; cat: string; title: string; desc: string; priority: string; status: TStatus; at: number; updated: number; assignee?: string; comments: TComment[]; by?: string; }
+export interface Ticket { id: string; displayId?: number; userId: string; cat: string; title: string; desc: string; priority: string; status: TStatus; at: number; updated: number; assignee?: string; comments: TComment[]; by?: string; }
 const SLA_HOURS: Record<string, number> = { High: 8, Normal: 24, Low: 72 };
 
 /**
@@ -62,7 +62,7 @@ export class HelpdeskService {
   private map(t: any): Ticket {
     const at = typeof t.at === 'number' ? t.at : Date.parse(t.at ?? t.createdAt ?? '') || Date.now();
     return {
-      id: t.id, userId: t.userId, cat: t.category ?? t.cat ?? 'General', title: t.title, desc: t.body ?? t.desc ?? '',
+      id: t.id, displayId: t.displayId, userId: t.userId, cat: t.category ?? t.cat ?? 'General', title: t.title, desc: t.body ?? t.desc ?? '',
       priority: t.priority ?? 'Normal', status: t.status, at, updated: t.updated ? (typeof t.updated === 'number' ? t.updated : Date.parse(t.updated) || at) : at,
       assignee: t.assignee, comments: t.comments ?? [], by: t.by
     };

@@ -23,14 +23,14 @@
       <div *ngIf="agent" class="flex flex-wrap gap-1 text-xs font-bold"><button *ngFor="let q of ['All', 'Unassigned', 'Mine', 'Overdue']" (click)="queue = q" class="rounded-full px-3 py-1" [ngClass]="queue === q ? 'bg-ink text-white' : 'bg-paper text-ink/60'">{{ q === 'Mine' ? 'Assigned to me' : q }}</button></div>
       <button *ngFor="let t of list" type="button" (click)="pick(t)" class="w-full rounded-2xl border p-3 text-left" [ngClass]="selId === t.id ? 'border-brand bg-brand-soft/40' : 'border-ink/5 hover:bg-paper'">
         <span class="flex items-center gap-2"><b class="flex-1 truncate">{{ t.title }}</b><span class="rounded-full px-2 py-0.5 text-[11px] font-bold" [ngClass]="tone(t.status)">{{ t.status }}</span></span>
-        <span class="mt-1 block text-xs text-ink/50">{{ t.id }}, {{ t.cat }}, {{ t.priority }} priority<ng-container *ngIf="agent">, from {{ who(t.userId) }}</ng-container></span>
+        <span class="mt-1 block text-xs text-ink/50">{{ t.displayId ?? t.id }}, {{ t.cat }}, {{ t.priority }} priority<ng-container *ngIf="agent">, from {{ who(t.userId) }}</ng-container></span>
         <span class="mt-1 block text-xs" [class.text-rose]="t.overdue" [class.font-bold]="t.overdue">{{ t.sla }}{{ t.assignee ? ' | ' + who(t.assignee) : ' | Unassigned' }}</span></button>
       <p *ngIf="!list.length" class="py-10 text-center text-sm text-ink/50">{{ tickets.length ? 'No tickets match these filters.' : 'No tickets yet. Raise one when you need help.' }}</p>
     </section>
 
     <section class="rounded-[28px] border border-ink/10 bg-white p-5 shadow-[0_16px_40px_rgba(23,19,46,.05)] space-y-4 xl:col-span-3">
       <ng-container *ngIf="sel as t; else none">
-        <div class="flex flex-wrap items-start gap-2"><div class="flex-1"><p class="text-xs font-bold text-ink/50">{{ t.id }}, {{ t.cat }}, {{ t.priority }} priority</p><h2 class="font-display text-2xl font-extrabold">{{ t.title }}</h2><p class="text-xs text-ink/50">Raised by {{ who(t.userId) }} on {{ t.at | date: 'd MMM, h:mm a' }}</p></div><span class="rounded-full px-3 py-1 text-xs font-bold" [ngClass]="tone(t.status)">{{ t.status }}</span></div>
+        <div class="flex flex-wrap items-start gap-2"><div class="flex-1"><p class="text-xs font-bold text-ink/50">{{ t.displayId ?? t.id }}, {{ t.cat }}, {{ t.priority }} priority</p><h2 class="font-display text-2xl font-extrabold">{{ t.title }}</h2><p class="text-xs text-ink/50">Raised by {{ who(t.userId) }} on {{ t.at | date: 'd MMM, h:mm a' }}</p></div><span class="rounded-full px-3 py-1 text-xs font-bold" [ngClass]="tone(t.status)">{{ t.status }}</span></div>
         <ol class="flex gap-1 text-xs font-bold"><li *ngFor="let s of steps; let i = index" class="flex-1 rounded-xl px-2 py-2 text-center" [ngClass]="step(t) >= i ? 'bg-brand text-white' : 'bg-paper text-ink/40'">{{ i + 1 }}. {{ s }}</li></ol>
         <p class="rounded-2xl bg-sun/25 px-4 py-3 text-sm font-bold">{{ hint(t) }}</p>
         <div *ngIf="t.desc" class="rounded-2xl bg-paper p-4 text-sm"><p class="text-xs font-bold text-ink/50">Description</p><p class="mt-1 whitespace-pre-wrap">{{ t.desc }}</p></div>

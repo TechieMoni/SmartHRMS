@@ -1,0 +1,1725 @@
+{
+  "leave": {
+    "c2": [],
+    "c1": [
+      {
+        "companyId": "c1",
+        "days": 1,
+        "decidedBy": null,
+        "fromDate": "2026-12-29",
+        "halfDay": null,
+        "id": "4a777acf-cbae-4598-a391-47256474def1",
+        "reason": "Year-end personal work",
+        "status": "Pending",
+        "toDate": "2026-12-29",
+        "type": "Casual",
+        "userId": "c1-admin"
+      },
+      {
+        "companyId": "c1",
+        "days": 1,
+        "decidedBy": null,
+        "fromDate": "2026-12-28",
+        "halfDay": null,
+        "id": "12aa2595-3dfa-4f80-a189-9391ad07fbf4",
+        "reason": "Family function",
+        "status": "Pending",
+        "toDate": "2026-12-28",
+        "type": "Casual",
+        "userId": "c1-employee"
+      }
+    ]
+  },
+  "leaveBalances": {
+    "c1-employee": {
+      "Casual": 11,
+      "Comp-off": 2,
+      "Earned": 18,
+      "Sick": 10
+    },
+    "c1-admin": {
+      "Casual": 11,
+      "Comp-off": 2,
+      "Earned": 18,
+      "Sick": 10
+    }
+  },
+  "attendance": {
+    "c2-employee": {
+      "days": [
+        {
+          "date": "2026-12-01",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-02",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-03",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-04",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-05",
+          "status": "Weekend",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-06",
+          "status": "Weekend",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-07",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-08",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-09",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-10",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-11",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-12",
+          "status": "Weekend",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-13",
+          "status": "Weekend",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-14",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-15",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-16",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-17",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-18",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-19",
+          "status": "Weekend",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-20",
+          "status": "Weekend",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-21",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-22",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-23",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-24",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-25",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-26",
+          "status": "Weekend",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-27",
+          "status": "Weekend",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-28",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-29",
+          "status": "Scheduled",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-30",
+          "status": "Scheduled",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-31",
+          "status": "Scheduled",
+          "in": null,
+          "out": null
+        }
+      ],
+      "summary": {
+        "present": 0,
+        "late": 0,
+        "leave": 0,
+        "avgMinutes": 0
+      }
+    },
+    "c1-admin": {
+      "days": [
+        {
+          "date": "2026-12-01",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-02",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-03",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-04",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-05",
+          "status": "Weekend",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-06",
+          "status": "Weekend",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-07",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-08",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-09",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-10",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-11",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-12",
+          "status": "Weekend",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-13",
+          "status": "Weekend",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-14",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-15",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-16",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-17",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-18",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-19",
+          "status": "Weekend",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-20",
+          "status": "Weekend",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-21",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-22",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-23",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-24",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-25",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-26",
+          "status": "Weekend",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-27",
+          "status": "Weekend",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-28",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-29",
+          "status": "Scheduled",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-30",
+          "status": "Scheduled",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-31",
+          "status": "Scheduled",
+          "in": null,
+          "out": null
+        }
+      ],
+      "summary": {
+        "present": 0,
+        "late": 0,
+        "leave": 0,
+        "avgMinutes": 0
+      }
+    },
+    "c2-admin": {
+      "days": [
+        {
+          "date": "2026-12-01",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-02",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-03",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-04",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-05",
+          "status": "Weekend",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-06",
+          "status": "Weekend",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-07",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-08",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-09",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-10",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-11",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-12",
+          "status": "Weekend",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-13",
+          "status": "Weekend",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-14",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-15",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-16",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-17",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-18",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-19",
+          "status": "Weekend",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-20",
+          "status": "Weekend",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-21",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-22",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-23",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-24",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-25",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-26",
+          "status": "Weekend",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-27",
+          "status": "Weekend",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-28",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-29",
+          "status": "Scheduled",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-30",
+          "status": "Scheduled",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-31",
+          "status": "Scheduled",
+          "in": null,
+          "out": null
+        }
+      ],
+      "summary": {
+        "present": 0,
+        "late": 0,
+        "leave": 0,
+        "avgMinutes": 0
+      }
+    },
+    "c1-employee": {
+      "days": [
+        {
+          "date": "2026-12-01",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-02",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-03",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-04",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-05",
+          "status": "Weekend",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-06",
+          "status": "Weekend",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-07",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-08",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-09",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-10",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-11",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-12",
+          "status": "Weekend",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-13",
+          "status": "Weekend",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-14",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-15",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-16",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-17",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-18",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-19",
+          "status": "Weekend",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-20",
+          "status": "Weekend",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-21",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-22",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-23",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-24",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-25",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-26",
+          "status": "Weekend",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-27",
+          "status": "Weekend",
+          "in": "00:53",
+          "out": null
+        },
+        {
+          "date": "2026-12-28",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-29",
+          "status": "Scheduled",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-30",
+          "status": "Scheduled",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-31",
+          "status": "Scheduled",
+          "in": null,
+          "out": null
+        }
+      ],
+      "summary": {
+        "present": 0,
+        "late": 0,
+        "leave": 0,
+        "avgMinutes": 0
+      }
+    },
+    "c1-manager": {
+      "days": [
+        {
+          "date": "2026-12-01",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-02",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-03",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-04",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-05",
+          "status": "Weekend",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-06",
+          "status": "Weekend",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-07",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-08",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-09",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-10",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-11",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-12",
+          "status": "Weekend",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-13",
+          "status": "Weekend",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-14",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-15",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-16",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-17",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-18",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-19",
+          "status": "Weekend",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-20",
+          "status": "Weekend",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-21",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-22",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-23",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-24",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-25",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-26",
+          "status": "Weekend",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-27",
+          "status": "Weekend",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-28",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-29",
+          "status": "Scheduled",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-30",
+          "status": "Scheduled",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-31",
+          "status": "Scheduled",
+          "in": null,
+          "out": null
+        }
+      ],
+      "summary": {
+        "present": 0,
+        "late": 0,
+        "leave": 0,
+        "avgMinutes": 0
+      }
+    },
+    "c2-hr": {
+      "days": [
+        {
+          "date": "2026-12-01",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-02",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-03",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-04",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-05",
+          "status": "Weekend",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-06",
+          "status": "Weekend",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-07",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-08",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-09",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-10",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-11",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-12",
+          "status": "Weekend",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-13",
+          "status": "Weekend",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-14",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-15",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-16",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-17",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-18",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-19",
+          "status": "Weekend",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-20",
+          "status": "Weekend",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-21",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-22",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-23",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-24",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-25",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-26",
+          "status": "Weekend",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-27",
+          "status": "Weekend",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-28",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-29",
+          "status": "Scheduled",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-30",
+          "status": "Scheduled",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-31",
+          "status": "Scheduled",
+          "in": null,
+          "out": null
+        }
+      ],
+      "summary": {
+        "present": 0,
+        "late": 0,
+        "leave": 0,
+        "avgMinutes": 0
+      }
+    },
+    "c2-manager": {
+      "days": [
+        {
+          "date": "2026-12-01",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-02",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-03",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-04",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-05",
+          "status": "Weekend",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-06",
+          "status": "Weekend",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-07",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-08",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-09",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-10",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-11",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-12",
+          "status": "Weekend",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-13",
+          "status": "Weekend",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-14",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-15",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-16",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-17",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-18",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-19",
+          "status": "Weekend",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-20",
+          "status": "Weekend",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-21",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-22",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-23",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-24",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-25",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-26",
+          "status": "Weekend",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-27",
+          "status": "Weekend",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-28",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-29",
+          "status": "Scheduled",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-30",
+          "status": "Scheduled",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-31",
+          "status": "Scheduled",
+          "in": null,
+          "out": null
+        }
+      ],
+      "summary": {
+        "present": 0,
+        "late": 0,
+        "leave": 0,
+        "avgMinutes": 0
+      }
+    },
+    "c1-hr": {
+      "days": [
+        {
+          "date": "2026-12-01",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-02",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-03",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-04",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-05",
+          "status": "Weekend",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-06",
+          "status": "Weekend",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-07",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-08",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-09",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-10",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-11",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-12",
+          "status": "Weekend",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-13",
+          "status": "Weekend",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-14",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-15",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-16",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-17",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-18",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-19",
+          "status": "Weekend",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-20",
+          "status": "Weekend",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-21",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-22",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-23",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-24",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-25",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-26",
+          "status": "Weekend",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-27",
+          "status": "Weekend",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-28",
+          "status": "Absent",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-29",
+          "status": "Scheduled",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-30",
+          "status": "Scheduled",
+          "in": null,
+          "out": null
+        },
+        {
+          "date": "2026-12-31",
+          "status": "Scheduled",
+          "in": null,
+          "out": null
+        }
+      ],
+      "summary": {
+        "present": 0,
+        "late": 0,
+        "leave": 0,
+        "avgMinutes": 0
+      }
+    }
+  },
+  "regs": {
+    "c2": [],
+    "c1": [
+      {
+        "category": "Absent day",
+        "companyId": "c1",
+        "decidedBy": null,
+        "id": "e2836844-c128-4230-acfc-5f4afbeb675e",
+        "punchIn": "09:00",
+        "punchOut": "18:00",
+        "reason": "asdas",
+        "status": "Pending",
+        "userId": "c1-employee",
+        "workDate": "2026-12-02"
+      },
+      {
+        "category": "Absent day",
+        "companyId": "c1",
+        "decidedBy": null,
+        "id": "830d5b02-e8ed-429a-bd93-416b9f9bd018",
+        "punchIn": "09:00",
+        "punchOut": "18:00",
+        "reason": "xcz",
+        "status": "Pending",
+        "userId": "c1-employee",
+        "workDate": "2026-12-03"
+      }
+    ]
+  },
+  "shifts": {
+    "c2": [
+      {
+        "companyId": "c2",
+        "endTime": "23:00",
+        "id": "4bf4a0eb-a030-4c5b-9e4e-41e70944ecde",
+        "name": "Evening",
+        "startTime": "14:00"
+      },
+      {
+        "companyId": "c2",
+        "endTime": "18:00",
+        "id": "93fc45bc-dcfb-408a-89a9-4613a66e7ecb",
+        "name": "Morning",
+        "startTime": "09:00"
+      },
+      {
+        "companyId": "c2",
+        "endTime": "07:00",
+        "id": "7ccbc307-6b24-480e-a3e6-ce81d5b31b94",
+        "name": "Night",
+        "startTime": "22:00"
+      }
+    ],
+    "c1": [
+      {
+        "companyId": "c1",
+        "endTime": "23:00",
+        "id": "4c14a0c2-deb7-4f41-bf44-0c127d32e1a1",
+        "name": "Evening",
+        "startTime": "14:00"
+      },
+      {
+        "companyId": "c1",
+        "endTime": "18:00",
+        "id": "f2a813e8-e8ba-4a1c-b595-e0258d2ababa",
+        "name": "Morning",
+        "startTime": "09:00"
+      },
+      {
+        "companyId": "c1",
+        "endTime": "07:00",
+        "id": "8625bc3a-ea29-41d7-ba7d-3f9efe7d14c2",
+        "name": "Night",
+        "startTime": "22:00"
+      }
+    ]
+  },
+  "roster": {
+    "c2": {},
+    "c1": {}
+  },
+  "projects": {
+    "c2": [
+      {
+        "active": true,
+        "billable": true,
+        "code": "GEN",
+        "companyId": "c2",
+        "id": "e011a01c-c290-4972-9bd1-e16601e23068",
+        "name": "General"
+      }
+    ],
+    "c1": [
+      {
+        "active": true,
+        "billable": true,
+        "code": "GEN",
+        "companyId": "c1",
+        "id": "6a8aff12-29c8-4511-ac80-f7930aaf0751",
+        "name": "General"
+      }
+    ]
+  },
+  "timesheets": [],
+  "timesheetQueue": {
+    "c2": [],
+    "c1": []
+  }
+}

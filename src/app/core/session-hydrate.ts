@@ -13,9 +13,11 @@ import { TimesheetService } from './timesheet.service';
 import { MeetingService } from './meeting.service';
 import { WorkplaceApi } from './workplace.service';
 import { TalentApi } from './talent.service';
+import { CompanyStore } from './company-store';
 
 @Injectable({ providedIn: 'root' })
 export class SessionHydrate {
+  private store = inject(CompanyStore);
   private tenant = inject(TenantService);
   private settings = inject(SettingsService);
   private leave = inject(LeaveService);
@@ -33,6 +35,7 @@ export class SessionHydrate {
 
   async run() {
     await this.tenant.hydrate();
+    await this.store.hydrate();
     await this.settings.hydrate();
     await Promise.all([
       this.leave.hydrate(),

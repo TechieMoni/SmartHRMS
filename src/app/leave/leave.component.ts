@@ -31,7 +31,7 @@ export class LeaveComponent implements OnInit {
   }
   tone(s: string) { return s === 'Approved' ? 'bg-mint/25 text-ink' : s === 'Pending' ? 'bg-sun/40 text-ink' : 'bg-rose/25 text-rose'; }
 
-  apply() {
+  async apply() {
     this.error = this.success = ''; this.errors = {};
     const f = this.form;
     if (!f.from) this.errors['from'] = 'Choose a start date.';
@@ -40,16 +40,18 @@ export class LeaveComponent implements OnInit {
     if (!f.reason.trim()) this.errors['reason'] = 'Tell your manager why you need leave.';
     if (Object.keys(this.errors).length) { this.error = 'Please fix the highlighted fields.'; this.toast.err(this.error); return; }
     try {
-      this.leave.apply(f.type, f.from, f.to || f.from, f.reason, f.halfDay ? f.halfPeriod : undefined);
+      await this.leave.apply(f.type, f.from, f.to || f.from, f.reason, f.halfDay ? f.halfPeriod : undefined);
       this.form = { type: 'Casual', from: '', to: '', reason: '', halfDay: false, halfPeriod: 'First half' };
       this.success = 'Leave request submitted successfully.'; this.toast.ok(this.success);
       this.refresh();
     } catch (e: any) { this.error = e.message; this.toast.err(e.message); }
   }
-  cancel(item: Leave) {
-    this.leave.cancel(item.id);
-    this.success = 'Pending leave request cancelled. Balance restored.';
-    this.refresh();
+  async cancel(item: Leave) {
+    try {
+      await this.leave.cancel(item.id);
+      this.success = 'Pending leave request cancelled. Balance restored.';
+      this.refresh();
+    } catch (e: any) { this.error = e.message; this.toast.err(e.message); }
   }
   private refresh() {
     this.balances = Object.entries(this.leave.quotas()).map(([type, total]) => ({ type, total, left: this.leave.balance(type), color: (STYLE[type] ?? STYLE['Casual'])[0], icon: (STYLE[type] ?? STYLE['Casual'])[1] }));

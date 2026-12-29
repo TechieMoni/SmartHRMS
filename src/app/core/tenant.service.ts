@@ -24,7 +24,7 @@ export class TenantService {
   private manages(u: User) { return u.companyId === this.auth.companyId && this.auth.covers(this.role(u.roleId)?.permissions); }
 
   get companies() { return this.companiesCache; }
-  user(id: string) { return this.usersCache.find(u => u.id === id); }
+  user(id: string) { return this.usersCache.find(u => u.id === id || String(u.displayId) === id); }
   users(companyId: string) { return this.usersCache.filter(u => u.companyId === companyId); }
   companyUsers(companyId: string) {
     const listed = this.users(companyId).length;
@@ -36,7 +36,7 @@ export class TenantService {
 
   async hydrate() {
     const companies = await this.api.get<any[]>('/companies').catch(() => []);
-    this.companiesCache = (companies ?? []).map(c => ({ id: c.id, code: c.code, name: c.name, active: c.active, userCount: c.userCount }));
+    this.companiesCache = (companies ?? []).map(c => ({ id: c.id, displayId: c.displayId, code: c.code, name: c.name, active: c.active, userCount: c.userCount }));
     if (!this.auth.companyId) return;
     const [users, roles, employees] = await Promise.all([
       this.api.get<any[]>('/users').catch(() => []),
@@ -139,7 +139,7 @@ export class TenantService {
 
   private toUser(u: any): User {
     return {
-      id: u.id, companyId: u.companyId, name: u.name, email: u.email, password: '', roleId: u.roleId, active: u.active,
+      id: u.id, displayId: u.displayId, employeeCode: u.employeeCode, companyId: u.companyId, name: u.name, email: u.email, password: '', roleId: u.roleId, active: u.active,
       managerId: u.managerId, dept: u.dept, status: u.status, tasks: u.tasks, title: u.title, exit: u.exit,
       location: u.location, bio: u.bio, phone: u.phone, joinDate: u.joinDate, birthday: u.birthday
     };

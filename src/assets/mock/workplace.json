@@ -1,0 +1,118 @@
+{
+  "announcements": {
+    "c2": [],
+    "c1": []
+  },
+  "documents": {
+    "c2": [],
+    "c1": []
+  },
+  "meetings": {
+    "c2": [],
+    "c1": []
+  },
+  "conversations": {
+    "c2": [],
+    "c1": [
+      {
+        "id": "784d982e-fd20-414a-9d32-59f023f470c5",
+        "kind": "direct",
+        "name": null,
+        "memberIds": [
+          "c1-admin",
+          "c1-employee"
+        ],
+        "lastMessage": {
+          "at": "2026-12-26T20:18:50.365495100Z",
+          "attachmentId": null,
+          "companyId": "c1",
+          "conversationId": "784d982e-fd20-414a-9d32-59f023f470c5",
+          "id": "bc3b0450-c10d-4659-8576-e3babe9943e9",
+          "senderId": "c1-admin",
+          "text": "ok"
+        }
+      }
+    ]
+  },
+  "messages": {
+    "784d982e-fd20-414a-9d32-59f023f470c5": [
+      {
+        "at": "2026-12-26T19:51:34.446100200Z",
+        "attachmentId": null,
+        "companyId": "c1",
+        "conversationId": "784d982e-fd20-414a-9d32-59f023f470c5",
+        "id": "2df81d11-9a3e-48d5-9bc0-db5439751898",
+        "senderId": "c1-employee",
+        "text": "hii"
+      },
+      {
+        "at": "2026-12-26T19:51:43.959091400Z",
+        "attachmentId": null,
+        "companyId": "c1",
+        "conversationId": "784d982e-fd20-414a-9d32-59f023f470c5",
+        "id": "f901f27f-d139-40b5-a0da-a303d587435b",
+        "senderId": "c1-employee",
+        "text": "hello"
+      },
+      {
+        "at": "2026-12-26T19:52:23.931000800Z",
+        "attachmentId": null,
+        "companyId": "c1",
+        "conversationId": "784d982e-fd20-414a-9d32-59f023f470c5",
+        "id": "f5c7111a-d708-4a27-becb-9b7bd1c81039",
+        "senderId": "c1-employee",
+        "text": "dsfff"
+      },
+      {
+        "at": "2026-12-26T19:52:32.359355900Z",
+        "attachmentId": "9d51643b-7e6b-4212-9ea8-b99413ab9307",
+        "companyId": "c1",
+        "conversationId": "784d982e-fd20-414a-9d32-59f023f470c5",
+        "id": "6824e896-2e0b-4f69-93a0-a3383e531b71",
+        "senderId": "c1-employee",
+        "text": "1415592.png"
+      },
+      {
+        "at": "2026-12-26T20:18:50.365495100Z",
+        "attachmentId": null,
+        "companyId": "c1",
+        "conversationId": "784d982e-fd20-414a-9d32-59f023f470c5",
+        "id": "bc3b0450-c10d-4659-8576-e3babe9943e9",
+        "senderId": "c1-admin",
+        "text": "ok"
+      }
+    ]
+  },
+  "notifications": [],
+  "audit": {
+    "c2": [],
+    "c1": [
+      {
+        "action": "Leave applied",
+        "at": "2026-12-26T19:38:37.695204200Z",
+        "companyId": "c1",
+        "detail": "Casual 2026-12-29 to 2026-12-29",
+        "id": "e4703bb8-094a-4bf5-ae0e-6ad2ffdb66c9",
+        "name": "Anita Admin",
+        "userId": "c1-admin"
+      },
+      {
+        "action": "Leave applied",
+        "at": "2026-12-26T19:23:17.316634300Z",
+        "companyId": "c1",
+        "detail": "Casual 2026-12-28 to 2026-12-28",
+        "id": "d95668b2-d592-4856-bd4b-7eb5a3d83e87",
+        "name": "Esha Employee",
+        "userId": "c1-employee"
+      }
+    ]
+  },
+  "tickets": {
+    "c2": [],
+    "c1": []
+  },
+  "assets": {
+    "c2": [],
+    "c1": []
+  }
+}

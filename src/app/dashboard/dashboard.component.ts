@@ -97,9 +97,9 @@ export class DashboardComponent implements OnInit, OnDestroy {
     const r = this.att.rec(this.auth.currentUser?.id ?? '', isoDate(new Date()));
     return Math.max(0, r.out ? this.att.minutes(r) : Math.floor((this.now.getTime() - this.checkInTime.getTime()) / 60000));
   }
-  toggleCheckIn() {
+  async toggleCheckIn() {
     this.msg = '';
-    try { const out = this.checkedIn; out ? this.att.checkOut() : this.att.checkIn(); this.toast.ok(out ? 'Checked out. Have a good evening.' : 'Checked in. Have a productive day.'); } catch (e: any) { this.msg = e.message; this.toast.err(e.message); }
+    try { const out = this.checkedIn; out ? await this.att.checkOut() : await this.att.checkIn(); this.toast.ok(out ? 'Checked out. Have a good evening.' : 'Checked in. Have a productive day.'); } catch (e: any) { this.msg = e.message; this.toast.err(e.message); }
     this.loadAttendance(); this.loadStats();
   }
   /** The people counted on this dashboard. */

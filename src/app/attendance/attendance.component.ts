@@ -142,8 +142,8 @@ export class AttendanceComponent implements OnInit, OnDestroy {
     this.atWork = !!r.in && !r.out; this.canIn = own && !r.in && s !== 'Leave'; this.canOut = own && this.atWork;
     this.todayLabel = this.atWork ? 'At work now' : r.out ? 'Day complete' : s === 'Leave' ? 'On leave today' : s === 'Holiday' ? 'Holiday today' : s === 'Weekend' ? 'Day off today' : 'Not checked in today';
   }
-  punch() {
-    try { const out = this.canOut; out ? this.att.checkOut() : this.att.checkIn(); this.toast.ok(out ? 'Checked out. Have a good evening.' : 'Checked in. Have a productive day.'); this.goToday(); } catch (e: any) { this.toast.err(e.message); }
+  async punch() {
+    try { const out = this.canOut; out ? await this.att.checkOut() : await this.att.checkIn(); this.toast.ok(out ? 'Checked out. Have a good evening.' : 'Checked in. Have a productive day.'); this.goToday(); } catch (e: any) { this.toast.err(e.message); }
   }
   isRegularized(day: number) { const d = this.days.find(x => x.d === day); return !!d && !!this.att.reg(this.viewId, d.date) && this.att.reg(this.viewId, d.date)!.status !== 'Rejected'; }
 
@@ -158,10 +158,10 @@ export class AttendanceComponent implements OnInit, OnDestroy {
     this.regularizationError = ''; this.regularizationModal = true;
   }
   closeRegularization() { this.regularizationModal = false; }
-  submitRegularization() {
+  async submitRegularization() {
     if (!this.selectedDay) return;
     try {
-      this.att.request(this.selectedDay.date, this.regularizationCategory, this.regularizationPunchIn, this.regularizationPunchOut, this.regularizationReason);
+      await this.att.request(this.selectedDay.date, this.regularizationCategory, this.regularizationPunchIn, this.regularizationPunchOut, this.regularizationReason);
       this.regularizationModal = false; this.buildMonth();
     } catch (e: any) { this.regularizationError = e.message; }
   }

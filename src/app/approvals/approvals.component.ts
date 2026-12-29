@@ -33,7 +33,7 @@ export class ApprovalsComponent {
   /** Opens the full request. Nothing is saved until confirm(). */
   review(i: Item, choice: Decision | null = null) { this.sel = i; this.choice = choice; this.note = this.error = ''; }
   @HostListener('document:keydown.escape') close() { this.sel = null; }
-  confirm() {
+  async confirm() {
     const i = this.sel, s = this.choice, note = this.note.trim(); this.error = '';
     if (!i) return;
     if (!s) { this.error = 'Choose Approve or Reject.'; return; }
@@ -42,10 +42,10 @@ export class ApprovalsComponent {
     this.items = this.load();
     if (this.items.find(x => x.src === i.src && x.id === i.id)?.status !== 'Pending') { this.close(); this.toast.err('This request was already decided or withdrawn.'); return; }
     try {
-      if (i.src === 'reg') this.att.decide(i.id, s, note);
-      else if (i.src === 'exp') this.exp.decide(i.id, s, note);
-      else if (i.src === 'ts') { const [uid, week] = i.id.split('|'); this.ts.decide(uid, week, s, note); }
-      else this.leave.decide(i.id, s, note);
+      if (i.src === 'reg') await this.att.decide(i.id, s, note);
+      else if (i.src === 'exp') await this.exp.decide(i.id, s, note);
+      else if (i.src === 'ts') { const [uid, week] = i.id.split('|'); await this.ts.decide(uid, week, s, note); }
+      else await this.leave.decide(i.id, s, note);
       this.close(); this.toast.ok(`${i.kind} ${s.toLowerCase()}. ${i.name} has been notified.`);
     } catch (e: any) { this.error = e.message; }
     this.items = this.load();

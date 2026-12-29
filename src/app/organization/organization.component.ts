@@ -43,7 +43,7 @@ export class OrganizationComponent {
   none() { return this.people.filter(p => !p.dept); }
   head(id?: string) { return this.tenant.user(id ?? '')?.name ?? ''; }
   match(u: User) { return !!this.q && u.name.toLowerCase().includes(this.q.toLowerCase()); }
-  private act(fn: () => void, ok: string) { this.error = ''; try { fn(); this.toast.ok(ok); } catch (e: any) { this.error = e.message; this.toast.err(e.message); } this.depts = this.org.depts(); this.desigs = this.org.desigs(); }
+  private async act(fn: () => void | Promise<void>, ok: string) { this.error = ''; try { await fn(); this.toast.ok(ok); } catch (e: any) { this.error = e.message; this.toast.err(e.message); } this.depts = this.org.depts(); this.desigs = this.org.desigs(); }
   // ----- edit drawer (rename, head, members)
   drawer: { kind: 'dept' | 'title'; old: string } | null = null; ef = { name: '', headId: '', desc: '' }; ee = ''; addPick = ''; adding = false; mode = '' as '' | 'dept' | 'title'; sq = '';
   get dq() { return this.depts.filter(d => d.name.toLowerCase().includes(this.sq.toLowerCase())); }
@@ -52,22 +52,22 @@ export class OrganizationComponent {
   get dcandidates() { return this.drawer ? this.people.filter(p => (this.drawer!.kind === 'dept' ? p.dept : p.title) !== this.drawer!.old) : []; }
   edit(kind: 'dept' | 'title', name: string) { const d = this.depts.find(x => x.name === name); this.drawer = { kind, old: name }; this.ef = { name, headId: d?.headId ?? '', desc: d?.desc ?? '' }; this.ee = ''; this.addPick = ''; }
   newItem(kind: 'dept' | 'title') { this.mode = kind; this.nd = this.ng = ''; this.error = ''; }
-  saveEdit() {
+  async saveEdit() {
     if (!this.drawer) return; this.ee = '';
-    try { this.drawer.kind === 'dept' ? this.tenant.saveDept(this.drawer.old, this.ef) : this.tenant.saveDesig(this.drawer.old, this.ef.name); const n = this.ef.name.trim(); this.refreshAll(); this.drawer = { ...this.drawer, old: n }; this.toast.ok('Saved.'); }
+    try { this.drawer.kind === 'dept' ? await this.tenant.saveDept(this.drawer.old, this.ef) : await this.tenant.saveDesig(this.drawer.old, this.ef.name); const n = this.ef.name.trim(); this.refreshAll(); this.drawer = { ...this.drawer, old: n }; this.toast.ok('Saved.'); }
     catch (e: any) { this.ee = e.message; }
   }
-  addMember() {
+  async addMember() {
     if (!this.drawer || !this.addPick) { this.ee = 'Choose a person to add.'; return; }
-    this.ee = ''; try { this.tenant.updateEmployee(this.addPick, this.drawer.kind === 'dept' ? { dept: this.drawer.old } : { title: this.drawer.old }); this.addPick = ''; this.refreshAll(); this.toast.ok('Person added.'); } catch (e: any) { this.ee = e.message; }
+    this.ee = ''; try { await this.tenant.updateEmployee(this.addPick, this.drawer.kind === 'dept' ? { dept: this.drawer.old } : { title: this.drawer.old }); this.addPick = ''; this.refreshAll(); this.toast.ok('Person added.'); } catch (e: any) { this.ee = e.message; }
   }
-  removeMember(uid: string) {
+  async removeMember(uid: string) {
     if (!this.drawer) return; this.ee = '';
-    try { this.tenant.updateEmployee(uid, this.drawer.kind === 'dept' ? { dept: '' } : { title: '' }); this.refreshAll(); this.toast.ok('Person removed.'); } catch (e: any) { this.ee = e.message; }
+    try { await this.tenant.updateEmployee(uid, this.drawer.kind === 'dept' ? { dept: '' } : { title: '' }); this.refreshAll(); this.toast.ok('Person removed.'); } catch (e: any) { this.ee = e.message; }
   }
   private refreshAll() { this.people = this.tenant.users(this.auth.companyId).filter(u => u.active); this.depts = this.org.depts(); this.desigs = this.org.desigs(); this.tree = this.build(); }
-  addDept() { this.act(() => { this.org.addDept(this.nd); this.nd = ''; this.mode = ''; }, 'Department added.'); }
-  addDesig() { this.act(() => { this.org.addDesig(this.ng); this.ng = ''; this.mode = ''; }, 'Designation added.'); }
+  addDept() { this.act(async () => { await this.org.addDept(this.nd); this.nd = ''; this.mode = ''; }, 'Department added.'); }
+  addDesig() { this.act(async () => { await this.org.addDesig(this.ng); this.ng = ''; this.mode = ''; }, 'Designation added.'); }
   setHead(n: string, id: string) { this.act(() => this.org.setHead(n, id), 'Department head updated.'); }
   rmDept(n: string) { this.act(() => this.org.removeDept(n, this.members('dept', n).length), 'Department removed.'); }
   rmDesig(n: string) { this.act(() => this.org.removeDesig(n, this.members('title', n).length), 'Designation removed.'); }

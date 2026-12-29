@@ -20,7 +20,7 @@ export class HelpdeskComponent {
   get sel() { return this.tickets.find(t => t.id === this.selId); }
   get list() {
     const q = this.search.trim().toLowerCase();
-    return this.tickets.filter(t => (this.status === 'All' || t.status === this.status) && (this.queue === 'All' || (this.queue === 'Unassigned' && !t.assignee && t.status !== 'Closed') || (this.queue === 'Mine' && t.assignee === this.me) || (this.queue === 'Overdue' && t.overdue)) && (!q || (t.title + t.id + t.cat).toLowerCase().includes(q)));
+    return this.tickets.filter(t => (this.status === 'All' || t.status === this.status) && (this.queue === 'All' || (this.queue === 'Unassigned' && !t.assignee && t.status !== 'Closed') || (this.queue === 'Mine' && t.assignee === this.me) || (this.queue === 'Overdue' && t.overdue)) && (!q || (t.title + String(t.displayId ?? t.id) + t.cat).toLowerCase().includes(q)));
   }
   /** Summary cards: list exactly the tickets the card counts, clearing any other filter. */
   show(status: string, queue = 'All') { this.status = status; this.queue = queue; this.search = ''; }

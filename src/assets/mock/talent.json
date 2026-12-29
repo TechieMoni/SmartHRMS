@@ -1,0 +1,76 @@
+{
+  "goals": {
+    "c2": [],
+    "c1": []
+  },
+  "team": {
+    "c2": [
+      {
+        "userId": "c2-admin",
+        "name": "Anita Admin",
+        "goals": [],
+        "review": null
+      },
+      {
+        "userId": "c2-employee",
+        "name": "Esha Employee",
+        "goals": [],
+        "review": null
+      },
+      {
+        "userId": "c2-hr",
+        "name": "Hari HR",
+        "goals": [],
+        "review": null
+      },
+      {
+        "userId": "c2-manager",
+        "name": "Meena Manager",
+        "goals": [],
+        "review": null
+      }
+    ],
+    "c1": [
+      {
+        "userId": "c1-admin",
+        "name": "Anita Admin",
+        "goals": [],
+        "review": null
+      },
+      {
+        "userId": "c1-employee",
+        "name": "Esha Employee",
+        "goals": [],
+        "review": null
+      },
+      {
+        "userId": "c1-hr",
+        "name": "Hari HR",
+        "goals": [],
+        "review": null
+      },
+      {
+        "userId": "c1-manager",
+        "name": "Meena Manager",
+        "goals": [],
+        "review": null
+      }
+    ]
+  },
+  "jobs": {
+    "c2": [],
+    "c1": []
+  },
+  "candidates": {
+    "c2": [],
+    "c1": []
+  },
+  "training": {
+    "c2": [],
+    "c1": []
+  },
+  "surveys": {
+    "c2": [],
+    "c1": []
+  }
+}

@@ -12,7 +12,7 @@ export class UsersComponent {
   get users() { return this.tenant.users(this.auth.companyId); }
   get allRoles() { return this.tenant.roles(this.auth.companyId).filter(r => r.id !== 'super'); }
   get activeCount() { return this.users.filter(u => u.active).length; }
-  get shown() { return this.users.filter(u => (!this.filter || u.roleId === this.filter) && (u.name + u.email).toLowerCase().includes(this.q.toLowerCase())); }
+  get shown() { return this.users.filter(u => (!this.filter || u.roleId === this.filter) && (u.name + u.email + u.id + (u.displayId ?? '')).toLowerCase().includes(this.q.toLowerCase())); }
   get roles() { return this.tenant.roles(this.auth.companyId).filter(r => r.id !== 'super' && this.auth.covers(r.permissions)); }
   roleName(u: User) { return this.tenant.role(u.roleId)?.name; }
   editable(u: User) { return u.id !== this.auth.currentUser?.id && this.auth.covers(this.tenant.role(u.roleId)?.permissions); }

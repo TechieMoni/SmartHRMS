@@ -31,7 +31,7 @@ export class ProfileComponent {
     const id = this.auth.currentUser!.id, u = this.tenant.user(id)!;
     const all = this.tenant.users(this.auth.companyId);
     const joined = u.joinDate ? new Date(u.joinDate + 'T00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Not set';
-    return { name: u.name, role: u.title || this.tenant.role(u.roleId)?.name || '', department: u.dept || 'Not set', employeeId: u.companyId ? 'E' + (101 + all.findIndex(x => x.id === id)) : 'Platform',
+    return { name: u.name, role: u.title || this.tenant.role(u.roleId)?.name || '', department: u.dept || 'Not set', employeeId: u.companyId ? String(u.displayId ?? u.employeeCode ?? (101 + all.findIndex(x => x.id === id))) : 'Platform',
       manager: this.tenant.user(u.managerId ?? '')?.name ?? 'No manager', joined, email: u.email, phone: u.phone ?? '', location: u.location ?? '', bio: u.bio ?? '', birthday: u.birthday ?? '' };
   }
   private feed() {
@@ -57,19 +57,19 @@ export class ProfileComponent {
   birthdayLabel = birthdayLabel;
   startEdit() { this.tab = 'Overview'; this.editProfile = { ...this.profile }; this.error = this.success = ''; this.editing = true; }
   cancelEdit() { this.editProfile = { ...this.profile }; this.error = ''; this.editing = false; }
-  saveEdit() {
+  async saveEdit() {
     this.error = this.success = '';
     try {
       const { phone, location, bio, birthday } = this.editProfile;
-      this.tenant.updateSelf({ phone: phone.trim(), location: location.trim(), bio: bio.trim(), birthday });
+      await this.tenant.updateSelf({ phone: phone.trim(), location: location.trim(), bio: bio.trim(), birthday });
       this.profile = this.load(); this.editing = false; this.success = 'Profile updated successfully.'; this.activity = this.feed();
     } catch (e: any) { this.error = e.message; }
   }
-  changePassword() {
+  async changePassword() {
     this.error = this.success = '';
     try {
       if (this.pw.next !== this.pw.confirm) throw new Error('The new passwords do not match.');
-      this.tenant.changePassword(this.pw.current, this.pw.next);
+      await this.tenant.changePassword(this.pw.current, this.pw.next);
       this.pw = { current: '', next: '', confirm: '' }; this.success = 'Password changed.'; this.activity = this.feed();
     } catch (e: any) { this.error = e.message; }
   }

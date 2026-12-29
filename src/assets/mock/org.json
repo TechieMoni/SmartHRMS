@@ -1,0 +1,140 @@
+{
+  "settings": {
+    "c2": {
+      "workStart": "09:00",
+      "workEnd": "18:00",
+      "graceMinutes": 15,
+      "weeklyOff": [
+        0,
+        6
+      ],
+      "quotas": {
+        "Casual": 12,
+        "Comp-off": 2,
+        "Earned": 18,
+        "Sick": 10
+      },
+      "pfCeiling": 15000,
+      "esiLimit": 21000,
+      "ptMonthly": 200
+    },
+    "c1": {
+      "workStart": "09:00",
+      "workEnd": "18:00",
+      "graceMinutes": 15,
+      "weeklyOff": [
+        0,
+        6
+      ],
+      "quotas": {
+        "Casual": 12,
+        "Comp-off": 2,
+        "Earned": 18,
+        "Sick": 10
+      },
+      "pfCeiling": 15000,
+      "esiLimit": 21000,
+      "ptMonthly": 200
+    }
+  },
+  "departments": {
+    "c2": [
+      {
+        "companyId": "c2",
+        "headUserId": null,
+        "id": "f4757786-ff76-48d9-a8e1-efff956b2b8a",
+        "name": "Engineering"
+      },
+      {
+        "companyId": "c2",
+        "headUserId": null,
+        "id": "f06920db-b3f8-4ea9-9d4b-51959d67a630",
+        "name": "Finance"
+      },
+      {
+        "companyId": "c2",
+        "headUserId": null,
+        "id": "4eba4f85-e34a-4a0c-a1da-19af033b3677",
+        "name": "Human Resources"
+      },
+      {
+        "companyId": "c2",
+        "headUserId": null,
+        "id": "0802313f-9a63-4990-9248-41fffef6e800",
+        "name": "Operations"
+      }
+    ],
+    "c1": [
+      {
+        "companyId": "c1",
+        "headUserId": null,
+        "id": "2cb0e2f4-0b97-4fbc-ac30-289f76ad1ce1",
+        "name": "Engineering"
+      },
+      {
+        "companyId": "c1",
+        "headUserId": null,
+        "id": "8ce88715-6168-48ce-a977-5d1fc627556c",
+        "name": "Finance"
+      },
+      {
+        "companyId": "c1",
+        "headUserId": null,
+        "id": "ef786022-f7dc-4856-960a-8301a2bae3cb",
+        "name": "Human Resources"
+      },
+      {
+        "companyId": "c1",
+        "headUserId": null,
+        "id": "98c6cb32-8d12-4689-9296-8df5f5658b3b",
+        "name": "Operations"
+      }
+    ]
+  },
+  "designations": {
+    "c2": [
+      {
+        "companyId": "c2",
+        "id": "dab30755-d6f7-490e-955c-411a3a4c2482",
+        "name": "Company Admin"
+      },
+      {
+        "companyId": "c2",
+        "id": "478d82d1-027c-4a0f-80e2-5bfe96bc2a5d",
+        "name": "Engineering Manager"
+      },
+      {
+        "companyId": "c2",
+        "id": "2c93448c-2890-4be6-9874-07befdb42a9e",
+        "name": "HR Manager"
+      },
+      {
+        "companyId": "c2",
+        "id": "fd6da17f-debf-4fbb-ba8b-93cc8f8e6c6a",
+        "name": "Software Engineer"
+      }
+    ],
+    "c1": [
+      {
+        "companyId": "c1",
+        "id": "9a8e1105-356e-47f5-8ad6-b97b35333014",
+        "name": "Company Admin"
+      },
+      {
+        "companyId": "c1",
+        "id": "4678b7fc-6232-44d2-a5b3-ccb9a3b42edd",
+        "name": "Engineering Manager"
+      },
+      {
+        "companyId": "c1",
+        "id": "00ae5bca-bb5c-4926-9ae4-c1d07c0cb3ed",
+        "name": "HR Manager"
+      },
+      {
+        "companyId": "c1",
+        "id": "e30618ee-5010-4fcb-85e9-c36bfb05b131",
+        "name": "Software Engineer"
+      }
+    ]
+  }
+}
