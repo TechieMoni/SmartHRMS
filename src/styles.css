@@ -27,6 +27,8 @@ html.dark .bg-ink\/50, html.dark .bg-ink\/60, html.dark .bg-ink\/70 { background
 html.dark .bg-mint, html.dark .bg-sun { --c-ink: 23 19 46; color: rgb(23 19 46); }
 /* Brand as a text colour needs a lighter shade on dark surfaces; brand as a background stays the same as light mode. */
 html.dark .text-brand, html.dark [class*="text-brand/"] { color: rgb(var(--c-brand-text)); }
+html.dark .hover\:bg-white:hover { background-color: rgb(var(--surface)); }
+html.dark .hover\:text-brand:hover { color: rgb(var(--c-brand-text)); }
 html.dark .bg-white\/95 { background-color: rgb(var(--surface) / .95); }
 html.dark [class*="text-ink/3"] { color: rgb(var(--c-ink) / .5); }
 html.dark [class*="radial-gradient(circle_at_top_right"] { background-image: radial-gradient(circle at top right, rgba(129,104,255,.14), transparent 28%), linear-gradient(145deg, rgb(24 22 40), rgb(29 26 48)); }
@@ -97,6 +99,12 @@ html.dark table thead { color: rgb(var(--c-ink) / .8); }
 html.dark .bg-brand-soft:empty { background-color: #8f80e0; }
 html.dark .text-mint\/70 { color: rgb(39 211 162 / .85); }
 html.dark { --tree-line: rgb(143 128 224 / .6); }
+
+/* ---- Shift colours. "-on" is the text colour on top. ---- */
+:root { --shift-0: #5b3df5; --shift-0-on: #fff; --shift-1: #27d3a2; --shift-1-on: #17132e; --shift-2: #ffc93c; --shift-2-on: #17132e; --shift-3: #ffd0de; --shift-3-on: #17132e; --shift-4: #ddd5ff; --shift-4-on: #3f25c9; }
+html.dark { --shift-0: #6a50f0; --shift-1: #2bb892; --shift-1-on: #0d0c19; --shift-2: #d9a62e; --shift-2-on: #0d0c19; --shift-3: #dd86a5; --shift-3-on: #0d0c19; --shift-4: #b9acff; --shift-4-on: #0d0c19; }
+/* The open list of a coloured dropdown stays readable */
+select option { background-color: rgb(var(--surface)); color: rgb(var(--c-ink)); }
 
 /* ---- Chart colours, checked for colour-blind readers on the light and dark cards. "-on" is the text colour on top. ---- */
 :root { --viz-main: #5b3df5; --viz-good: #16a07a; --viz-warn: #eda100; --viz-bad: #c2255c; --viz-away: #5b3df5; --viz-none: #a5a2b3; --viz-good-on: #17132e; --viz-warn-on: #17132e; --viz-bad-on: #fff; --viz-away-on: #fff; --viz-none-on: #17132e; }

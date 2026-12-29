@@ -1,6 +1,6 @@
 {
-  "name": "Smart HRMS",
-  "short_name": "HRMS",
+  "name": "Menbo360 HRMS",
+  "short_name": "Menbo360",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#f7f5ff",
