@@ -2,13 +2,13 @@ import {
   ThemeService,
   authGuard,
   loginGuard
-} from "./chunk-7SVBKVRM.js";
+} from "./chunk-PP5ZLQ4Y.js";
 import {
   BrowserModule,
   RouterModule,
   RouterOutlet,
   platformBrowser
-} from "./chunk-KPR6GTHU.js";
+} from "./chunk-2HSD6YOV.js";
 import {
   APP_INITIALIZER,
   AuthService,
@@ -20,13 +20,13 @@ import {
   ɵɵdefineInjector,
   ɵɵdefineNgModule,
   ɵɵelement
-} from "./chunk-DA2YMM3E.js";
+} from "./chunk-XB4FESK4.js";
 import "./chunk-4AQOLD66.js";
 
 // src/app/app-routing.module.ts
 var routes = [
-  { path: "auth", canActivate: [loginGuard], loadChildren: () => import("./chunk-X5JAEYYZ.js").then((m) => m.LoginModule) },
-  { path: "", canActivate: [authGuard], loadChildren: () => import("./chunk-XBWUWE2D.js").then((m) => m.LayoutModule) },
+  { path: "auth", canActivate: [loginGuard], loadChildren: () => import("./chunk-FT27MXMO.js").then((m) => m.LoginModule) },
+  { path: "", canActivate: [authGuard], loadChildren: () => import("./chunk-5GLGGHBK.js").then((m) => m.LayoutModule) },
   { path: "**", redirectTo: "" }
 ];
 var AppRoutingModule = class _AppRoutingModule {

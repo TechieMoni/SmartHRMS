@@ -16,7 +16,7 @@ export class AssetService {
   private need() { if (!this.auth.can('employees.manage')) throw new Error('Your role does not allow this.'); }
   async hydrate() {
     const rows = this.auth.can('employees.manage') ? await this.api.get<any[]>('/assets').catch(() => []) : await this.api.get<any[]>('/assets/mine').catch(() => []);
-    this.cache = (rows ?? []).map(a => ({ id: a.id, tag: a.serialNo || a.id.slice(0, 8), type: a.type, name: a.name, serial: a.serialNo ?? '', status: a.status, assignedTo: a.assignedTo }));
+    this.cache = (rows ?? []).map(a => ({ id: a.id, tag: a.serialNo || (a.displayId != null ? String(a.displayId) : a.id.slice(0, 8)), type: a.type, name: a.name, serial: a.serialNo ?? '', status: a.status, assignedTo: a.assignedTo }));
   }
   mine() { return this.cache.filter(a => a.assignedTo === this.auth.currentUser?.id); }
   all() { this.need(); return this.cache; }

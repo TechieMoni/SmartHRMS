@@ -7,7 +7,7 @@ import { SettingsService } from './settings.service';
 import { AuditService } from './audit.service';
 import { ApiService } from './api.service';
 
-export interface Leave { id: string; companyId: string; userId: string; type: string; from: string; to: string; days: number; halfDay?: string; reason: string; status: 'Pending' | 'Approved' | 'Rejected' | 'Cancelled'; decidedBy?: string; note?: string; }
+export interface Leave { id: string; displayId?: number; companyId: string; userId: string; type: string; from: string; to: string; days: number; halfDay?: string; reason: string; status: 'Pending' | 'Approved' | 'Rejected' | 'Cancelled'; decidedBy?: string; note?: string; }
 export const QUOTA: Record<string, number> = { Casual: 12, Sick: 10, Earned: 18, 'Comp-off': 2 };
 
 @Injectable({ providedIn: 'root' })
@@ -58,6 +58,6 @@ export class LeaveService {
     await this.hydrate();
   }
   private map(l: any): Leave {
-    return { id: l.id, companyId: l.companyId, userId: l.userId, type: l.type, from: l.fromDate ?? l.from, to: l.toDate ?? l.to, days: l.days, halfDay: l.halfDay, reason: l.reason, status: l.status, decidedBy: l.decidedBy };
+    return { id: l.id, displayId: l.displayId, companyId: l.companyId, userId: l.userId, type: l.type, from: l.fromDate ?? l.from, to: l.toDate ?? l.to, days: l.days, halfDay: l.halfDay, reason: l.reason, status: l.status, decidedBy: l.decidedBy };
   }
 }

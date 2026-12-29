@@ -1,0 +1,23 @@
+[
+  {
+    "id": "c1",
+    "code": "acme-india",
+    "name": "Acme India",
+    "active": true,
+    "userCount": 4
+  },
+  {
+    "id": "c2",
+    "code": "globex",
+    "name": "Globex",
+    "active": true,
+    "userCount": 4
+  },
+  {
+    "id": "3feb5b66-9e49-4868-bc5d-c0aa5b1cc486",
+    "code": "123",
+    "name": "Techiemoni",
+    "active": true,
+    "userCount": 2
+  }
+]

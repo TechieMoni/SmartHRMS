@@ -6,7 +6,7 @@ import { NotificationService } from './notification.service';
 import { TenantService } from './tenant.service';
 import { ApiService } from './api.service';
 
-export interface Claim { id: string; userId: string; cat: string; amount: number; date: string; desc: string; status: 'Pending' | 'Approved' | 'Rejected' | 'Reimbursed' | 'Withdrawn'; at: number; decidedBy?: string; note?: string; paidMonth?: string; }
+export interface Claim { id: string; displayId?: number; userId: string; cat: string; amount: number; date: string; desc: string; status: 'Pending' | 'Approved' | 'Rejected' | 'Reimbursed' | 'Withdrawn'; at: number; decidedBy?: string; note?: string; paidMonth?: string; }
 export const EXPENSE_CATS = ['Travel', 'Meals', 'Accommodation', 'Internet and phone', 'Training', 'Office supplies', 'Other'];
 
 @Injectable({ providedIn: 'root' })
@@ -17,7 +17,7 @@ export class ExpenseService {
   async hydrate() {
     const mine = await this.api.get<any[]>('/expenses/mine').catch(() => []);
     const all = this.auth.can('employees.all') ? await this.api.get<any[]>('/expenses').catch(() => mine) : mine;
-    this.cache = (all ?? []).map(c => ({ id: c.id, userId: c.userId, cat: c.cat, amount: c.amount, date: c.date, desc: c.description ?? c.desc, status: c.status, at: Date.parse(c.at), decidedBy: c.decidedBy, paidMonth: c.paidMonth }));
+    this.cache = (all ?? []).map(c => ({ id: c.id, displayId: c.displayId, userId: c.userId, cat: c.cat, amount: c.amount, date: c.date, desc: c.description ?? c.desc, status: c.status, at: Date.parse(c.at), decidedBy: c.decidedBy, paidMonth: c.paidMonth }));
   }
   mine() { return this.cache.filter(c => c.userId === this.me); }
   all() { if (!this.auth.can('employees.all')) throw new Error('Your role cannot see all claims.'); return this.cache; }

@@ -50,6 +50,7 @@ export class ChatService {
   async markRead(id: string) { await this.api.post(`/chat/conversations/${id}/read`).catch(() => undefined); }
 
   connect() {
+    if (environment.useMockData) { this.connected$.next(true); return; }
     if (this.socket && (this.socket.readyState === WebSocket.OPEN || this.socket.readyState === WebSocket.CONNECTING)) return;
     const url = environment.hubUrl.replace(/^http/, 'ws');
     try {

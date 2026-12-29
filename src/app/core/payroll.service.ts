@@ -84,7 +84,7 @@ export class PayrollService {
     if (l.uid !== this.auth.currentUser?.id) this.need(this.manager);
     const { jsPDF } = await import('jspdf'), doc = new jsPDF(), all = this.tenant.users(this.auth.companyId), u = this.tenant.user(l.uid);
     drawPayslip(doc, { company: this.tenant.companies.find(c => c.id === this.auth.companyId)?.name ?? '', month: monthLabel(month), line: l, year: this.yearLines(month, l), status: this.runs()[month]?.status ?? 'Draft',
-      employeeId: 'E' + (101 + all.findIndex(x => x.id === l.uid)), email: u?.email ?? '', joined: u?.joinDate ? new Date(u.joinDate + 'T00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '' });
+      employeeId: String(u?.displayId ?? u?.employeeCode ?? (101 + all.findIndex(x => x.id === l.uid))), email: u?.email ?? '', joined: u?.joinDate ? new Date(u.joinDate + 'T00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '' });
     doc.save(`payslip-${l.name.replace(/\s+/g, '-').toLowerCase()}-${month}.pdf`);
   }
   private line(l: any): Line {

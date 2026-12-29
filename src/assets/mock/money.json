@@ -1,0 +1,97 @@
+{
+  "salaries": {
+    "c2": [
+      {
+        "basic": 80000,
+        "companyId": "c2",
+        "hra": 32000,
+        "other": 10000,
+        "tds": 8000,
+        "userId": "c2-admin"
+      },
+      {
+        "basic": 60000,
+        "companyId": "c2",
+        "hra": 24000,
+        "other": 8000,
+        "tds": 5000,
+        "userId": "c2-hr"
+      },
+      {
+        "basic": 70000,
+        "companyId": "c2",
+        "hra": 28000,
+        "other": 9000,
+        "tds": 6000,
+        "userId": "c2-manager"
+      },
+      {
+        "basic": 40000,
+        "companyId": "c2",
+        "hra": 16000,
+        "other": 5000,
+        "tds": 2000,
+        "userId": "c2-employee"
+      }
+    ],
+    "c1": [
+      {
+        "basic": 80000,
+        "companyId": "c1",
+        "hra": 32000,
+        "other": 10000,
+        "tds": 8000,
+        "userId": "c1-admin"
+      },
+      {
+        "basic": 60000,
+        "companyId": "c1",
+        "hra": 24000,
+        "other": 8000,
+        "tds": 5000,
+        "userId": "c1-hr"
+      },
+      {
+        "basic": 70000,
+        "companyId": "c1",
+        "hra": 28000,
+        "other": 9000,
+        "tds": 6000,
+        "userId": "c1-manager"
+      },
+      {
+        "basic": 40000,
+        "companyId": "c1",
+        "hra": 16000,
+        "other": 5000,
+        "tds": 2000,
+        "userId": "c1-employee"
+      }
+    ]
+  },
+  "payrollHistory": {
+    "c2": [],
+    "c1": []
+  },
+  "payslips": [],
+  "expenses": {
+    "c2": [],
+    "c1": []
+  },
+  "declarations": {
+    "c1-admin": {
+      "c80": 0,
+      "companyId": "c1",
+      "fy": "2026-27",
+      "id": "41a6eef6-357d-40b8-9b6c-b4034b4d1292",
+      "loan": 0,
+      "med": 0,
+      "note": null,
+      "nps": 0,
+      "regime": "New",
+      "rent": 0,
+      "status": "Draft",
+      "userId": "c1-admin"
+    }
+  }
+}
