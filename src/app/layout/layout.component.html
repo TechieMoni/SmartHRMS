@@ -6,7 +6,7 @@
   <aside class="fixed inset-y-0 left-0 z-40 w-64 bg-ink text-white flex flex-col p-4 transition-transform lg:translate-x-0"
          [class.-translate-x-full]="!drawerOpen">
     <div class="flex items-center gap-3 px-2 py-3 font-display text-xl font-extrabold">
-      <span class="grid h-9 w-9 place-items-center rounded-xl bg-sun text-ink">S</span> Smart HRMS
+      <span class="grid h-9 w-9 place-items-center rounded-xl bg-sun text-ink">M</span> Menbo360 HRMS
     </div>
     <nav class="mt-6 flex-1 space-y-1 overflow-y-auto">
       <ng-container *ngFor="let n of nav; let i = index">
@@ -55,7 +55,7 @@
       </div>
       <div class="ml-auto flex items-center gap-2">
         <button *ngIf="installEvt" class="btn-ghost" (click)="install()">Install app</button>
-        <select *ngIf="auth.isSuper" class="input !w-40" (change)="switchCompany($any($event.target).value)" aria-label="Company">
+        <select *ngIf="picksCompany" class="input !w-40" title="Company whose data you see" (change)="switchCompany($any($event.target).value)" aria-label="Company">
           <option *ngFor="let c of tenant.companies" [value]="c.id" [selected]="c.id === auth.companyId">{{ c.name }}</option>
         </select>
         <button class="btn-ghost !p-2" (click)="theme.toggle()" [attr.aria-label]="theme.dark ? 'Switch to light mode' : 'Switch to dark mode'" [title]="theme.dark ? 'Light mode' : 'Dark mode'">

@@ -1,67 +1,50 @@
-import { Component, ElementRef, OnDestroy, OnInit, ViewChild, inject } from '@angular/core';
+import { Component, ElementRef, HostListener, OnDestroy, OnInit, ViewChild, inject } from '@angular/core';
 import { AuthService } from '../core/auth.service';
 import { TenantService } from '../core/tenant.service';
-import { myName } from '../core/me';
 import { ActivatedRoute } from '@angular/router';
 import { Subscription } from 'rxjs';
-import { Meeting as SharedMeeting, MeetingService } from '../core/meeting.service';
-
-interface Meeting {
-  id: number;
-  title: string;
-  date: string;
-  time: string;
-  endTime: string;
-  when: string;
-  record: boolean;
-  attendees: number;
-  participantNames: string[];
-  link?: string;
-  status: 'Upcoming' | 'Live' | 'Completed' | 'Cancelled';
-  agenda?: string;
-  description?: string;
-  location: 'Online' | 'Conference room';
-  recurring: 'Does not repeat' | 'Daily' | 'Weekly' | 'Monthly';
-}
-
-interface Recording {
-  id: number;
-  title: string;
-  when: string;
-  duration: string;
-  summary: string;
-  open: boolean;
-  playing: boolean;
-  mediaUrl?: string;
-}
+import { ToastService } from '../core/toast.service';
+import { Meeting, MeetingRecording, MeetingService, todayString } from '../core/meeting.service';
 
 @Component({ selector: 'app-meetings', templateUrl: './meetings.component.html' })
 export class MeetingsComponent implements OnInit, OnDestroy {
   private auth = inject(AuthService); private tenant = inject(TenantService);
+  me = this.auth.currentUser?.id ?? '';
   form = {
     title: '', date: '', time: '', endTime: '', record: true,
-    attendees: 4, participantNames: [this.auth.currentUser?.name ?? ''], location: 'Online' as 'Online' | 'Conference room',
+    participantIds: [this.me], location: 'Online' as 'Online' | 'Conference room',
     recurring: 'Does not repeat' as Meeting['recurring'], agenda: '', description: ''
   };
 
   error = '';
-  success = '';
-  today = new Date().toISOString().split('T')[0];
+  private toast = inject(ToastService);
+  today = todayString();
+  /** Kept current for "In 20 min" and the call clock. */
+  now = new Date();
+  peopleSearch = '';
+  @ViewChild('formBox') formBox?: ElementRef<HTMLElement>;
   activeView: 'Schedule' | 'Calendar' = 'Schedule';
   statusFilter: 'All' | 'Upcoming' | 'Live' | 'Completed' = 'All';
   search = '';
   editingId: number | null = null;
+  /** The organiser is always invited. */
+  organiser = this.me;
   cancelMeeting: Meeting | null = null;
   activeMeeting: Meeting | null = null;
   meetingModal = false;
-  selectedDate = new Date().toISOString().split('T')[0];
+  selectedDate = todayString();
   calendarDates: { date: string; day: string; number: number }[] = [];
 
-  people = this.tenant.users(this.auth.companyId).filter(u => u.active).map(u => u.name);
+  people = this.tenant.users(this.auth.companyId).filter(u => u.active).map(u => ({ id: u.id, name: u.name }));
 
   upcoming: Meeting[] = [];
+  completed: Meeting[] = [];
 
-  past: Recording[] = [];
+  /** Finished meetings, and any meeting that already has a recording. Newest first. */
+  library: Meeting[] = [];
+  playing: { id: string; url: string } | null = null;
+  openSummaries: number[] = [];
+  deletingRecording: { meeting: Meeting; recording: MeetingRecording } | null = null;
 
   micOn = true;
   cameraOn = true;
@@ -86,23 +69,29 @@ export class MeetingsComponent implements OnInit, OnDestroy {
   cameraError = '';
   micError = '';
   chatDraft = '';
-  roomChat = [
-    { name: 'Rahul Menon', text: 'Can we review the sprint goals first?', time: '10:32 AM' },
-    { name: 'Divya R', text: 'I have added the backlog estimates.', time: '10:33 AM' }
-  ];
 
   @ViewChild('localVideo') localVideo?: ElementRef<HTMLVideoElement>;
   @ViewChild('screenVideo') screenVideo?: ElementRef<HTMLVideoElement>;
 
   private subscription = new Subscription();
 
-  constructor(private route: ActivatedRoute, private meetingService: MeetingService) {
+  private route = inject(ActivatedRoute); meetingService = inject(MeetingService);
+  private clock?: ReturnType<typeof setInterval>;
+
+  constructor() {
     this.buildCalendar();
   }
 
   ngOnInit(): void {
+    this.clock = setInterval(() => { this.now = new Date(); this.today = todayString(); this.meetingService.reload(); }, 15000);
     this.subscription.add(this.meetingService.meetings$.subscribe(meetings => {
       this.upcoming = meetings.filter(meeting => meeting.status !== 'Completed' && meeting.status !== 'Cancelled');
+      this.completed = meetings.filter(meeting => meeting.status === 'Completed');
+      this.library = meetings.filter(m => m.status === 'Completed' || m.recordings?.length).sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time));
+      if (!this.activeMeeting || this.endingMeeting) return;
+      const current = meetings.find(m => m.id === this.activeMeeting!.id);
+      if (current && current.status !== 'Completed') this.activeMeeting = current;
+      else { this.toast.ok('The organiser ended this meeting.'); void this.closeRoom(); }
     }));
 
     this.subscription.add(this.route.queryParams.subscribe(params => {
@@ -114,16 +103,17 @@ export class MeetingsComponent implements OnInit, OnDestroy {
       if (!meeting && meetingTitle) meeting = this.upcoming.find(item => item.title.toLowerCase() === String(meetingTitle).toLowerCase());
 
       if (meeting) this.join(meeting);
+      else if (+meetingId) this.toast.err('That meeting has ended or you are not invited.');
     }));
   }
 
   ngOnDestroy(): void {
-    this.subscription.unsubscribe();
-    void this.stopRecording(false);
-    this.stopScreenShare();
-    this.stopLocalPreview();
-    this.stopMicrophoneCapture();
+    this.subscription.unsubscribe(); clearInterval(this.clock);
+    if (this.activeMeeting) void this.leaveCall();
+    if (this.playing) URL.revokeObjectURL(this.playing.url);
   }
+  /** Closing the browser also leaves the call. */
+  @HostListener('window:pagehide') onPageHide(): void { if (this.activeMeeting) this.meetingService.leave(this.activeMeeting.id); }
 
   buildCalendar(): void {
     const start = new Date(this.selectedDate + 'T12:00:00');
@@ -131,27 +121,52 @@ export class MeetingsComponent implements OnInit, OnDestroy {
     this.calendarDates = Array.from({ length: 7 }, (_, i) => {
       const date = new Date(start);
       date.setDate(start.getDate() + i);
-      return { date: date.toISOString().split('T')[0], day: new Intl.DateTimeFormat('en-US', { weekday: 'short' }).format(date), number: date.getDate() };
+      return { date: date.toLocaleDateString('en-CA'), day: new Intl.DateTimeFormat('en-US', { weekday: 'short' }).format(date), number: date.getDate() };
     });
   }
 
   selectCalendarDate(date: string): void { this.selectedDate = date; this.buildCalendar(); }
 
-  meetingsForDate(date: string): Meeting[] { return this.upcoming.filter(meeting => meeting.date === date); }
+  moveWeek(by: number): void { const d = new Date(this.selectedDate + 'T12:00:00'); d.setDate(d.getDate() + by * 7); this.selectCalendarDate(d.toLocaleDateString('en-CA')); }
+  meetingsForDate(date: string): Meeting[] { return this.upcoming.filter(meeting => meeting.date === date).sort((a, b) => a.time.localeCompare(b.time)); }
+
+  private dayAfter(n: number): string { const d = new Date(this.today + 'T12:00:00'); d.setDate(d.getDate() + n); return d.toLocaleDateString('en-CA'); }
+  /** Meetings from today up to `days` days ahead. */
+  countWithin(days: number): number { const end = this.dayAfter(days); return this.upcoming.filter(m => m.date >= this.today && m.date <= end).length; }
+  private ended(m: Meeting): boolean { return m.status !== 'Live' && (m.date < this.today || (m.date === this.today && m.endTime <= this.now.toTimeString().slice(0, 5))); }
+  get next(): Meeting | undefined { return this.upcoming.filter(m => !this.ended(m)).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time))[0]; }
+  private dayName(date: string): string {
+    if (date === this.today) return 'Today'; if (date === this.dayAfter(1)) return 'Tomorrow';
+    return new Date(date + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', ...(date.slice(0, 4) === this.today.slice(0, 4) ? {} : { year: 'numeric' }) });
+  }
+  whenText(m: Meeting): string {
+    const t = (v: string) => new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit' }).format(new Date(`2000-01-01T${v}`));
+    return `${this.dayName(m.date)}, ${m.timeLabel || `${t(m.time)} – ${t(m.endTime)}`}`;
+  }
+  groupOf(m: Meeting): string { return m.status === 'Completed' ? 'Completed' : m.status === 'Live' ? 'Live now' : this.ended(m) ? 'Time passed' : this.dayName(m.date); }
+  /** A short note for a meeting later today or already due. */
+  startsIn(m: Meeting): string {
+    if (m.status !== 'Upcoming' || m.date !== this.today || m.timeLabel || this.ended(m)) return '';
+    const min = Math.ceil((new Date(`${m.date}T${m.time}`).getTime() - this.now.getTime()) / 60000);
+    return min <= 0 ? 'Due now' : min < 60 ? `In ${min} min` : `In ${Math.floor(min / 60)} hr`;
+  }
 
   get filteredMeetings(): Meeting[] {
     const term = this.search.trim().toLowerCase();
-    return this.upcoming.filter(meeting =>
+    const rank = (m: Meeting) => m.status === 'Live' ? 0 : m.status === 'Completed' ? 3 : this.ended(m) ? 2 : 1;
+    return [...this.upcoming, ...this.completed].filter(meeting =>
       (this.statusFilter === 'All' || meeting.status === this.statusFilter) &&
       (!term || meeting.title.toLowerCase().includes(term) || meeting.participantNames.some(name => name.toLowerCase().includes(term)))
-    );
+    ).sort((a, b) => rank(a) - rank(b) || (a.date + a.time).localeCompare(b.date + b.time) * (rank(a) > 1 ? -1 : 1));
   }
 
-  get roomParticipants(): string[] {
-    if (!this.activeMeeting) return [];
-    return [myName(), ...this.activeMeeting.participantNames]
-      .filter((name, index, all) => all.indexOf(name) === index);
+  /** Me first, then everyone else invited. */
+  get roomParticipants(): { id: string; name: string; here: boolean }[] {
+    const m = this.activeMeeting; if (!m) return [];
+    return [...new Set([this.me, ...(m.participantIds ?? [])])].map(id => ({ id, name: this.meetingService.nameOf(id), here: id === this.me || !!m.here?.includes(id) }));
   }
+  get hereCount(): number { return this.roomParticipants.filter(p => p.here).length; }
+  byId(_: number, x: { id: string | number }) { return x.id; }
 
   get roomGridClass(): string {
     const count = this.roomParticipants.length;
@@ -160,7 +175,7 @@ export class MeetingsComponent implements OnInit, OnDestroy {
     if (count === 2) return 'grid-cols-1 sm:grid-cols-2 grid-rows-2 sm:grid-rows-1';
     if (count <= 4) return 'grid-cols-2 grid-rows-2';
     if (count <= 6) return 'grid-cols-2 sm:grid-cols-3 grid-rows-3 sm:grid-rows-2';
-    return 'grid-cols-3 grid-rows-3';
+    return 'grid-cols-2 sm:grid-cols-3 auto-rows-[minmax(8rem,1fr)]'; // Scrolls instead of overlapping
   }
 
   initials(name: string): string {
@@ -181,7 +196,6 @@ export class MeetingsComponent implements OnInit, OnDestroy {
 
   create(): void {
     this.error = '';
-    this.success = '';
 
     if (!this.form.title.trim()) { this.error = 'Enter a meeting title.'; return; }
     if (!this.form.date) { this.error = 'Select a meeting date.'; return; }
@@ -199,162 +213,156 @@ export class MeetingsComponent implements OnInit, OnDestroy {
     const startLabel = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit' }).format(date);
     const endLabel = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit' }).format(end);
 
-    const meeting: Meeting = {
-      id: this.editingId || Date.now(),
-      title: this.form.title.trim(),
-      date: this.form.date,
-      time: this.form.time,
-      endTime: this.form.endTime,
-      when: `${dateLabel}, ${startLabel} – ${endLabel}`,
-      record: this.form.record,
-      attendees: this.form.attendees,
-      participantNames: [...this.form.participantNames],
-      status: 'Upcoming',
-      location: this.form.location,
-      recurring: this.form.recurring,
-      agenda: this.form.agenda.trim(),
-      description: this.form.description.trim(),
-      link: `https://meet.smarthrms.local/${this.form.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}`
-    };
-
-    if (this.editingId) {
-      const index = this.upcoming.findIndex(item => item.id === this.editingId);
-      if (index >= 0) this.upcoming[index] = meeting;
-      this.success = 'Meeting details updated.';
-    } else {
-      this.upcoming.unshift(meeting);
-      this.success = 'Meeting scheduled and a join link was created.';
-    }
-
-    this.meetingService.setMeetings([...this.upcoming]);
-
+    try {
+      this.meetingService.save({
+        title: this.form.title.trim(), date: this.form.date, time: this.form.time, endTime: this.form.endTime,
+        when: `${dateLabel}, ${startLabel} – ${endLabel}`,
+        record: this.form.record, participantIds: this.form.participantIds, location: this.form.location, recurring: this.form.recurring,
+        agenda: this.form.agenda.trim(), description: this.form.description.trim(),
+        link: `https://meet.smarthrms.local/${this.form.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}`
+      }, this.editingId);
+    } catch (e: any) { this.error = e.message; return; }
+    this.toast.ok(this.editingId ? 'Meeting details updated.' : 'Meeting scheduled and a join link was created.');
     this.resetForm();
   }
 
   edit(meeting: Meeting): void {
-    this.editingId = meeting.id;
+    if (!this.meetingService.canManage(meeting)) return;
+    this.editingId = meeting.id; this.organiser = meeting.organizerId ?? this.me;
     this.form = {
       title: meeting.title,
       date: meeting.date,
       time: meeting.time,
       endTime: meeting.endTime,
       record: meeting.record,
-      attendees: meeting.attendees,
-      participantNames: [...meeting.participantNames],
+      participantIds: [...(meeting.participantIds ?? [])],
       location: meeting.location,
       recurring: meeting.recurring,
       agenda: meeting.agenda || '',
       description: meeting.description || ''
     };
     this.error = '';
-    this.success = 'Editing meeting details.';
+    this.formBox?.nativeElement.scrollIntoView({ block: 'start', behavior: 'smooth' });
   }
 
   resetForm(): void {
-    this.editingId = null;
-    this.form = { title: '', date: '', time: '', endTime: '', record: true, attendees: 4, participantNames: [this.auth.currentUser?.name ?? ''], location: 'Online', recurring: 'Does not repeat', agenda: '', description: '' };
+    this.editingId = null; this.organiser = this.me; this.peopleSearch = ''; this.error = '';
+    this.form = { title: '', date: '', time: '', endTime: '', record: true, participantIds: [this.me], location: 'Online', recurring: 'Does not repeat', agenda: '', description: '' };
   }
 
-  cancelEdit(): void { this.resetForm(); this.success = ''; }
+  cancelEdit(): void { this.resetForm(); }
 
-  toggleParticipant(name: string): void {
-    this.form.participantNames = this.form.participantNames.includes(name)
-      ? this.form.participantNames.filter(person => person !== name)
-      : [...this.form.participantNames, name];
+  toggleParticipant(id: string): void {
+    if (id === this.organiser) return;
+    this.form.participantIds = this.form.participantIds.includes(id) ? this.form.participantIds.filter(p => p !== id) : [...this.form.participantIds, id];
   }
+
+  get shownPeople() { const t = this.peopleSearch.trim().toLowerCase(); return this.people.filter(p => p.name.toLowerCase().includes(t)); }
+  get allShownSelected(): boolean { return this.shownPeople.length > 0 && this.shownPeople.every(p => this.form.participantIds.includes(p.id)); }
+  /** Selects or clears the people shown by the search. The organiser stays selected. */
+  toggleAll(): void {
+    const shown = this.shownPeople.map(p => p.id), rest = this.form.participantIds.filter(p => !shown.includes(p) || p === this.organiser);
+    this.form.participantIds = this.allShownSelected ? rest : [...new Set([...this.form.participantIds, ...shown])];
+  }
+  setLength(minutes: number): void {
+    if (!this.form.time) return;
+    const [h, m] = this.form.time.split(':').map(Number), end = h * 60 + m + minutes;
+    this.error = end >= 1440 ? 'The meeting must end before midnight.' : '';
+    if (!this.error) this.form.endTime = `${String(Math.floor(end / 60)).padStart(2, '0')}:${String(end % 60).padStart(2, '0')}`;
+  }
+  startChanged(): void { if (this.form.time && this.form.endTime <= this.form.time) this.setLength(30); }
+  @HostListener('document:keydown.escape') closeCancel(): void { this.cancelMeeting = null; this.deletingRecording = null; }
 
   endingMeeting = false;
 
   join(meeting: Meeting): void {
-    this.activeMeeting = meeting;
+    try { this.meetingService.join(meeting.id); } catch (e: any) { this.toast.err(e.message); return; }
+    this.activeMeeting = this.meetingService.findById(meeting.id) ?? null;
     this.endingMeeting = false;
     this.recordingOn = false;
     this.recordingSeconds = 0;
-    meeting.status = 'Live';
-    this.meetingService.setMeetings([...this.upcoming]);
     this.micOn = true;
     this.cameraOn = true;
     this.sharingScreen = false;
     this.captionsOn = false;
     this.handRaised = false;
-    this.roomPanel = null;
+    this.roomPanel = null; this.chatDraft = '';
     this.startLocalPreview();
   }
 
-  leaveMeeting(): void {
-    void this.stopRecording(false);
-    this.stopScreenShare();
-    this.activeMeeting = null;
-    this.stopLocalPreview();
-    this.stopMicrophoneCapture();
-    this.recordingOn = false;
-  }
+  /** Only the signed-in person leaves. Others stay in the call. */
+  leaveCall(): Promise<void> { const id = this.activeMeeting?.id; return this.closeRoom(() => { if (id) this.meetingService.leave(id); }); }
+  /** Organiser only: ends the call for everyone. */
+  endForAll(): Promise<void> { const id = this.activeMeeting?.id; return this.closeRoom(() => { if (id) this.meetingService.end(id); }); }
 
-  async completeMeeting(meeting: Meeting): Promise<void> {
+  /** Saves a running recording, then closes the call screen. */
+  private async closeRoom(then: () => void = () => {}): Promise<void> {
     if (this.endingMeeting) return;
     this.endingMeeting = true;
-
     try {
-      if (this.recordingOn) {
-        await this.stopRecording(true, meeting);
-      }
-
-      meeting.status = 'Completed';
-      this.upcoming = this.upcoming.filter(item => item.id !== meeting.id);
-      this.meetingService.setMeetings([...this.upcoming]);
-    } finally {
+      if (this.recordingOn) await this.stopRecording(true);
+      then();
+    } catch (e: any) { this.toast.err(e.message); } finally {
       this.stopScreenShare();
       this.stopLocalPreview();
       this.stopMicrophoneCapture();
       this.stopRecordingVideoCapture();
       this.recordingOn = false;
       this.recordingSeconds = 0;
-      this.recordingChunks = [];
       this.activeMeeting = null;
       this.roomPanel = null;
       this.endingMeeting = false;
     }
   }
 
-  copyLink(meeting: Meeting): void {
+  async copyLink(meeting: Meeting): Promise<void> {
     if (!meeting.link) return;
-    void navigator.clipboard?.writeText(meeting.link);
-    this.success = 'Meeting link copied.';
+    try { await navigator.clipboard.writeText(meeting.link); this.toast.ok('Meeting link copied.'); }
+    catch { this.toast.err('Could not copy the link.'); }
   }
 
   askCancel(meeting: Meeting): void { this.cancelMeeting = meeting; }
 
   confirmCancel(): void {
-    if (!this.cancelMeeting) return;
-    this.cancelMeeting.status = 'Cancelled';
-    this.upcoming = this.upcoming.filter(meeting => meeting.id !== this.cancelMeeting?.id);
-    this.meetingService.setMeetings([...this.upcoming]);
-    this.success = `${this.cancelMeeting.title} was cancelled.`;
+    const m = this.cancelMeeting; if (!m) return;
     this.cancelMeeting = null;
+    try { this.meetingService.cancel(m.id); if (this.editingId === m.id) this.resetForm(); this.toast.ok(`${m.title} was cancelled.`); } catch (e: any) { this.toast.err(e.message); }
   }
 
-  toggleRecording(recording: Recording): void {
-    this.past.forEach(item => { if (item !== recording) item.playing = false; });
-    recording.playing = !recording.playing;
-    if (recording.playing && recording.mediaUrl) window.open(recording.mediaUrl, '_blank', 'noopener,noreferrer');
+  private async recordingBlob(r: MeetingRecording): Promise<Blob | undefined> {
+    const blob = await this.meetingService.loadRecording(r.id).catch(() => undefined);
+    if (!blob) this.toast.err('This recording is not in this browser.');
+    return blob;
   }
+  async toggleRecording(r: MeetingRecording): Promise<void> {
+    const was = this.playing?.id; if (this.playing) URL.revokeObjectURL(this.playing.url);
+    this.playing = null; if (was === r.id) return;
+    const blob = await this.recordingBlob(r); if (blob) this.playing = { id: r.id, url: URL.createObjectURL(blob) };
+  }
+  async downloadRecording(m: Meeting, r: MeetingRecording): Promise<void> { const blob = await this.recordingBlob(r); if (blob) this.saveAs(m, blob); }
+  private saveAs(m: Meeting, blob: Blob): void {
+    const link = document.createElement('a'); link.href = URL.createObjectURL(blob);
+    link.download = `${m.title.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}-${m.date}.webm`; link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  }
+  confirmDeleteRecording(): void {
+    const d = this.deletingRecording; if (!d) return;
+    this.deletingRecording = null; if (this.playing?.id === d.recording.id) void this.toggleRecording(d.recording);
+    try { this.meetingService.deleteRecording(d.meeting.id, d.recording.id); this.toast.ok('Recording deleted.'); } catch (e: any) { this.toast.err(e.message); }
+  }
+  recordingText(r: MeetingRecording): string { return `${this.formatRecordingDuration(r.seconds)} · ${r.size < 1048576 ? Math.ceil(r.size / 1024) + ' KB' : (r.size / 1048576).toFixed(1) + ' MB'} · by ${r.by === this.me ? 'you' : this.meetingService.nameOf(r.by)}`; }
 
-  downloadRecording(recording: Recording): void {
-    if (recording.mediaUrl) {
-      const link = document.createElement('a');
-      link.href = recording.mediaUrl;
-      link.download = `${recording.title.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}.webm`;
-      link.click();
-      return;
-    }
-
-    const blob = new Blob([`Meeting recording: ${recording.title}\nDuration: ${recording.duration}\n\n${recording.summary}`], { type: 'text/plain' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `${recording.title.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}.txt`;
-    link.click();
-    URL.revokeObjectURL(url);
+  toggleSummary(id: number): void { this.openSummaries = this.openSummaries.includes(id) ? this.openSummaries.filter(x => x !== id) : [...this.openSummaries, id]; }
+  /** Built only from what the app knows. Nothing here is guessed from the recording. */
+  summary(m: Meeting): { label: string; lines: string[] }[] {
+    const names = (ids: string[]) => ids.map(id => this.meetingService.nameOf(id)).join(', '), joined = m.joined ?? [], invited = m.participantIds ?? [], missed = invited.filter(id => !joined.includes(id));
+    const seconds = Math.round((m.callMs ?? 0) / 1000), split = (t?: string) => (t ?? '').split('\n').map(x => x.trim()).filter(Boolean);
+    return [
+      { label: 'Overview', lines: [joined.length ? `${joined.length} of ${Math.max(invited.length, joined.length)} people joined${seconds ? `. The call lasted ${this.formatRecordingDuration(seconds)}` : ''}.` : 'No call details were saved for this meeting.'] },
+      { label: 'Agenda', lines: split(m.agenda) }, { label: 'Details', lines: split(m.description) },
+      { label: 'Joined', lines: joined.length ? [names(joined)] : [] }, { label: 'Did not join', lines: joined.length && missed.length ? [names(missed)] : [] },
+      { label: 'Messages in the call', lines: (m.notes ?? []).map(n => `${n.name}: ${n.text}`) },
+    ].filter(s => s.lines.length);
   }
 
   toggleMic(): void {
@@ -397,10 +405,8 @@ export class MeetingsComponent implements OnInit, OnDestroy {
   togglePanel(panel: 'chat' | 'people'): void { this.roomPanel = this.roomPanel === panel ? null : panel; }
 
   sendRoomChat(): void {
-    const text = this.chatDraft.trim();
-    if (!text) return;
-    this.roomChat.push({ name: myName(), text, time: new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit' }).format(new Date()) });
-    this.chatDraft = '';
+    if (!this.activeMeeting) return;
+    try { this.meetingService.note(this.activeMeeting.id, this.chatDraft); this.chatDraft = ''; } catch (e: any) { this.toast.err(e.message); }
   }
 
   private async startLocalPreview(): Promise<void> {
@@ -415,6 +421,7 @@ export class MeetingsComponent implements OnInit, OnDestroy {
         video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: 'user' },
         audio: false
       });
+      if (!this.activeMeeting || !this.cameraOn) { this.stopLocalPreview(); return; } // Left before the camera was ready
       this.cameraError = '';
       setTimeout(() => {
         if (!this.localVideo) return;
@@ -445,8 +452,7 @@ export class MeetingsComponent implements OnInit, OnDestroy {
   }
 
   meetingParticipantCount(meeting: Meeting): number {
-    return [myName(), ...meeting.participantNames]
-      .filter((name, index, all) => all.indexOf(name) === index).length;
+    return meeting.participantNames.length;
   }
 
   async toggleRecordingControl(): Promise<void> {
@@ -510,7 +516,6 @@ export class MeetingsComponent implements OnInit, OnDestroy {
       this.recordingSeconds = 0;
       this.recordingTimer = setInterval(() => this.recordingSeconds++, 1000);
       this.error = '';
-      this.success = 'Meeting recording started.';
     } catch (error) {
       this.stopRecordingVideoCapture();
       this.micError = error instanceof DOMException && error.name === 'NotAllowedError'
@@ -590,7 +595,7 @@ export class MeetingsComponent implements OnInit, OnDestroy {
     this.recordingCanvas = null;
   }
 
-  private async stopRecording(saveToLibrary: boolean, meeting?: Meeting): Promise<void> {
+  private async stopRecording(saveToLibrary: boolean): Promise<void> {
     if (!this.recordingOn || !this.mediaRecorder) {
       this.recordingOn = false;
       this.stopRecordingTimer();
@@ -598,7 +603,9 @@ export class MeetingsComponent implements OnInit, OnDestroy {
       return;
     }
 
-    const recorder = this.mediaRecorder;
+    const recorder = this.mediaRecorder, chunks = this.recordingChunks, seconds = this.recordingSeconds, meeting = this.activeMeeting;
+    this.mediaRecorder = null; this.recordingOn = false; // A second press cannot stop it twice
+    let blob = new Blob();
 
     await new Promise<void>(resolve => {
       let settled = false;
@@ -606,30 +613,14 @@ export class MeetingsComponent implements OnInit, OnDestroy {
         if (settled) return;
         settled = true;
 
-        const recorderMeeting = meeting || this.activeMeeting;
-        const blob = new Blob(this.recordingChunks, { type: recorder.mimeType || 'video/webm' });
-
-        if (saveToLibrary && recorderMeeting && blob.size > 0) {
-          const mediaUrl = URL.createObjectURL(blob);
-          this.past.unshift({
-            id: Date.now(),
-            title: recorderMeeting.title,
-            when: recorderMeeting.when,
-            duration: this.formatRecordingDuration(this.recordingSeconds),
-            summary: recorderMeeting.agenda || recorderMeeting.description || 'Meeting recording saved. AI summary will be generated when the recording is processed.',
-            open: false,
-            playing: false,
-            mediaUrl
-          });
-        }
-        this.recordingChunks = [];
+        blob = new Blob(chunks, { type: recorder.mimeType || 'video/webm' });
         resolve();
       };
 
       recorder.onstop = finish;
       const timeout = setTimeout(finish, 1500);
       recorder.ondataavailable = event => {
-        if (event.data.size > 0) this.recordingChunks.push(event.data);
+        if (event.data.size > 0) chunks.push(event.data);
       };
 
       try {
@@ -642,10 +633,11 @@ export class MeetingsComponent implements OnInit, OnDestroy {
       }
     });
 
-    this.mediaRecorder = null;
-    this.recordingOn = false;
     this.stopRecordingTimer();
     this.stopRecordingVideoCapture();
+    if (!saveToLibrary || !meeting || !blob.size) return;
+    try { await this.meetingService.addRecording(meeting.id, blob, seconds); this.toast.ok('Recording saved.'); }
+    catch { this.saveAs(meeting, blob); this.toast.err('The recording could not be saved here, so it was downloaded instead.'); }
   }
 
   private stopRecordingTimer(): void {
