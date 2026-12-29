@@ -1,6 +1,6 @@
 import '@angular/compiler'; // Must stay first
 import { AttendanceComponent } from '../src/app/attendance/attendance.component';
-import { createEnvironmentInjector, platformCore, runInInjectionContext, Type, ɵINJECTOR_SCOPE as SCOPE } from '@angular/core';
+import { createEnvironmentInjector, NgZone, platformCore, runInInjectionContext, Type, ɵINJECTOR_SCOPE as SCOPE } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { Router, ActivatedRoute, convertToParamMap } from '@angular/router';
 const store: Record<string, string> = {};
@@ -43,6 +43,16 @@ import { nextBirthday, validBirthday } from '../src/app/core/birthday';
 import { mentionedIds, splitMentions } from '../src/app/core/mention.component';
 import { pieOption } from '../src/app/attendance/pie.component';
 import { AttendanceInsightsComponent } from '../src/app/attendance/attendance-insights.component';
+import { ShiftsComponent } from '../src/app/shifts/shifts.component';
+import { MeetingService } from '../src/app/core/meeting.service';
+import { PasswordResetService } from '../src/app/core/password-reset.service';
+import { MeetingsComponent } from '../src/app/meetings/meetings.component';
+import { ChatService } from '../src/app/core/chat.service';
+import { ChatComponent } from '../src/app/chat/chat.component';
+import { CompaniesComponent } from '../src/app/admin/companies.component';
+import { NotificationsComponent } from '../src/app/notifications/notifications.component';
+import { DomSanitizer } from '@angular/platform-browser';
+import { DocumentsComponent } from '../src/app/documents/documents.component';
 import { DashboardComponent } from '../src/app/dashboard/dashboard.component';
 import { drawPayslip, inWords, inr, payslipRows } from '../src/app/core/payslip';
 import { jsPDF } from 'jspdf';
@@ -50,7 +60,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { MENU, SYSTEM_ROLES } from '../src/app/core/rbac';
 
-const inj = createEnvironmentInjector([{ provide: SCOPE, useValue: 'root' }, { provide: Router, useValue: { navigate: async () => true } }, { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap({}) } } }], platformCore().injector);
+const inj = createEnvironmentInjector([{ provide: SCOPE, useValue: 'root' }, { provide: NgZone, useValue: { run: (fn: () => unknown) => fn() } }, { provide: DomSanitizer, useValue: { bypassSecurityTrustResourceUrl: (u: string) => u } }, { provide: Router, useValue: { navigate: async () => true } }, { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap({}) } } }], platformCore().injector);
 const g = <T>(t: Type<T>) => inj.get(t);
 let pass = 0, fail = 0;
 const ok = (name: string, c: boolean) => { c ? pass++ : fail++; console.log((c ? 'PASS ' : 'FAIL ') + name); };
@@ -373,6 +383,33 @@ const today = new Date().toLocaleDateString('en-CA'), month = today.slice(0, 7);
   ok('Year to date counts only own paid months since April', yl('2026-04') === 1 && yl('2026-06') === 2 && yl('2027-03') === 4 && yl('2027-04') === 1); yp.runs = realRuns;
   ok('PDF of a draft is clearly marked', slip2('Draft').text.includes('DRAFT'));
   await asEmp(); const pc = make(PayrollComponent); ok('Net pay chart has a real height for each payslip', pc.trend!.rows.length === Math.min(6, pc.mine.length) && pc.trend!.rows.every(r => r.pct > 0 && r.pct <= 100));
+  // ---- Payroll rules: joiners, leavers, loss of pay, changed drafts
+  {
+    const mo = back(7), at = g(AttendanceService), sto = (at as any).store, keep = ['att', 'attStart', 'payruns', 'payadj', 'salary'].map(k => [k, sto.read(k, {})] as const), usersOld = localStorage.getItem('smart_hrms_users'), T = tenant as any, u = tenant.user(empId)!, was = { joinDate: u.joinDate, exit: u.exit, active: u.active };
+    const [yy, mm] = mo.split('-').map(Number), all = Array.from({ length: new Date(yy, mm, 0).getDate() }, (_, i) => `${mo}-${String(i + 1).padStart(2, '0')}`), work = all.filter(x => ![0, 6].includes(new Date(x + 'T00:00').getDay()) && !g(SettingsService).isHoliday(x)), W = work.length;
+    const run = () => { pay.prepare(mo); return pay.run(mo)!.lines.find(l => l.uid === empId); };
+    await asHr(); const s0 = { basic: 10000, hra: 6000, other: 4000, tds: 0 }; pay.saveStruct(empId, s0); sto.write('attStart', { ...sto.read('attStart', {}), [empId]: '2999-01-01' });
+    const fullPay = run()!; ok('Full month pays the full salary', fullPay.gross === 20000 && fullPay.pf === 1200 && fullPay.esi === 150 && !fullPay.part);
+    u.joinDate = work[5]; const joined = run()!; ok('Joining mid-month is paid only from the joining date', Math.abs(joined.gross - 20000 * (W - 5) / W) <= 2 && joined.pf < 1200 && /^Joined/.test(joined.part!));
+    u.joinDate = new Date(yy, mm, 1).toLocaleDateString('en-CA'); ok('No pay for a month before joining', run() === undefined); u.joinDate = was.joinDate;
+    u.exit = { reason: 'Resignation', lastDay: work[9], tasks: [] }; u.active = false; const left = run()!; ok('A leaver is paid up to the last working day', Math.abs(left.gross - 20000 * 10 / W) <= 2 && /^Last day/.test(left.part!));
+    u.exit = { ...u.exit, lastDay: '2000-01-01' }; ok('No pay after the last working day', run() === undefined); u.exit = was.exit; u.active = true;
+    sto.write('attStart', { ...sto.read('attStart', {}), [empId]: mo + '-01' }); sto.write('att', Object.fromEntries(work.slice(1).map(x => [empId + ':' + x, { in: '09:00', out: '18:00' }])));
+    const one = run()!; ok('Loss of pay also lowers PF and ESI', one.lopDays === 1 && one.lopAmt === Math.round(20000 / W) && one.pf === Math.round(10000 * (W - 1) / W * 0.12) && one.esi === Math.round((20000 - one.lopAmt) * 0.0075));
+    sto.write('att', {}); const none = run()!; ok('Absent all month is zero pay, never negative', none.lopDays === W && none.pf === 0 && none.pt === 0 && none.net === none.reimb);
+    sto.write('attStart', { ...sto.read('attStart', {}), [empId]: '2999-01-01' }); run(); ok('A deduction above the pay is refused', throws(() => pay.setAdjustment(mo, empId, { bonus: 0, ded: 90000, note: 'too much' })));
+    ok('Income tax above the salary is refused', throws(() => pay.saveStruct(empId, { ...s0, tds: 50000 })));
+    pay.saveStruct(empId, { ...s0, basic: 12000 }); await asAdmin(); ok('A draft cannot be approved after the salary changed', /Recalculate/.test(pay.problem(mo)) && throws(() => pay.approve(mo)));
+    await asHr(); run(); await asAdmin(); ok('A recalculated draft can be approved', pay.problem(mo) === ''); pay.approve(mo);
+    await asHr(); ok('Only an approver can send a run back', throws(() => pay.reopen(mo))); await asAdmin(); pay.reopen(mo); ok('An approved run can go back to draft', pay.run(mo)!.status === 'Draft' && !pay.run(mo)!.approvedBy);
+    pay.approve(mo); pay.pay(mo); ok('A paid run cannot go back to draft', throws(() => pay.reopen(mo)));
+    const m8 = back(8); await asHr(); pay.prepare(m8); await asAdmin(); pay.prepare(m8); ok('Admin can recalculate the HR draft and still approve it', pay.run(m8)!.preparedBy === idOf('hr@acme.com') && !throws(() => pay.approve(m8)));
+    pay.reopen(m8); pay.setAdjustment(m8, empId, { bonus: 100, ded: 0, note: 'extra' }); pay.prepare(m8); ok('Admin cannot approve an amount they entered', throws(() => pay.approve(m8)));
+    await asHr(); pay.prepare(m8); await asAdmin(); ok('HR recalculating clears the way for the admin', !throws(() => pay.approve(m8))); pay.reopen(m8);
+    pay.saveStruct(empId, { ...s0, basic: 15000 }); pay.prepare(m8); ok('Admin cannot approve a salary they changed after the draft', throws(() => pay.approve(m8)));
+    const can = auth.can; (auth as any).can = (k: string) => k !== 'payroll.manage' && can.call(auth, k); const pv = make(PayrollComponent); ok('An approver without salary rights can open runs', pv.tabs.join() === 'My payslips,Payroll run' && pv.history.length > 0); delete (auth as any).can; if (auth.can !== can) (auth as any).can = can;
+    Object.assign(u, was); keep.forEach(([k, v]) => sto.write(k, v)); if (usersOld !== null) localStorage.setItem('smart_hrms_users', usersOld);
+  }
   // ---- Excess and shortfall hours
   {
     await asEmp(); const a = g(AttendanceService), sr = (a as any).store, old = ['att', 'attStart', 'roster2', 'shifts'].map(k => [k, sr.read(k, k === 'shifts' ? [] : {})] as const), y = new Date().getFullYear(), mo = new Date().getMonth(), prev = new Date(y, mo - 1, 1), py = prev.getFullYear(), pm = prev.getMonth(), d = (n: number) => new Date(py, pm, n).toLocaleDateString('en-CA');
@@ -406,6 +443,90 @@ const today = new Date().toLocaleDateString('en-CA'), month = today.slice(0, 7);
     ok('Pie with one slice has no dividing line', po(5, 0, 0)[0].itemStyle.borderWidth === 0 && po(3, 0, 1)[0].itemStyle.borderWidth === 2);
     old.forEach(([k, v]) => sr.write(k, v)); lvOld === null ? localStorage.removeItem('smart_hrms_leaves') : localStorage.setItem('smart_hrms_leaves', lvOld);
   }
+  // ---- Forgot password
+  {
+    await asAdmin(); tenant.addUser('c1', { name: 'Reset Tester', email: 'reset@example.com', password: 'Before@123', roleId: 'employee' }); auth.logout();
+    const pr = g(PasswordResetService), fails = async (f: () => Promise<unknown>) => { try { await f(); return ''; } catch (e: any) { return e.message as string; } }, link = async () => (await pr.createLink('ACME-India', ' Reset@Example.com '))!, tok = (l: { path: string }) => l.path.split('#token=')[1];
+    ok('No reset link for an unknown email', !(await pr.createLink('acme-india', 'nobody@example.com')));
+    const l1 = await link(), t1 = tok(l1); ok('A reset link belongs to one account and is not stored', l1.to === 'reset@example.com' && !JSON.stringify(store).includes(t1) && (await pr.check(t1))?.companyCode === 'acme-india');
+    const t2 = tok(await link()); ok('A new link replaces the old one', !(await pr.check(t1)) && !!(await pr.check(t2)));
+    ok('A short or unchanged password is refused', !!(await fails(() => pr.reset(t2, 'short'))) && !!(await fails(() => pr.reset(t2, 'Before@123'))) && !!(await pr.check(t2)));
+    await pr.reset(t2, 'After@1234'); ok('The new password works, the old one does not, and the link is used up', !!tenant.find('acme-india', 'reset@example.com', 'After@1234') && !tenant.find('acme-india', 'reset@example.com', 'Before@123') && !(await pr.check(t2)) && !!(await fails(() => pr.reset(t2, 'Third@1234'))));
+    const t3 = tok(await link()); store['smart_hrms_password_resets'] = store['smart_hrms_password_resets'].replace(/"expires":\d+/, '"expires":1'); ok('An old link stops working', !(await pr.check(t3)));
+    const t4 = tok(await link()), u = tenant.account('acme-india', 'reset@example.com')!; u.active = false; ok('A disabled account cannot use its link', !(await pr.check(t4)));
+    const db0 = (tenant as any).db; db0.users = db0.users.filter((x: any) => x.id !== u.id);
+  }
+  // ---- Meetings
+  {
+    await asAdmin(); const ms = g(MeetingService), kept = ms.meetings, m = make(MeetingsComponent) as any; ms.setMeetings([]); m.route = { queryParams: { subscribe: () => ({ unsubscribe() {} }) } }; m.ngOnInit();
+    m.now = new Date(today + 'T10:00:00'); m.today = today; const day = (n: number) => { const d = new Date(today + 'T12:00:00'); d.setDate(d.getDate() + n); return d.toLocaleDateString('en-CA'); };
+    const add = (title: string, date: string, time: string, len = 30) => { m.form.title = title; m.form.date = date; m.form.time = time; m.form.endTime = ''; m.startChanged(); if (len !== 30) m.setLength(len); m.create(); };
+    add('Later', day(3), '09:00'); add('Second', today, '15:00', 45); add('First', today, '10:20'); add('Early', today, '08:00');
+    ok('Meetings are listed by time with day headings', m.filteredMeetings.map((x: any) => m.groupOf(x) + ':' + x.title).join().startsWith('Today:First,Today:Second,') && m.filteredMeetings[3].title === 'Early' && m.groupOf(m.filteredMeetings[3]) === 'Time passed');
+    ok('Meeting cards show today, the week and the next one', m.countWithin(0) === 3 && m.countWithin(6) === 4 && m.next.title === 'First' && m.startsIn(m.next) === 'In 20 min' && m.next.endTime === '10:50' && m.upcoming.find((x: any) => x.title === 'Second').endTime === '15:45');
+    m.form.time = '23:45'; m.setLength(30); ok('A length cannot run past midnight', /midnight/.test(m.error)); m.resetForm();
+    m.toggleAll(); const every = m.form.participantIds.length === m.people.length; m.toggleAll(); m.toggleParticipant('c1-admin'); ok('Select all and clear keep the organiser', every && m.form.participantIds.join() === 'c1-admin');
+    m.startLocalPreview = async () => {}; m.join(m.next); await m.endForAll(); m.statusFilter = 'Completed'; ok('A finished meeting shows under Completed and is saved', m.filteredMeetings.length === 1 && m.filteredMeetings[0].title === 'First' && ms.meetings.length === 4);
+    m.ngOnDestroy();
+    // Who can see and do what
+    localStorage.removeItem('smart_hrms_meetings_c1'); ms.reload(); const base = { title: 'Plan', date: day(1), time: '10:00', endTime: '10:30', when: '', record: false, location: 'Online' as const, recurring: 'Does not repeat' as const, agenda: 'One\nTwo', description: '', link: '' };
+    ms.save({ ...base, participantIds: ['c1-employee', 'c2-hr'] }); const id = ms.meetings[0].id, now = () => ms.findById(id)!; ok('Only people from the same company can be invited', now().participantIds!.join() === 'c1-admin,c1-employee');
+    await asHr(); ok('People who are not invited cannot see or join a meeting', ms.meetings.length === 0 && throws(() => ms.join(id)) && throws(() => ms.note(id, 'x'))); ms.setMeetings([]);
+    await asEmp(); ok('An invited person sees it but cannot edit, cancel or end it', ms.meetings.length === 1 && !ms.canManage(now()) && [() => ms.save({ ...base, title: 'Mine', participantIds: [] }, id), () => ms.cancel(id), () => ms.end(id)].every(throws) && now().title === 'Plan');
+    ms.join(id); await asAdmin(); ms.join(id); ms.note(id, ' Ship Friday '); await asEmp(); ms.leave(id); ok('Leaving a call only removes the person who left', now().status === 'Live' && now().here!.join() === 'c1-admin');
+    await asAdmin(); ms.leave(id); const again = now().status === 'Upcoming'; ms.join(id); ms.end(id); ok('An empty call can be joined again until it is ended', again && now().status === 'Completed' && now().here!.length === 0 && throws(() => ms.join(id)));
+    const v = make(MeetingsComponent) as any, sum = v.summary(now()), part = (l: string) => sum.find((s: any) => s.label === l)?.lines; ok('The summary uses only saved facts', part('Agenda').length === 2 && /^2 of 2 people joined/.test(part('Overview')[0]) && part('Messages in the call')[0] === auth.currentUser!.name + ': Ship Friday' && !part('Did not join'));
+    ms.save({ ...base, participantIds: ['c1-hr'] }); const id2 = ms.meetings.find(x => x.id !== id)!.id; tenant.user('c1-admin')!.active = false; await asHr(); const over = ms.canManage(ms.findById(id2)!); tenant.user('c1-admin')!.active = true; ok('Someone invited can take over if the organiser leaves the company', over && !ms.canManage(ms.findById(id2)!));
+    await asAdmin(); ms.cancel(id2); await asHr(); ok('Cancelling removes the meeting for everyone', ms.meetings.length === 0); await asAdmin(); localStorage.removeItem('smart_hrms_meetings_c1'); ms.reload(); ms.setMeetings(kept);
+  }
+  // ---- Chat
+  {
+    const cs = g(ChatService), chat = () => make(ChatComponent) as any, asMgr = () => login('acme-india', 'manager@acme.com', 'Manager@123'), conv = (c: any, n: string) => c.conversations.find((x: any) => x.name === n);
+    await asAdmin(); const ch = chat(), all = ch.active, boss = auth.currentUser!.name, who = tenant.user('c1-employee')!.name;
+    all.draft = 'For everyone'; ch.startDirectMessage('c1-employee'); ok('Chat keeps a separate draft for each conversation', !ch.active.draft && all.draft === 'For everyone' && ch.active.name === who);
+    ok('An unsent direct chat is not saved', cs.mine().length === 1);
+    ch.insert('Hi'); ch.insert('!'); ch.send(); ch.active.draft = ' '; ch.send(); ok('Chat sends typed text once and ignores blanks', ch.active.messages.length === 1 && ch.active.messages[0].text === 'Hi!' && ch.active.last === 'You: Hi!');
+    ch.active.draft = 'Again'; ch.send(); ok('Chat is still there after leaving the screen', conv(chat(), who).messages.length === 2 && all.draft === 'For everyone');
+    ch.newGroupName = 'Launch'; ch.selectedRecipients = ['c1-hr', 'c2-hr']; ch.createGroup(); ok('A group only takes people from the same company', ch.active.name === 'Launch' && ch.active.participantNames.length === 2);
+    await asEmp(); const em = chat(), mine = conv(em, boss); ok('The other person sees the messages as unread', mine?.unread === 2 && cs.unread() === 2 && !mine.messages[0].me && mine.last === 'Again' && !conv(em, 'Launch'));
+    em.open(mine); ok('Opening a chat marks it read', cs.unread() === 0 && mine.unread === 0); mine.draft = 'Reply'; em.send();
+    ok('Chat groups messages in a row from one person', em.starts(0) && em.newDay(0) && !em.starts(1) && em.ends(1) && em.starts(2) && em.ends(2));
+    await asMgr(); const secret = cs.directId('x') && 'd:c1-admin:c1-employee'; ok('Nobody else can read or write a private chat', cs.mine().every(c => c.id === 'all') && throws(() => cs.send(secret, { text: 'x' })) && throws(() => cs.send(cs.directId('c2-hr'), { text: 'x' }, 'c2-hr')));
+    em.active.draft = 'As someone else'; em.send(); ok('An old tab cannot send as another user', /Another tab/.test(em.attachmentError) && em.active.draft === 'As someone else');
+    await login('globex', 'admin@globex.com', 'Admin@123'); ok('Chat of one company is not visible in another', cs.mine().length === 1 && cs.mine()[0].messages.length === 0);
+    await asAdmin(); ok('The sender gets the reply', cs.unread() === 1 && conv(chat(), who).last === 'Reply');
+    for (let i = 0; i < 505; i++) cs.send('all', { text: 'm' + i }); ok('A chat keeps its latest 500 messages', cs.mine().find(c => c.id === 'all')!.messages.length === 500 && cs.mine().find(c => c.id === 'all')!.messages[499].text === 'm504');
+    g(CompanyStore).write('chat', []);
+  }
+  // ---- Companies: edit and delete
+  {
+    const asSuper = () => login('platform', 'super@smarthrms.com', 'Super@123'), by = (code: string) => tenant.companies.find(c => c.code === code)!; await asSuper();
+    tenant.addCompany('Test Co', 'test-co', { name: 'Tina T', email: 'tina@test.co', password: 'Welcome@1' }); const id = by('test-co').id;
+    const cc = make(CompaniesComponent) as any; cc.startEdit(by('test-co')); cc.name = ' Test Company '; cc.code = 'Test-New'; cc.saveEdit(); ok('Super Admin can edit a company name and code', by('test-new')?.name === 'Test Company' && !cc.editing && !cc.error);
+    cc.startEdit(by('test-new')); cc.name = 'acme india'; cc.saveEdit(); const dupName = cc.error; cc.name = 'Test Company'; cc.code = 'globex'; cc.saveEdit(); ok('A company cannot take another one\'s name or code', /name/.test(dupName) && /code/.test(cc.error) && by('test-new').name === 'Test Company'); cc.close();
+    ok('Sign-in uses the new code', !!tenant.find('test-new', 'tina@test.co', 'Welcome@1') && !tenant.find('test-co', 'tina@test.co', 'Welcome@1'));
+    await asAdmin(); ok('Company Admin cannot edit or delete companies', throws(() => tenant.updateCompany(id, 'X Co', 'x-co')) && throws(() => tenant.deleteCompany(id, 'Test Company')));
+    await asSuper(); auth.switchCompany(id); g(CompanyStore).write('att', { a: 1 }); localStorage.setItem('smart_hrms_meetings_' + id, '[]'); const lv = localStorage.getItem('smart_hrms_leaves') ?? '[]'; localStorage.setItem('smart_hrms_leaves', JSON.stringify([...JSON.parse(lv), { id: 'q', companyId: id, status: 'Pending' }])); const acme = tenant.users('c1').length;
+    ok('Delete needs the exact company name', throws(() => tenant.deleteCompany(id, 'test company')) && !!by('test-new'));
+    tenant.deleteCompany(id, 'Test Company'); ok('Delete removes the company with all its data', !by('test-new') && tenant.users(id).length === 0 && !Object.keys(localStorage).some(k => k.includes(id)) && JSON.parse(localStorage.getItem('smart_hrms_leaves')!).length === JSON.parse(lv).length);
+    ok('Delete leaves other companies alone and moves off the deleted one', tenant.users('c1').length === acme && auth.companyId !== id && tenant.companies.some(c => c.id === auth.companyId)); auth.switchCompany('c1');
+  }
+  // ---- Shifts: week and month planner
+  {
+    await asHr(); const sc = make(ShiftsComponent) as any, keepR = sc.store.read('roster2', {}), keepS = sc.store.read('shifts', null); sc.roster = {}; sc.shifts = [{ id: 'm', name: 'Morning', start: '09:00', end: '18:00' }, { id: 'n', name: 'Night', start: '22:00', end: '07:00' }];
+    ok('Shifts open on the current week', sc.days.length === 7 && sc.days.some((d: any) => d.iso === today));
+    sc.show('Month'); const nd = new Date(); ok('Month view shows every day of the month', sc.days.length === new Date(nd.getFullYear(), nd.getMonth() + 1, 0).getDate() && sc.days[0].num === 1 && sc.days.some((d: any) => d.iso === today));
+    sc.move(1); const a1 = sc.days, wd = a1.filter((d: any) => !d.off && !sc.onLeave(empId, d.iso)); sc.fill(empId, 'm');
+    ok('Fill sets all working days of the month', wd.length > 15 && wd.every((d: any) => sc.cell(empId, d.iso) === 'm') && a1.filter((d: any) => d.off).every((d: any) => !sc.cell(empId, d.iso)) && sc.hours(empId) === wd.length * 9);
+    ok('Attendance uses the planned shift', g(AttendanceService).shift(empId, wd[0].iso).name === 'Morning');
+    sc.brush = 'n'; sc.paint(empId, wd[0]); const night = sc.cell(empId, wd[0].iso); sc.paint(empId, wd[0]); ok('Clicking a day sets the shift, clicking again clears it', night === 'n' && sc.cell(empId, wd[0].iso) === ''); sc.brush = 'm'; sc.paint(empId, wd[0]);
+    sc.move(1); sc.copyLast(); const bd = sc.days.filter((d: any) => !sc.onLeave(empId, d.iso)); ok('Copy last month keeps the weekdays', bd.some((d: any) => sc.cell(empId, d.iso) === 'm') && bd.filter((d: any) => ['Sat', 'Sun'].includes(d.name)).every((d: any) => !sc.cell(empId, d.iso)));
+    const lv0 = sc.leaves, day0 = sc.days.find((d: any) => sc.cell(empId, d.iso) === 'm').iso, h0 = sc.hours(empId), c0 = sc.cover(day0, 'm'); sc.leaves = [...lv0, { userId: empId, from: day0, to: day0 }]; ok('Hours and cover leave out people on leave', sc.hours(empId) === h0 - 9 && sc.cover(day0, 'm') === c0 - 1); sc.leaves = lv0;
+    sc.move(0); const old = sc.days.find((d: any) => d.past); if (old) sc.paint(empId, old); ok('Past days stay locked', !old || !sc.cell(empId, old.iso));
+    sc.show('Week'); ok('Back to week from this month opens this week', sc.days.length === 7 && sc.days.some((d: any) => d.iso === today));
+    sc.shifts = [{ id: 'a', name: 'Morning' }, { id: 'b', name: 'Mid' }, { id: 'c', name: 'Night' }]; ok('Shift codes stay different', sc.code('a') === 'Mo' && sc.code('b') === 'Mi' && sc.code('c') === 'N');
+    sc.store.write('roster2', keepR); sc.store.write('shifts', keepS ?? []);
+  }
   // ---- Attendance screen
   {
     await asEmp(); const store2 = (g(AttendanceService) as any).store, keep = store2.read('att', {}), keepS = store2.read('attStart', {}), now = new Date(), t = now.toLocaleDateString('en-CA'), hm2 = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`, nowM = now.getHours() * 60 + now.getMinutes();
@@ -430,6 +551,58 @@ const today = new Date().toLocaleDateString('en-CA'), month = today.slice(0, 7);
     t.submit(w, [o('Client X')]); await asAdmin(); const it = make(ApprovalsComponent).items.find(i => i.src === 'ts' && i.id.endsWith(w));
     ok('Approver sees the typed project name', !!it && JSON.stringify(it.details).includes('Client X (other project)'));
   }
+  // ---- Notifications
+  {
+    await asEmp(); const ns = g(NotificationService), st = g(CompanyStore), keep = st.read<any[]>('notes', []); st.write('notes', []);
+    ns.push('c1-hr', 'Someone else', '/leave'); ns.push(empId, 'Your Sick leave was rejected. Reason: No cover that day', '/leave'); ns.push(empId, 'Your August 2026 payslip is ready.', '/payroll');
+    const nc = make(NotificationsComponent) as any, rows = () => nc.groups.flatMap((x: any) => x.rows);
+    ok('Notifications show only my own, under Today', nc.all.length === 2 && nc.groups.length === 1 && nc.groups[0].label === 'Today' && nc.unread === 2);
+    const rej = rows().find((r: any) => r.kind === 'time'); ok('Notification shows the result and the reason apart', rej.tag === 'Rejected' && rej.text === 'Your Sick leave was rejected.' && rej.reason === 'Reason: No cover that day');
+    ns.push(empId, 'New survey: Pulse.', '/surveys'); ok('Open Notifications screen picks up a new one', nc.all.length === 3 && nc.counts.team === 1);
+    nc.pick('pay'); ok('Notification type filter works', rows().length === 1 && rows()[0].kind === 'pay'); nc.pick(''); nc.search('SICK'); ok('Notification search works', rows().length === 1); nc.search('');
+    nc.toggleRead(rej.note); ok('Notification can be marked read', nc.unread === 2); nc.toggleRead(nc.all.find((n: any) => n.id === rej.note.id)); ok('Notification can be marked unread again', nc.unread === 3);
+    const order = nc.all.map((n: any) => n.id).join(); nc.remove(nc.all[1]); const gone = nc.all.length === 2; nc.undo(); ok('Deleted notification can be put back', gone && nc.all.length === 3 && nc.all.map((n: any) => n.id).sort().join() === order.split(',').sort().join());
+    st.write('notes', [...st.read<any[]>('notes', []), { id: 'old', userId: empId, text: 'Old one', link: '/leave', at: Date.now() - 20 * 864e5, read: true }]); nc.refresh(); ok('Older notifications are grouped apart', nc.groups.at(-1).label === 'Older');
+    nc.clearAll(); ok('Clear removes only my notifications', nc.all.length === 0 && st.read<any[]>('notes', []).length === 1); nc.ngOnDestroy(); st.write('notes', keep);
+  }
+  // ---- Documents
+  {
+    const st = g(CompanyStore), realDb = (globalThis as any).indexedDB, disk = new Map<string, unknown>(), req = (result?: unknown) => { const r: any = { result }; setTimeout(() => r.onsuccess?.()); return r; };
+    (globalThis as any).indexedDB = { open: () => req({ transaction: () => ({ objectStore: () => ({ put: (v: unknown, k: string) => { disk.set(k, v); return req(); }, get: (k: string) => req(disk.get(k)), delete: (k: string) => { disk.delete(k); return req(); } }) }) }) };
+    await asEmp(); const keep = st.read<any[]>('docs', []); st.write('docs', []);
+    const file = (n: string, body = 'hello') => new File([body], n, { type: 'text/plain' }), d = make(DocumentsComponent) as any;
+    ok('Employee is not offered the Company policies folder', d.uploadFolders.join() === 'Personal,Contracts');
+    d.pickFolder('Contracts'); await d.addFiles([file('a.txt'), file('empty.txt', ''), file('README')]);
+    ok('Several files upload at once and a bad one is named', d.files.length === 2 && d.counts.Contracts === 2 && d.uploadError.includes('empty.txt') && d.files.some((f: any) => f.type === 'FILE'));
+    d.selectedFolder = 'Company policies'; await d.addFiles([file('p.txt')]); ok('Employee cannot add a company policy', d.files.length === 2 && !!d.uploadError);
+    const a = d.files.find((f: any) => f.name === 'a.txt'); await d.open(a); ok('Document preview shows the text', d.previewKind === 'text' && d.previewText === 'hello'); d.closePreview();
+    const slow = d.open(a); d.closePreview(); await slow; ok('Closing a preview early keeps it closed', !d.previewOpen && d.previewKind === 'none');
+    await asHr(); const h = make(DocumentsComponent) as any; ok('HR sees whose document it is', h.files.length === 2 && !h.files[0].mine && !!h.files[0].owner);
+    h.pickFolder('Company policies'); await h.addFiles([file('policy.txt')]);
+    await login('acme-india', 'manager@acme.com', 'Manager@123'); const m = make(DocumentsComponent) as any; ok('Others see only company policies and cannot delete them', m.files.length === 1 && m.files[0].name === 'policy.txt' && !m.files[0].canDelete);
+    await m.deleteFile(m.files[0]); ok('Blocked delete keeps the file', st.read<any[]>('docs', []).length === 3 && disk.size === 3);
+    await asEmp(); const e2 = make(DocumentsComponent) as any, mine = e2.files.find((f: any) => f.name === 'a.txt'); e2.askDelete(mine); ok('Delete asks first', e2.deleting === mine && e2.files.length === 3); await e2.deleteFile(mine); ok('Delete removes the file and its record', e2.files.length === 2 && disk.size === 2);
+    disk.clear(); await e2.open(e2.files[0]); ok('Missing file is explained', e2.previewKind === 'missing');
+    st.write('docs', keep); (globalThis as any).indexedDB = realDb;
+  }
+  // ---- Training
+  {
+    const st = g(CompanyStore), keep = st.read<any[]>('courses', []), day = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n); return d.toLocaleDateString('en-CA'); };
+    st.write('courses', [{ id: 'k1', title: 'Late one', due: day(-2), mandatory: true, minutes: 50 }, { id: 'k2', title: 'Fire safety', category: 'Safety', due: day(1), minutes: 25, started: { [empId]: '2026-01-01' } }]);
+    await asEmp(); const t = make(TrainingComponent) as any; ok('Training summary counts are right', t.todo.length === 2 && t.overdueCount === 1 && t.inProgress === 1 && t.timeLeft === '1 h 15 min');
+    ok('Training due dates read naturally', t.dueText(t.courses[0]) === '2 days late' && t.dueText(t.courses[1]) === 'Due tomorrow');
+    t.q = 'fire'; ok('Training search works', t.todoShown.length === 1); t.q = ''; t.category = 'Safety'; ok('Training category filter works', t.todoShown.length === 1 && t.todoShown[0].id === 'k2'); t.category = '';
+    t.start(t.courses[1]); ok('Opening a course again keeps the first start date', st.read<any[]>('courses', [])[1].started[empId] === '2026-01-01');
+    const other = st.read<any[]>('courses', []); other[1].done = { 'c1-hr': day(0) }; st.write('courses', other);
+    t.complete(t.courses[1]); const d2 = st.read<any[]>('courses', [])[1].done; ok('Completing a course keeps other people\'s progress', !!d2['c1-hr'] && !!d2[empId]);
+    t.reopen(t.completed[0]); ok('A completed course can go back to To do', t.todo.length === 2 && !!st.read<any[]>('courses', [])[1].done['c1-hr']);
+    await asHr(); const h = make(TrainingComponent) as any; h.edit(h.courses[0]); h.f.title = 'Late one, renamed'; h.create();
+    ok('Editing a course keeps its past due date and its id', h.courses.length === 2 && h.courses[0].title === 'Late one, renamed' && h.courses[0].id === 'k1' && !h.open);
+    const n0 = st.read<any[]>('notes', []).length; h.remind(h.courses[0]); ok('Reminder goes only to people still to finish', st.read<any[]>('notes', []).length - n0 === h.pending(h.courses[0]).length);
+    h.remove(h.courses[0]); ok('Course is deleted', st.read<any[]>('courses', []).length === 1);
+    await login('platform', 'super@smarthrms.com', 'Super@123'); ok('Super Admin only manages courses', (make(TrainingComponent) as any).tabs.join() === 'Manage');
+    await asHr(); st.write('courses', keep);
+  }
   // ---- Dashboard
   {
   await asEmp(); const db = make(DashboardComponent) as any; db.loadAttendance(); db.loadRequests(); db.loadStats();
@@ -444,7 +617,7 @@ const today = new Date().toLocaleDateString('en-CA'), month = today.slice(0, 7);
   ms.setMeetings([meet(1, 'Vimal Dhanajeyan'), meet(2, 'Hari HR')]); let todays: any[] = []; ms.todaysMeetings$.subscribe((x: any[]) => todays = x).unsubscribe();
   ok('Dashboard lists only meetings the person is in', todays.length === 1 && todays[0].id === 1);
   const ses = localStorage.getItem('smart_hrms_session')!; localStorage.setItem('smart_hrms_session', JSON.stringify({ ...JSON.parse(ses), companyId: 'other-co' }));
-  ok('Meetings do not carry over to another company', ms.meetings.length === 0); localStorage.setItem('smart_hrms_session', ses); ok('Meetings come back for the first company', ms.meetings.length === 2); ms.setMeetings(kept);
+  ok('Meetings do not carry over to another company', ms.meetings.length === 0); localStorage.setItem('smart_hrms_session', ses); ok('Meetings come back for the first company, only those the person is in', ms.meetings.length === 1); localStorage.removeItem('smart_hrms_meetings_c1'); ms.reload(); ms.setMeetings(kept);
   const cnt = db.week.filter((w: any) => !w.off && !w.later);
   ok('Dashboard average uses only working days so far', db.week.length === 6 && db.average === (cnt.length ? Math.round(cnt.reduce((n: number, w: any) => n + w.v, 0) / cnt.length) : null));
   ok('Dashboard marks today and days still to come', db.week.filter((w: any) => w.today).length === (new Date().getDay() ? 1 : 0) && db.week.every((w: any, i: number) => w.later === (i + 1 > (new Date().getDay() || 7))));
