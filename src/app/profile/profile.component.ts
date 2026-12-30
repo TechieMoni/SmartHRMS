@@ -8,6 +8,7 @@ import { PayrollService, deductions, monthLabel } from '../core/payroll.service'
 import { TenantService } from '../core/tenant.service';
 import { inr } from '../core/payslip';
 import { birthdayLabel } from '../core/birthday';
+import { squarePhoto } from '../core/photo';
 
 interface ProfileDetails { name: string; role: string; department: string; employeeId: string; manager: string; joined: string; email: string; phone: string; location: string; bio: string; birthday: string; }
 
@@ -53,6 +54,17 @@ export class ProfileComponent {
     this.feedSvc.backfill(items.filter(i => i.at > 0));
   }
   get initials() { return this.profile.name.split(/\s+/).map(p => p[0]).join('').slice(0, 2).toUpperCase(); }
+
+  get photo() { return this.auth.currentUser?.photo; }
+  async pickPhoto(e: Event) {
+    const input = e.target as HTMLInputElement, file = input.files?.[0]; input.value = ''; if (!file) return;
+    let photo: string; try { photo = await squarePhoto(file, 256); } catch { this.success = ''; this.error = 'This picture could not be opened. Choose a JPG or PNG photo.'; return; }
+    this.setPhoto(photo);
+  }
+  setPhoto(photo: string) {
+    this.error = this.success = '';
+    try { this.tenant.setPhoto(photo); this.success = photo ? 'Profile photo updated.' : 'Profile photo removed.'; this.activity = this.feed(); } catch (e: any) { this.error = e.message; }
+  }
 
   birthdayLabel = birthdayLabel;
   startEdit() { this.tab = 'Overview'; this.editProfile = { ...this.profile }; this.error = this.success = ''; this.editing = true; }

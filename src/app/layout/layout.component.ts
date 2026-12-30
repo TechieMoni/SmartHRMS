@@ -19,6 +19,8 @@ export class LayoutComponent implements OnDestroy {
   private router = inject(Router);
   drawerOpen = false;
   user = this.auth.currentUser;
+  /** Read each time, so a new profile photo shows at once. */
+  get photo() { return this.auth.currentUser?.photo; }
   nav: NavItem[] = MENU.filter(m => this.auth.can(m.key)).map(m => ({ ...m, link: '/' + m.key }));
   collapsed: Record<string, boolean> = (() => { try { return JSON.parse(localStorage.getItem('smart_hrms_nav') ?? '{}'); } catch { return {}; } })();
   toggle(g: string) { this.collapsed = { ...this.collapsed, [g]: !this.collapsed[g] }; localStorage.setItem('smart_hrms_nav', JSON.stringify(this.collapsed)); }

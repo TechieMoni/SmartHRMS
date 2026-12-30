@@ -3,7 +3,7 @@ import { Observable, delay, of, throwError } from 'rxjs';
 import { TenantService } from './tenant.service';
 import { ALWAYS, User } from './rbac';
 
-export interface AuthUser { id: string; name: string; email: string; companyCode: string; role: string; initials: string; }
+export interface AuthUser { id: string; name: string; email: string; companyCode: string; role: string; initials: string; photo?: string; }
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
@@ -49,6 +49,6 @@ export class AuthService {
 
   private toAuth(u: User, companyCode: string): AuthUser {
     return { id: u.id, name: u.name, email: u.email, companyCode, role: this.tenant.role(u.roleId)?.name ?? '',
-      initials: u.name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase() };
+      initials: u.name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase(), photo: u.photo };
   }
 }

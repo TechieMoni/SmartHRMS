@@ -16,13 +16,13 @@ export const mentionedIds = (text: string, people: Person[]) => [...new Set(spli
 /** Wrap a text box in this to choose a colleague by typing @. Works with the mouse, or arrow keys and Enter. */
 @Component({ selector: 'app-mention', standalone: true, imports: [CommonModule], host: { class: 'relative block min-w-0' }, template: `
   <ng-content></ng-content>
-  <ul *ngIf="matches.length" role="listbox" aria-label="Choose an employee" class="absolute left-0 top-full z-30 mt-1 max-h-64 w-full max-w-sm overflow-y-auto rounded-2xl border border-ink/15 bg-white p-1.5 shadow-2xl">
+  <ul *ngIf="matches.length" role="listbox" aria-label="Choose an employee" [ngClass]="up ? 'bottom-full mb-3' : 'top-full mt-1'" class="absolute left-0 z-30 max-h-64 w-full max-w-sm overflow-y-auto rounded-2xl border border-ink/15 bg-white p-1.5 shadow-2xl">
     <li *ngFor="let p of matches; let i = index" role="option" [attr.aria-selected]="i === active" (mousedown)="$event.preventDefault()" (click)="choose(p)" (mousemove)="active = i" class="flex cursor-pointer items-center gap-3 rounded-xl px-3 py-2" [ngClass]="i === active ? 'bg-brand-soft' : ''">
       <span class="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-brand text-xs font-extrabold text-white">{{ p.name[0] }}</span><span class="min-w-0"><b class="block truncate text-sm">{{ p.name }}</b><span class="block truncate text-xs text-ink/70">{{ p.info }}</span></span></li>
   </ul>` })
 export class MentionComponent {
   private host = inject<ElementRef<HTMLElement>>(ElementRef);
-  @Input() people: Person[] = [];
+  @Input() people: Person[] = []; /** Opens the list above the box. */ @Input() up = false;
   matches: Person[] = []; active = 0; private from = 0;
   private get box() { return this.host.nativeElement.querySelector<HTMLInputElement | HTMLTextAreaElement>('input, textarea')!; }
 

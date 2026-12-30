@@ -134,6 +134,14 @@ export class TenantService {
     if (change.birthday && !validBirthday(change.birthday)) throw new Error('Choose a valid day and month for the birthday.');
     Object.assign(u!, change); this.save(); this.injector.get(ActivityService).log(u!.id, 'profile', 'Profile updated', Object.keys(change).join(', '));
   }
+  /** The signed-in person's own profile photo. An empty value removes it. */
+  setPhoto(photo: string) {
+    const u = this.user(this.auth.currentUser?.id ?? ''); this.allow(!!u);
+    if (photo && !photo.startsWith('data:image/jpeg;base64,')) throw new Error('Choose a picture.');
+    const old = u!.photo; u!.photo = photo || undefined;
+    try { this.save(); } catch { u!.photo = old; throw new Error('The photo could not be saved. This browser has no space left.'); }
+    this.injector.get(ActivityService).log(u!.id, 'profile', photo ? 'Profile photo changed' : 'Profile photo removed', '');
+  }
   changePassword(current: string, next: string) {
     const u = this.user(this.auth.currentUser?.id ?? '');
     this.allow(!!u);
