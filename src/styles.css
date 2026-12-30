@@ -100,6 +100,20 @@ html.dark .bg-brand-soft:empty { background-color: #8f80e0; }
 html.dark .text-mint\/70 { color: rgb(39 211 162 / .85); }
 html.dark { --tree-line: rgb(143 128 224 / .6); }
 
+/* ---- Chat messages. In my own bubbles, "ink" and "brand" turn white, so everything inside stays readable on purple. ---- */
+.chat { --chat-link: rgb(var(--c-brand)); --chat-tick: rgb(var(--c-brand)); }
+html.dark .chat { --chat-link: rgb(var(--c-brand-text)); --chat-tick: #8fd3ff; }
+.chat-in { background: rgb(var(--surface)); border: 1px solid rgb(var(--c-ink) / .1); }
+.chat-out { background: linear-gradient(135deg, #5b3df5, #4a2edb); color: #fff; --c-ink: 255 255 255; --c-brand: 255 255 255; --c-brand-text: 255 255 255; --chat-link: #fff; --chat-tick: #a5f3fc; }
+.chat .chat-out [class*="text-ink/"] { color: rgb(255 255 255 / .9); }
+.chat .chat-out .chat-name { color: #fff; }
+.chat .chat-out .chat-check { color: #4a2edb; }
+.chat .chat-out .chat-check.text-transparent { color: transparent; }
+.chat .chat-out .chat-bar { background-color: #fff; }
+.chat-link { color: var(--chat-link); } .chat .chat-tick { color: var(--chat-tick); }
+.chat-flash { animation: chat-flash 1.6s ease-out; }
+@keyframes chat-flash { 0%, 60% { background-color: rgb(var(--c-brand) / .22); } }
+
 /* ---- Shift colours. "-on" is the text colour on top. ---- */
 :root { --shift-0: #5b3df5; --shift-0-on: #fff; --shift-1: #27d3a2; --shift-1-on: #17132e; --shift-2: #ffc93c; --shift-2-on: #17132e; --shift-3: #ffd0de; --shift-3-on: #17132e; --shift-4: #ddd5ff; --shift-4-on: #3f25c9; }
 html.dark { --shift-0: #6a50f0; --shift-1: #2bb892; --shift-1-on: #0d0c19; --shift-2: #d9a62e; --shift-2-on: #0d0c19; --shift-3: #dd86a5; --shift-3-on: #0d0c19; --shift-4: #b9acff; --shift-4-on: #0d0c19; }
