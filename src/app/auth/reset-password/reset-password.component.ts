@@ -2,10 +2,11 @@ import { Component, HostListener, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
+import { BrandLogoComponent } from '../../core/brand-logo.component';
 import { PasswordResetService } from '../../core/password-reset.service';
 
 /** Opened from a reset link: /reset-password#token=... */
-@Component({ standalone: true, imports: [CommonModule, FormsModule], templateUrl: './reset-password.component.html' })
+@Component({ standalone: true, imports: [CommonModule, FormsModule, BrandLogoComponent], templateUrl: './reset-password.component.html' })
 export class ResetPasswordComponent implements OnInit {
   private resets = inject(PasswordResetService); private router = inject(Router);
   private token = '';

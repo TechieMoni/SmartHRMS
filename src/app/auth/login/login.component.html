@@ -5,10 +5,7 @@
     <div class="absolute -bottom-32 -left-28 h-[380px] w-[380px] rounded-full bg-mint/20 blur-[90px]"></div>
     <div class="absolute left-[22%] top-[38%] h-36 w-36 rounded-full border border-white/10"></div>
 
-    <div class="relative flex items-center gap-3 font-display text-2xl font-extrabold">
-      <span class="grid h-11 w-11 place-items-center rounded-2xl bg-sun text-lg text-ink shadow-[0_12px_30px_rgba(255,200,61,.18)]">M</span>
-      <span>Menbo360 HRMS</span>
-    </div>
+    <app-brand-logo class="relative w-72" [onDark]="true" [tagline]="true"></app-brand-logo>
 
     <div class="relative max-w-xl">
       <div class="mb-7 flex items-center gap-2 text-xs font-extrabold uppercase tracking-[0.22em] text-mint">
@@ -40,10 +37,7 @@
     </div>
 
     <form [formGroup]="form" (ngSubmit)="submit()" class="w-full max-w-md">
-      <div class="mb-8 flex items-center gap-3 lg:hidden">
-        <span class="grid h-11 w-11 place-items-center rounded-2xl bg-brand text-lg font-extrabold text-white">M</span>
-        <span class="font-display text-xl font-extrabold">Menbo360 HRMS</span>
-      </div>
+      <app-brand-logo class="mb-8 w-56 lg:hidden"></app-brand-logo>
 
       <div>
         <p class="text-xs font-bold uppercase tracking-[0.18em] text-brand">Welcome to your workspace</p>
