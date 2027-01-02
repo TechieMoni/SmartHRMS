@@ -2,6 +2,7 @@ import { Component, HostListener, OnDestroy, inject } from '@angular/core';
 import { NavigationEnd, Router } from '@angular/router';
 import { filter } from 'rxjs';
 import { AuthService } from '../core/auth.service';
+import { ChatService } from '../core/chat.service';
 import { MetricsService } from '../core/metrics.service';
 import { Note, NotificationService } from '../core/notification.service';
 import { Hit, SearchService } from '../core/search.service';
@@ -14,10 +15,12 @@ interface NavItem { label: string; icon: string; link?: string; badge?: string; 
 
 @Component({ selector: 'app-layout', templateUrl: './layout.component.html' })
 export class LayoutComponent implements OnDestroy {
-  auth = inject(AuthService); tenant = inject(TenantService); toast = inject(ToastService); theme = inject(ThemeService); private metrics = inject(MetricsService); private notes = inject(NotificationService); private searcher = inject(SearchService);
+  auth = inject(AuthService); tenant = inject(TenantService); toast = inject(ToastService); theme = inject(ThemeService); private metrics = inject(MetricsService); private chat = inject(ChatService); private notes = inject(NotificationService); private searcher = inject(SearchService);
   private router = inject(Router);
   drawerOpen = false;
   user = this.auth.currentUser;
+  /** Read each time, so a new profile photo shows at once. */
+  get photo() { return this.auth.currentUser?.photo; }
   nav: NavItem[] = MENU.filter(m => this.auth.can(m.key)).map(m => ({ ...m, link: '/' + m.key }));
   collapsed: Record<string, boolean> = (() => { try { return JSON.parse(localStorage.getItem('smart_hrms_nav') ?? '{}'); } catch { return {}; } })();
   toggle(g: string) { this.collapsed = { ...this.collapsed, [g]: !this.collapsed[g] }; localStorage.setItem('smart_hrms_nav', JSON.stringify(this.collapsed)); }
@@ -42,18 +45,21 @@ export class LayoutComponent implements OnDestroy {
   }
   private timer = setInterval(() => this.badges(), 3000);
   private sub = this.router.events.pipe(filter(e => e instanceof NavigationEnd)).subscribe(() => this.badges());
+  private noteSub = this.notes.changed.subscribe(() => { this.refreshNotes(); this.nav.filter(n => n.link === '/notifications').forEach(n => n.badge = this.unread ? String(this.unread) : undefined); });
   constructor() { this.badges(); }
   /** Counts come from MetricsService, the same source as the Dashboard and Analytics. */
   private badges() {
-    const c: Record<string, number> = { approvals: this.metrics.approvalsPending(), notifications: this.metrics.unread(), helpdesk: this.metrics.openTickets() };
+    const c: Record<string, number> = { chat: this.chat.unread(), approvals: this.metrics.approvalsPending(), notifications: this.metrics.unread(), helpdesk: this.metrics.openTickets() };
     this.refreshNotes();
     this.nav.forEach(n => { const v = c[(n.link ?? '').slice(1)]; n.badge = v ? String(v) : undefined; });
   }
-  ngOnDestroy() { window.removeEventListener('beforeinstallprompt', this.onInstall); clearInterval(this.timer); this.sub.unsubscribe(); }
+  ngOnDestroy() { window.removeEventListener('beforeinstallprompt', this.onInstall); clearInterval(this.timer); this.sub.unsubscribe(); this.noteSub.unsubscribe(); }
   installEvt: any = null;
   private onInstall = (e: Event) => { e.preventDefault(); this.installEvt = e; };
   private hook = window.addEventListener('beforeinstallprompt', this.onInstall);
   async install() { if (!this.installEvt) return; await this.installEvt.prompt(); this.installEvt = null; }
-  async switchCompany(id: string) { await this.auth.switchCompany(id); location.reload(); }
+  /** The Companies screen always lists every company, so choosing one there has no effect. */
+  get picksCompany() { return this.auth.isSuper && !this.router.url.startsWith('/companies'); }
+  switchCompany(id: string) { this.auth.switchCompany(id); location.reload(); }
   logout() { this.auth.logout(); void this.router.navigate(['/auth']); }
 }
