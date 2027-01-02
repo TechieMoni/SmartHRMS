@@ -5,7 +5,7 @@
       <h1 class="mt-1 font-display text-3xl font-extrabold">Announcements</h1>
       <p class="mt-1 text-sm text-ink/50">Updates, celebrations and kudos from across the workplace.</p>
     </div>
-    <div class="flex w-fit gap-1 rounded-xl bg-white p-1 text-xs font-bold shadow-sm ring-1 ring-ink/5">
+    <div class="flex w-fit max-w-full flex-wrap gap-1 rounded-xl bg-white p-1 text-xs font-bold shadow-sm ring-1 ring-ink/5">
       <button *ngFor="let f of ['All','Announcement','Kudos','Birthdays']" (click)="filter = f" class="rounded-lg px-3 py-2 transition" [ngClass]="filter === f ? 'bg-brand text-white' : 'text-ink/45'">{{ f }}</button>
     </div>
   </div>
@@ -22,7 +22,7 @@
     <div *ngIf="error" class="mt-2 rounded-xl bg-rose/10 px-3 py-2 text-xs font-bold text-rose">{{ error }}</div>
     <div *ngIf="success" class="mt-2 rounded-xl bg-mint/20 px-3 py-2 text-xs font-bold text-ink">{{ success }}</div>
     <div class="mt-3 flex items-center gap-2">
-      <select class="input !w-auto" name="kind" [(ngModel)]="kind" aria-label="Post type">
+      <select class="input !w-auto min-w-0 flex-1 sm:flex-none" name="kind" [(ngModel)]="kind" aria-label="Post type">
         <option *ngFor="let k of kinds" [value]="k">{{ k }}</option>
       </select>
       <span class="ml-auto text-[10px] font-bold text-ink/35">{{ draft.length }}/500</span>

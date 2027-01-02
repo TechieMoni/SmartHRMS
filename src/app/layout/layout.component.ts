@@ -17,7 +17,6 @@ interface NavItem { label: string; icon: string; link?: string; badge?: string; 
 export class LayoutComponent implements OnDestroy {
   auth = inject(AuthService); tenant = inject(TenantService); toast = inject(ToastService); theme = inject(ThemeService); private metrics = inject(MetricsService); private chat = inject(ChatService); private notes = inject(NotificationService); private searcher = inject(SearchService);
   private router = inject(Router);
-  drawerOpen = false;
   user = this.auth.currentUser;
   /** Read each time, so a new profile photo shows at once. */
   get photo() { return this.auth.currentUser?.photo; }

@@ -1,4 +1,5 @@
 import { Component, inject } from '@angular/core';
+import { Router } from '@angular/router';
 import { AuthService } from '../core/auth.service';
 import { AttendanceService } from '../core/attendance.service';
 import { LeaveService } from '../core/leave.service';
@@ -14,7 +15,7 @@ interface ProfileDetails { name: string; role: string; department: string; emplo
 
 @Component({ selector: 'app-profile', templateUrl: './profile.component.html' })
 export class ProfileComponent {
-  private auth = inject(AuthService); private tenant = inject(TenantService); private att = inject(AttendanceService); private leave = inject(LeaveService); private payroll = inject(PayrollService); private feedSvc = inject(ActivityService); private expenses = inject(ExpenseService);
+  private router = inject(Router); private auth = inject(AuthService); private tenant = inject(TenantService); private att = inject(AttendanceService); private leave = inject(LeaveService); private payroll = inject(PayrollService); private feedSvc = inject(ActivityService); private expenses = inject(ExpenseService);
   tab: 'Overview' | 'Payslips' | 'Activity' | 'Security' = 'Overview';
   editing = false; error = ''; success = '';
   pw = { current: '', next: '', confirm: '' };
@@ -23,6 +24,7 @@ export class ProfileComponent {
   payslips = this.loadPayslips();
   activity = this.feed();
 
+  logout() { this.auth.logout(); void this.router.navigate(['/auth']); }
   /** Only the signed-in person's own paid payslips. */
   private loadPayslips() {
     const f = (n: number) => inr(n);

@@ -96,7 +96,7 @@
   </div>
 
   <!-- Lower bento grid -->
-  <div class="grid gap-5 lg:grid-cols-12">
+  <div class="grid grid-cols-1 gap-5 lg:grid-cols-12">
     <!-- Attendance chart -->
     <section class="rounded-[28px] border border-ink/10 bg-white p-5 shadow-[0_16px_40px_rgba(23,19,46,.05)] sm:p-6 lg:col-span-7">
       <div class="flex items-start justify-between">
@@ -107,13 +107,13 @@
         <span class="rounded-full bg-mint/15 px-3 py-1.5 text-xs font-extrabold text-ink" *ngIf="badge">{{ badge }}</span>
       </div>
 
-      <div class="mt-7 flex h-52 items-end gap-2 sm:gap-4">
-        <div *ngFor="let w of week" class="flex h-full flex-1 flex-col items-center justify-end gap-2">
+      <div class="mt-7 flex h-52 items-end gap-1 sm:gap-4">
+        <div *ngFor="let w of week" class="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-2">
           <span class="text-xs font-extrabold" [ngClass]="w.off || w.later ? 'text-ink/60' : ''">{{ w.label }}</span>
           <div class="relative flex w-full max-w-12 flex-1 items-end overflow-hidden rounded-t-xl bg-paper">
             <div class="w-full rounded-t-xl transition-all duration-700" [ngClass]="w.v < 50 ? 'bg-sun' : 'bg-brand'" [style.height.%]="w.v"></div>
           </div>
-          <span class="rounded-full px-2 py-0.5 text-xs font-bold" [ngClass]="w.today ? 'bg-brand text-white' : 'text-ink/60'">{{ w.d }}</span>
+          <span class="rounded-full px-1 py-0.5 text-xs font-bold sm:px-2" [ngClass]="w.today ? 'bg-brand text-white' : 'text-ink/60'">{{ w.d }}</span>
         </div>
       </div>
     </section>
@@ -163,10 +163,10 @@
   </div>
 
   <!-- Shortcuts and upcoming dates -->
-  <div class="grid gap-5 lg:grid-cols-12">
+  <div class="grid grid-cols-1 gap-5 lg:grid-cols-12">
     <section *ngIf="shortcuts.length" class="rounded-[28px] border border-ink/10 bg-white p-5 sm:p-6 lg:col-span-5">
       <h2 class="font-display text-xl font-extrabold">Quick actions</h2>
-      <div class="mt-4 grid grid-cols-2 gap-3">
+      <div class="mt-4 grid grid-cols-1 gap-3 min-[440px]:grid-cols-2">
         <a *ngFor="let q of shortcuts" [routerLink]="'/' + q.link" class="flex items-center gap-3 rounded-2xl bg-paper p-3 text-sm font-bold transition hover:bg-brand-soft">
           <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand-soft text-brand"><svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="q.icon"/></svg></span>
           {{ q.label }}

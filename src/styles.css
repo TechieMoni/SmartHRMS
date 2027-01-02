@@ -33,6 +33,14 @@ html.dark .bg-white\/95 { background-color: rgb(var(--surface) / .95); }
 html.dark [class*="text-ink/3"] { color: rgb(var(--c-ink) / .5); }
 html.dark [class*="radial-gradient(circle_at_top_right"] { background-image: radial-gradient(circle at top right, rgba(129,104,255,.14), transparent 28%), linear-gradient(145deg, rgb(24 22 40), rgb(29 26 48)); }
 html.dark .btn-brand { color: #fff; }
+/* Slim scrollbar for the side menu. Firefox has no pixel width, so it gets its own thin style. */
+.side-scroll { scrollbar-gutter: stable; }
+.side-scroll::-webkit-scrollbar { width: 4px; }
+.side-scroll::-webkit-scrollbar-track { background: transparent; }
+.side-scroll::-webkit-scrollbar-thumb { border-radius: 9px; background: rgb(255 255 255 / .22); }
+.side-scroll:hover::-webkit-scrollbar-thumb { background: rgb(255 255 255 / .38); }
+@media (min-width: 1024px) { .side-scroll::-webkit-scrollbar { width: 6px; } }
+@supports not selector(::-webkit-scrollbar) { .side-scroll { scrollbar-width: thin; scrollbar-color: rgb(255 255 255 / .3) transparent; } }
 /* The page does not scroll behind an open popup window */
 html:has(dialog[open]) { overflow: hidden; }
 html.dark ::selection { background: rgb(var(--c-brand) / .4); }

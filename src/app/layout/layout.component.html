@@ -1,33 +1,30 @@
 <div class="h-dvh overflow-hidden lg:flex">
-  <!-- backdrop (mobile) -->
-  <div *ngIf="drawerOpen" (click)="drawerOpen = false" class="fixed inset-0 z-30 bg-ink/50 lg:hidden"></div>
-
-  <!-- Sidebar -->
-  <aside class="fixed inset-y-0 left-0 z-40 w-64 bg-ink text-white flex flex-col p-4 transition-transform lg:translate-x-0"
-         [class.-translate-x-full]="!drawerOpen">
-    <div class="px-2 py-2">
-      <app-brand-logo class="w-44" [onDark]="true"></app-brand-logo>
+  <!-- Sidebar: icons only below lg, icons with names from lg up -->
+  <aside class="fixed inset-y-0 left-0 z-40 flex w-14 flex-col bg-ink p-1.5 text-white sm:w-16 sm:p-2 lg:w-64 lg:p-4">
+    <div class="flex justify-center py-2 lg:block lg:px-2">
+      <img src="assets/brand/icon-192.png" alt="Menbo360 HRMS" width="40" height="40" class="h-10 w-10 lg:hidden" />
+      <app-brand-logo class="hidden w-44 lg:block" [onDark]="true"></app-brand-logo>
     </div>
-    <nav class="mt-6 flex-1 space-y-1 overflow-y-auto">
+    <nav class="side-scroll -mr-1.5 mt-2 min-h-0 flex-1 space-y-1 overflow-y-auto pr-0.5 sm:-mr-2 sm:pr-1 lg:-mr-3 lg:mt-6 lg:pr-1.5" aria-label="Main menu">
       <ng-container *ngFor="let n of nav; let i = index">
         <button *ngIf="n.group !== nav[i - 1]?.group" type="button" (click)="toggle(n.group)" [attr.aria-expanded]="!collapsed[n.group]"
-          class="mt-3 flex w-full items-center gap-2 px-3 pb-1 text-left text-[11px] font-bold uppercase tracking-wider text-white/40 hover:text-white/70">
+          class="mt-3 hidden w-full items-center gap-2 px-3 pb-1 text-left text-[11px] font-bold uppercase tracking-wider text-white/40 hover:text-white/70 lg:flex">
           <span class="flex-1">{{ n.group }}</span><svg class="h-3 w-3 transition" [class.-rotate-90]="collapsed[n.group]" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
         </button>
-        <ng-container *ngIf="!collapsed[n.group]">
-        <a *ngIf="n.link; else soon" [routerLink]="n.link" routerLinkActive="bg-brand text-white" (click)="drawerOpen = false"
-           class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-white/70 hover:bg-white/10 hover:text-white">
+        <!-- The icon strip has no group headings, so it shows a divider and ignores collapsed groups. -->
+        <div *ngIf="i && n.group !== nav[i - 1].group" class="mx-2 !my-2 border-t border-white/10 lg:hidden"></div>
+        <a *ngIf="n.link; else soon" [routerLink]="n.link" routerLinkActive="bg-brand text-white" [title]="n.label" [attr.aria-label]="n.badge ? n.label + ', ' + n.badge : n.label" [ngClass]="collapsed[n.group] ? 'lg:hidden' : ''"
+           class="relative flex items-center justify-center gap-3 rounded-xl px-3 py-2.5 text-sm lg:justify-start font-medium text-white/70 hover:bg-white/10 hover:text-white">
           <svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path [attr.d]="n.icon"/></svg>
-          <span class="flex-1">{{ n.label }}</span>
-          <span *ngIf="n.badge" class="rounded-full bg-rose px-2 text-xs font-bold">{{ n.badge }}</span>
+          <span class="hidden flex-1 lg:block">{{ n.label }}</span>
+          <span *ngIf="n.badge" class="absolute right-0.5 top-0.5 rounded-full bg-rose px-1 text-[10px] font-bold leading-4 lg:static lg:px-2 lg:text-xs">{{ n.badge }}</span>
         </a>
         <ng-template #soon>
-          <div class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-white/30 cursor-not-allowed">
+          <div [title]="n.label + ' (soon)'" [ngClass]="collapsed[n.group] ? 'lg:hidden' : ''" class="flex items-center justify-center gap-3 rounded-xl px-3 py-2.5 text-sm text-white/30 cursor-not-allowed lg:justify-start">
             <svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path [attr.d]="n.icon"/></svg>
-            <span class="flex-1">{{ n.label }}</span><span class="text-xs">Soon</span>
+            <span class="hidden flex-1 lg:block">{{ n.label }}</span><span class="hidden text-xs lg:block">Soon</span>
           </div>
         </ng-template>
-              </ng-container>
       </ng-container>
     </nav>
     <!-- <div class="rounded-2xl bg-white/10 p-4 text-sm">
@@ -37,11 +34,8 @@
   </aside>
 
   <!-- Main -->
-  <div class="h-dvh flex-1 min-w-0 flex flex-col overflow-hidden lg:ml-64">
-    <header class="sticky top-0 z-20 flex items-center gap-3 border-b border-ink/10 bg-paper/90 px-4 py-3 backdrop-blur sm:px-6">
-      <button class="btn-ghost !p-2 lg:hidden" (click)="drawerOpen = true" aria-label="Open menu">
-        <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
-      </button>
+  <div class="h-dvh flex-1 min-w-0 flex flex-col overflow-hidden ml-14 sm:ml-16 lg:ml-64">
+    <header class="sticky top-0 z-20 flex items-center gap-3 border-b border-ink/10 bg-paper/90 px-3 py-3 backdrop-blur sm:px-6">
       <div class="relative max-w-md flex-1" (click)="$event.stopPropagation()">
         <input id="global-search" class="input w-full" type="search" placeholder="Search pages, people, tickets, files   ( / )" aria-label="Search" role="combobox" [attr.aria-expanded]="searchOpen" autocomplete="off"
           [value]="q" (input)="onSearch($any($event.target).value)" (focus)="searchOpen = !!q.trim()" (keydown)="onKey($event)" />
@@ -76,14 +70,14 @@
             <a routerLink="/notifications" (click)="bellOpen = false" class="block rounded-b-2xl border-t border-ink/10 px-4 py-3 text-center text-sm font-bold text-brand hover:bg-paper">View all notifications</a>
           </div>
         </div>
-        <div class="flex items-center gap-2 rounded-xl bg-white px-2 py-1.5 border border-ink/10">
+        <div class="hidden items-center gap-2 rounded-xl bg-white px-2 py-1.5 border sm:flex border-ink/10">
           <span class="grid h-8 w-8 shrink-0 place-items-center overflow-hidden rounded-lg bg-brand text-sm font-bold text-white"><img *ngIf="photo as p; else userInitials" [src]="p" alt="" class="h-full w-full object-cover" /><ng-template #userInitials>{{ user?.initials }}</ng-template></span>
           <span class="hidden text-sm font-bold sm:block">{{ user?.name }}</span>
         </div>
-        <button (click)="logout()" class="btn-ghost !px-3" title="Sign out">Logout</button>
+        <button (click)="logout()" class="btn-ghost !p-2 sm:!px-3 sm:!py-2.5" title="Sign out" aria-label="Logout"><svg class="h-5 w-5 sm:hidden" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9"/></svg><span class="hidden sm:inline">Logout</span></button>
       </div>
     </header>
-    <main class="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6"><router-outlet></router-outlet></main>
+    <main class="min-h-0 flex-1 overflow-y-auto p-3 sm:p-6"><router-outlet></router-outlet></main>
   </div>
 </div>
 <div class="fixed bottom-4 right-4 z-[70] flex max-w-sm flex-col gap-2" aria-live="polite">
